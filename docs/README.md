@@ -1,11 +1,12 @@
 # RunMyBox documentation
 
-Start with the [project overview](../README.md) for the current status. All product behavior described here is prospective.
+Start with the [project overview](../README.md) for the current status. The local UI preview is available for development. The product scenarios describe planned behavior.
 
 ## Find the right document
 
 | I want to… | Read |
 | --- | --- |
+| Start, stop and check the local interface | [Contributor quickstart](../CONTRIBUTING.md#local-ui-quickstart) |
 | Understand who will use RunMyBox and what a session should feel like | [Product vision](vision.md) |
 | Find a starting issue, milestone outcome or dependency between tasks | [Development plan](development/plan.md) |
 | See the intended layout, file manager and visual style | [Desktop reference](vision.md#desktop-reference) |

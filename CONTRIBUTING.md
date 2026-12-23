@@ -1,6 +1,27 @@
 # Contributing to RunMyBox
 
-RunMyBox is in the planning and documentation phase. You can review a requirement or a [planned task](docs/development/plan.md) without a NAS, development environment or running instance.
+You can work on the UI without a NAS, Docker, Go or a virtual machine. Documentation changes need no local setup.
+
+## Local UI quickstart
+
+Start in the root of a clean checkout with **Node.js 22.12 or newer** and **npm 10 or newer**. Check with `node --version` and `npm --version`. The first run needs access to the npm registry unless the packages are cached.
+
+```sh
+npm run dev
+```
+
+1. Wait for Vite to print the local address. Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/) in **Safari** yourself. The command starts only the local UI server. It opens no browser and starts no backend, containers or VM.
+2. Look for **RunMyBox** and **Local UI preview** against a blue mountain lake. This verifies React and the local styles loaded. The desktop is still planned.
+3. Press **Ctrl+C** in the terminal to stop. Reload the page to confirm the server is gone. Run the same command again and reload to verify the restart.
+
+The first start or check runs `npm ci` automatically. Subsequent runs reuse the installed packages offline. Changes to `package.json`, `package-lock.json` or the Node.js binary interface trigger a fresh install.
+
+If port 5173 is busy, stop your previous preview before retrying. Vite will not switch ports silently.
+
+### Focused checks
+
+- **UI or tooling.** Run `npm run check` for strict TypeScript checks and a production build in `ui/dist/`. Expect a successful exit. Check the affected behavior in Safari. For startup changes, repeat the quickstart in a fresh checkout and confirm `git status --short` stays empty.
+- **Documentation.** Follow the changed links and instructions from a contributor's perspective. Update the quickstart when prerequisites, commands or expected results change.
 
 ## Find a small first contribution
 
@@ -19,7 +40,7 @@ For example, **DESK-06** calls for recovering the last sentence typed in the bui
 3. Mark new proposals and uncertainties explicitly. Raise a change in scope for discussion before presenting it as an agreed requirement.
 4. Check the affected links, examples and related documents. Explain any dependencies on other work.
 
-The project aims to offer clearly marked starter tasks and prompt feedback. Discuss larger changes in the issue before starting, especially changes to shared interfaces. The exact checks for each kind of implementation remain open.
+Discuss larger changes in the issue before starting, especially changes to shared interfaces. Reviewers should acknowledge contributions promptly, distinguish blockers from suggestions and explain how to verify a fix. If a review will take time, let the contributor know.
 
 ## Proposing a built-in app
 
@@ -35,6 +56,6 @@ AI-assisted contributions are welcome. Read the entire change yourself, check it
 
 ## Submit for review
 
-Open a pull request from your branch or fork against `main`. Use the [template](.github/pull_request_template.md) to link the issue, list prerequisites and include **How to test** and **Proof of Done**. The [reporting guide](docs/development/workflow.md#report-every-completed-change) explains the evidence to include. For visible changes, include screenshots when possible.
+Open a pull request from your branch or fork against `main`. Use the [template](.github/pull_request_template.md) to link the issue and list prerequisites. In **How to test**, give short steps, the expected result and a preview link when available. In **Proof of Done**, report what you actually checked, the results and any gaps. Include [screenshots](docs/development/workflow.md#proof-of-done) for visible changes when possible.
 
 The project owner reviews and merges each change manually. See [review and merge](docs/development/workflow.md#review-and-merge) for both contributor and owner-authored requests.

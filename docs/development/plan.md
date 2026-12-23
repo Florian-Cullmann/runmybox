@@ -1,6 +1,6 @@
 # Development plan
 
-**Planning and documentation.** The [GitHub overview](https://github.com/Florian-Cullmann/runmybox/issues/51) tracks 50 tasks across [seven milestones](https://github.com/Florian-Cullmann/runmybox/milestones). Each milestone has a demonstrable outcome. There are no target dates or release commitments. The initial publication establishes the [review policy](workflow.md#review-and-merge). Implementation requires separate authorization.
+The [GitHub overview](https://github.com/Florian-Cullmann/runmybox/issues/51) tracks 50 tasks across [seven milestones](https://github.com/Florian-Cullmann/runmybox/milestones). Each milestone has a demonstrable outcome. There are no target dates or release commitments. Follow the [review policy](workflow.md#review-and-merge) and confirm the scope of each task before starting implementation.
 
 ## Where to start
 

@@ -1,6 +1,6 @@
 # Development workflow
 
-The [development requirements](../requirements.md#contribution-and-development) apply to human and AI-assisted work. The [development plan](plan.md) lists work by milestone. The [review policy](#review-and-merge) applies to every change after the initial publication. The test environment and automatic worktree cleanup remain planned.
+The [development requirements](../requirements.md#contribution-and-development) apply to human and AI-assisted work. The [development plan](plan.md) lists work by milestone. The [review policy](#review-and-merge) applies to every change after the initial publication. The server test environment and automatic worktree cleanup remain planned.
 
 ## Keep parallel work understandable
 
@@ -26,7 +26,7 @@ Apply [APP-07 and DEV-05](../technical-direction.md#app-boundaries) when reviewi
 
 ## Make testing reproducible
 
-The intended local setup should start with one documented command and be approachable for contributors without a NAS. The [planned Apple silicon setup](../technical-direction.md#local-testing-on-apple-silicon) separates UI checks from full server tests. Its resource use is still [under evaluation](../open-questions.md#development-and-testing). There is no start command yet.
+Use the [local UI quickstart](../../CONTRIBUTING.md#local-ui-quickstart) and [focused checks](../../CONTRIBUTING.md#focused-checks) for frontend changes. Stop the previous preview before switching worktrees so the Safari URL serves the intended checkout. The [planned Apple silicon guest](../technical-direction.md#local-testing-on-apple-silicon) is separate. Its resource use is still [under evaluation](../open-questions.md#development-and-testing).
 
 Parallel work should allow sequential review on a shared test system. A reviewer should be able to select one change, check it against known generated data, then repeat with another change and an equivalent starting state. Identify the change and starting data used for each result.
 
