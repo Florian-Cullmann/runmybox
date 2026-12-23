@@ -1,0 +1,161 @@
+# Open questions
+
+The [requirements](requirements.md) describe what people want to achieve. **Q** entries identify decisions that require human judgment. **A** entries are unverified assumptions paired with a way to investigate them. See the [technical direction](technical-direction.md) for the Debian and frontend decisions and the proposals under consideration.
+
+An investigation can establish what is possible. Only an explicit decision can establish what the project will support. Record the evidence, its limits and any remaining uncertainty before changing the affected requirements.
+
+## Development scope
+
+The [development plan](development/plan.md) assigns open questions and unverified assumptions to tasks. The [feasibility findings](technical-feasibility.md#findings) describe the available evidence. The examples below show which decisions affect each kind of work.
+
+| What the task should demonstrate | What needs clarification |
+| --- | --- |
+| Open two file manager windows, move and resize them and switch focus from the taskbar | Choose the target device and browser for this check (Q-06). The [desktop reference](vision.md#desktop-reference) and generated folder listings are enough to evaluate the interaction. |
+| Move generated files between folders and verify the result on disk | Define the permitted test directories, the copy or move behavior and the conflict policy (Q-09, Q-12). Choose an isolated test environment and decide how the backend enforces access (Q-25, Q-29). |
+| Review changes from parallel sessions | Identify the repository, task ownership, review checks and dependencies (Q-26, Q-28). Leave worktrees intact while cleanup evidence is uncertain (Q-27). |
+
+USB boot, recovery after drive failure and app catalog publication are separate questions. They need no decision for a desktop interaction test.
+
+## Scope and distribution
+
+Related [project and operating requirements](requirements.md#project-principles-and-operating-context)
+
+**Open decisions**
+
+- **Q-01** The project license is [AGPLv3](../LICENSE). Are any additional contributor terms needed, and how should a distribution provide the corresponding source and third-party notices? See the [licensing examples](#licensing-trade-off).
+- **Q-02** Given [Debian on USB](technical-direction.md#debian-and-usb-boot), which hardware must support boot and recovery? Should the system image run from RAM? Where should settings survive restarts, updates and stick replacement? Acceptance of empty disks gives no permission to erase populated ones.
+- **Q-03** Which operations count as local when an app, catalog, update or backup destination uses an external service? How should unavailable external services affect the desktop?
+- **Q-04** What workload, response times and resource use would demonstrate good performance on the agreed hardware? How should SMB-only activity count in tests?
+- **Q-05** How should contributors create, review and maintain language packs as the English interface changes?
+
+**Unverified assumptions**
+
+| ID | Assumption | Evidence needed |
+| --- | --- | --- |
+| A-01 | A USB-bootable system can be recovered on the intended hardware without putting existing data at risk. | Check hardware documentation and exercise boot and recovery with disposable media, recording which data is affected. |
+| A-02 | Local functionality remains available through a prolonged internet outage. | Identify external dependencies and check sign-in, restart, file access and local services with internet access disconnected. |
+
+### Licensing trade-off
+
+**Decided for CORE-09.** RunMyBox uses the [GNU Affero General Public License](../LICENSE), version 3 only ([SPDX identifier](https://spdx.org/licenses/AGPL-3.0-only.html)). The project will offer its own software free of charge. Others may charge for copies, hosting or devices with RunMyBox preinstalled, subject to the [license terms](https://opensource.org/license/agpl-3.0).
+
+| Scenario | Relevant obligation |
+| --- | --- |
+| Sell a modified copy | Preserve reciprocal licensing and provide access to the corresponding source under sections 4–6. |
+| Host a modified version | Under section 13, prominently offer all users who interact with that version remotely over a network access to its corresponding source at no charge. |
+| Sell a device with RunMyBox preinstalled | Follow the source distribution rules. Section 6 can also require information needed to install modified versions on qualifying consumer devices. |
+
+**Still open under Q-01.** The mechanism for delivering source and notices will depend on how RunMyBox is packaged and served. Check the [licenses of Debian packages](https://www.debian.org/doc/debian-policy/ch-docs.html#copyright-information) and third-party applications separately.
+
+## Desktop and sessions
+
+Related [desktop requirements](requirements.md#personal-desktop), especially DESK-04, DESK-06 and DESK-08. The [app boundaries](technical-direction.md#app-boundaries) define who restores each kind of state.
+
+**Open decisions**
+
+- **Q-06** Which browsers and devices should support the desktop? Which tasks matter most on a phone?
+- **Q-07** For built-in apps, how recent must [restored input](technical-feasibility.md#session-recovery) be, how long should drafts survive, and who can access them?
+- **Q-08** What should happen when both devices stay active or edit the same draft? Where does session restoration end and app-managed collaboration begin?
+
+**Unverified assumptions**
+
+| ID | Assumption | Evidence needed |
+| --- | --- | --- |
+| A-03 | Target browsers allow the intended desktop interactions. | Check shortcuts, context menus, clipboard access, dragging between windows and dropping local files. Record browser or operating system restrictions and permission prompts. |
+| A-04 | Built-in editors can restore unsaved work on a second device. | Type without saving, switch devices and compare the restored window, document, draft and cursor position. Repeat with both devices active. |
+
+## Files and permissions
+
+Related [file requirements](requirements.md#files-and-collaboration) and [access requirements](requirements.md#access-and-sharing)
+
+**Open decisions**
+
+- **Q-09** What counts as a drive boundary in the browser? When should a drop copy or move files, and how should a selection with name conflicts be handled?
+- **Q-10** Which actions can be undone? Which file types and locations should support previews, full-text search, archives and live editing?
+- **Q-11** What happens to partial results if a transfer stops, the browser closes or another client changes the destination? When is resuming safe to offer?
+- **Q-12** How do user, group and per-app permissions interact? How should concurrent writes, renames and deletions through SMB, the browser and apps be resolved?
+- **Q-13** How should sign-in, session access, public sharing and guest uploads be protected? Which permission changes count as broad, and how do confirmation rules apply outside the desktop?
+
+**Unverified assumptions**
+
+| ID | Assumption | Evidence needed |
+| --- | --- | --- |
+| A-05 | Different access paths can present the same files while respecting each actor's rights. | Compare allowed and denied reads and writes for private and group folders across SMB, browser, apps and search results. Repeat after changing permissions. |
+| A-06 | File operations can recover predictably after interruption. | Interrupt a real multi-file transfer, change one target via SMB, then inspect partial files, the resume prompt and final contents for duplication or loss. |
+
+## Storage and recovery
+
+Related [storage and recovery requirements](requirements.md#storage-and-recovery)
+
+**Open decisions**
+
+| ID | Situation | Decision needed |
+| --- | --- | --- |
+| Q-14 | Add a drive | How much mixed capacity should be usable? How much redistribution, reduced performance and elapsed time are acceptable? |
+| Q-15 | Lose a data drive | Which data must be recoverable, how much loss is acceptable, and how long may recovery take? Service interruption is acceptable. No loss allowance has been granted. |
+| Q-16 | Overwrite a document | What recovery intervals and retention periods should be configurable per folder or customer? |
+| Q-17 | Restore a backup | Which destinations must be supported? How independent must backups be from the original storage? Which files, app data, apps and settings must be restorable individually or together? |
+| Q-18 | Manage storage | Which controls belong in expert mode, and what safeguards apply to them? |
+
+**Unverified assumptions**
+
+| ID | Assumption | Evidence needed |
+| --- | --- | --- |
+| A-07 | Drives of unequal capacity can be combined and added one at a time without first moving existing data off the system. | Compare documented limits. With generated data, measure usable capacity, redistribution, time and availability during expansion. Verify file contents afterward. |
+| A-08 | Recovery can meet the chosen objectives for each type of loss. | Separately test a failed drive, an overwritten file and a restore from an independent backup. Compare recovered contents, age and downtime with the relevant objective. |
+
+## Operations
+
+Related [administration requirements](requirements.md#system-administration) and [error handling](requirements.md#project-principles-and-operating-context)
+
+**Open decisions**
+
+- **Q-19** Which events and thresholds need warnings, and how should operators receive them when offline or away from the desktop?
+- **Q-20** Who controls system updates? What recovery behavior is required after an update fails, storage fills up or the browser interface stops working? How can an operator regain access safely?
+
+**Unverified assumption**
+
+| ID | Assumption | Evidence needed |
+| --- | --- | --- |
+| A-09 | Operators can diagnose failures and regain control even when the desktop is unavailable. | Exercise full storage and failed updates in isolation. Record which warnings, explanations and recovery actions remain accessible. |
+
+## Applications and virtualization
+
+Related [app, container and VM requirements](requirements.md#applications-and-virtualization)
+
+**Open decisions**
+
+- **Q-21** Which package format, publication channel and refresh interval should the [app store](technical-direction.md#app-store) use? How should servers verify catalog updates, review requested access and handle community packages? Which settings can safely default to one-click installation?
+- **Q-22** Which Docker web interfaces support embedding in practice? How should the desktop detect a blocked embed and present the new-tab option? What access should built-in tools such as the terminal and process viewer require?
+- **Q-23** What should returning to a previous app version do with changed configuration, persistent files and data formats? What if the older version cannot read the new data?
+- **Q-24** Which guest operating systems, devices and VM management operations are needed? What hardware capabilities do they depend on?
+
+**Unverified assumptions**
+
+| ID | Assumption | Evidence needed |
+| --- | --- | --- |
+| A-10 | The reference apps can run independently of the desktop with the intended access restrictions. | Evaluate Jellyfin, Home Assistant and Pi-hole individually. Check network and storage access, opening modes, embedded window restoration where supported and continued service after browser logout. |
+| A-11 | A previous app version can be restored safely after an update changes data. | Compare documented compatibility with a controlled update and rollback using generated data. Verify both application behavior and stored contents. |
+
+## Development and testing
+
+Related [development requirements](requirements.md#contribution-and-development) and [workflow rules](development/workflow.md)
+
+**Open decisions**
+
+- **Q-25** Which measurements would demonstrate acceptable overhead for the [planned Lima guest](technical-direction.md#local-testing-on-apple-silicon)? How should contributors without a NAS isolate failure tests and reset shared test data?
+- **Q-26** The [workflow](development/workflow.md#keep-parallel-work-understandable) records ownership, dependencies and merge order. Which additional tooling, if any, is needed to keep that information current across T3 Code, Codex sessions, Git and GitHub?
+- **Q-27** What should happen to abandoned tasks, extra local files and test data? Can the [proposed cleanup checks](technical-feasibility.md#cleanup-safety) establish full integration and session release for each merge method?
+- **Q-28** Beyond the [baseline review policy](development/workflow.md#review-and-merge), which additional checks and documentation are needed for different types of change?
+- **Q-29** Which API should the [planned Go backend](technical-direction.md#backend) expose? How should the server identify the caller, enforce file permissions and separate ordinary operations from privileged administration?
+- **Q-30** How should [built-in app modules](technical-direction.md#app-boundaries) register with the desktop, access shared services and participate in session recovery while keeping parallel changes independent?
+
+**Unverified assumptions**
+
+| ID | Assumption | Evidence needed |
+| --- | --- | --- |
+| A-12 | Three to four parallel sessions can share one test environment for sequential reviews without interfering with each other. | Keep the sessions active while reviewing two independent changes in turn with the same generated examples. Check isolation, repeatability, setup effort and disk use. |
+| A-13 | Integration, cleanliness and inactivity can be established reliably enough for automatic cleanup. | Evaluate each supported merge method and cases involving partial integration, closed requests, concurrent sessions and local files. Check that uncertain cases are retained. |
+| A-14 | A small native ARM64 VM can run representative file and container workloads while leaving the host responsive. | Compare host CPU, memory pressure and responsiveness with the VM off, idle, under load and idle again. Check each test image for ARM64 support. |
+
+Use the [evidence rules](development/workflow.md#technical-recommendations) when reporting findings. Record an unsupported case as a limitation even if other apps, devices or merge methods pass.

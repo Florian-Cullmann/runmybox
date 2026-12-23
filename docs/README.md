@@ -1,0 +1,36 @@
+# RunMyBox documentation
+
+Start with the [project overview](../README.md) for the current status. All product behavior described here is prospective.
+
+## Find the right document
+
+| I want to… | Read |
+| --- | --- |
+| Understand who will use RunMyBox and what a session should feel like | [Product vision](vision.md) |
+| Find a starting issue, milestone outcome or dependency between tasks | [Development plan](development/plan.md) |
+| See the intended layout, file manager and visual style | [Desktop reference](vision.md#desktop-reference) |
+| Understand built-in app modules and how desktop sessions handle Docker web interfaces | [App boundaries](technical-direction.md#app-boundaries) |
+| Check whether a particular outcome is required or cite its ID | [Requirements](requirements.md) |
+| Check the technology choices, planning assumptions and open design questions | [Technical direction](technical-direction.md) |
+| Compare Go and Rust, assess desktop and worktree limits, or see what was tested locally | [Technical feasibility](technical-feasibility.md) |
+| Find an unresolved choice or a claim that needs evidence | [Open questions](open-questions.md) |
+| See which decisions matter for a particular development task | [Development scope](open-questions.md#development-scope) |
+| Check the RunMyBox license and its implications for distribution | [AGPLv3](../LICENSE) and [licensing examples](open-questions.md#licensing-trade-off) |
+| Make a first contribution or use AI responsibly | [Contributing](../CONTRIBUTING.md) |
+| Coordinate parallel work, review changes or check cleanup conditions | [Development workflow](development/workflow.md) |
+| Start an AI-assisted task in this repository | [Agent instructions](../AGENTS.md) |
+
+## How to read the documents
+
+| Category | Meaning |
+| --- | --- |
+| **Vision** | A description of the intended experience. Scenarios and reference products help interpret the goals. |
+| **Confirmed requirement** | An outcome or constraint requested for RunMyBox. Its ID is stable. Confirmation carries no delivery date or guarantee of feasibility. |
+| **Selected technology** | A choice for a specific part of the system. Implementation and validation may still be pending. |
+| **Proposal** | A possible way to satisfy a requirement. Its evidence and remaining limits are documented separately. |
+| **Open decision** | A choice, scope boundary or acceptance criterion that still needs a decision. |
+| **Unverified assumption** | A technical possibility that needs evidence. Each entry describes what to check. |
+
+For example, [desktop sessions](requirements.md#personal-desktop) should preserve unsaved input in built-in editors across devices. [Session questions](open-questions.md#desktop-and-sessions) distinguish the policy for simultaneous edits from the technical ability to recover a draft.
+
+The requirements consolidate the project brief, the NAS requirements profile and subsequent decisions. Specific clarifications take precedence over broader answers. Silence about an option leaves it undecided.
