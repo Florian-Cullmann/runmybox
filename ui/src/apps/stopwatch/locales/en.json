@@ -1,0 +1,8 @@
+{
+  "name": "Stopwatch",
+  "elapsed": "Elapsed time",
+  "start": "Start",
+  "resume": "Resume",
+  "pause": "Pause",
+  "reset": "Reset"
+}

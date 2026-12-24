@@ -10,25 +10,42 @@ body {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem 1rem 24svh;
+  isolation: isolate;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.preview::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
   background: url('./lake.svg') center bottom / max(100%, 114svh) 100% no-repeat;
+}
+
+.top {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas: 'logo apps status';
+  gap: 1rem;
   text-shadow: 0 2px 12px #06224188;
 }
 
-.preview h1 {
-  width: min(100%, 26rem);
-  margin: 0 0 1.5rem;
+.top h1 {
+  grid-area: logo;
+  width: min(100%, 11rem);
+  margin: 0;
 }
 
-.preview img {
+.top h1 img {
   display: block;
   width: 100%;
   height: auto;
 }
 
 .status {
+  grid-area: status;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 0.625rem;
@@ -44,4 +61,66 @@ body {
   border-radius: 50%;
   background: #95f65e;
   box-shadow: 0 0 0 4px #95f65e22;
+}
+
+.apps {
+  grid-area: apps;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.apps button {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.55rem 0.875rem 0.55rem 0.625rem;
+  color: white;
+  font: 550 0.9375rem system-ui, sans-serif;
+  background: #103258b8;
+  border: 1px solid #d5eeff55;
+  border-radius: 0.875rem;
+  box-shadow: inset 0 1px #ffffff18, 0 6px 16px #04163521;
+  cursor: pointer;
+}
+
+.apps button:hover { background: #295483; }
+.apps button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.apps button:active { background: #0a274c; }
+.apps svg { margin-left: 0.375rem; color: #b6dafe; }
+
+.preview[data-empty="true"] {
+  justify-content: center;
+  padding-bottom: 22svh;
+}
+
+.preview[data-empty="true"] .top {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.preview[data-empty="true"] h1 { width: min(100%, 26rem); }
+
+.windows {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 1.5rem;
+  padding: 2rem 0 10svh;
+}
+
+@media (max-width: 52rem) {
+  .top {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'logo status' 'apps apps';
+  }
+  .status { font-size: 0.875rem; }
+  .apps { gap: 0.5rem; }
+  .apps button { gap: 0.375rem; padding: 0.5rem; font-size: 0.875rem; }
+  .apps svg { margin-left: 0; }
+  .windows { gap: 1rem; padding-block: 1.25rem; }
 }

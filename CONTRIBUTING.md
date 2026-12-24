@@ -11,7 +11,7 @@ npm run dev
 ```
 
 1. Wait for Vite to print the local address. Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/) in **Safari** yourself. The command starts only the local UI server. It opens no browser and starts no backend, containers or VM.
-2. Look for the **RunMyBox** logo and **Local UI preview** against a blue mountain lake, as in the [Safari screenshot](docs/images/local-ui-preview.png). This verifies React and the local styles loaded. The desktop is still planned.
+2. Select **Notes** twice and enter different sample text in each window. Open **Stopwatch** and start it. Compare the [Safari screenshot](docs/images/local-ui-preview.png). Close one note and confirm the other text and running timer survive. The preview keeps everything in memory until reload.
 3. Press **Ctrl+C** in the terminal to stop. Reload the page to confirm the server is gone. Run the same command again and reload to verify the restart.
 
 The first start or check runs `npm ci` automatically. Subsequent runs reuse the installed packages offline. Changes to `package.json`, `package-lock.json` or the Node.js binary interface trigger a fresh install.
@@ -20,7 +20,7 @@ If port 5173 is busy, stop your previous preview before retrying. Vite will not 
 
 ### Focused checks
 
-- **UI or tooling.** Run `npm run check` for strict TypeScript checks and a production build in `ui/dist/`. Expect a successful exit. Check the affected behavior in Safari. For startup changes, repeat the quickstart in a fresh checkout and confirm `git status --short` stays empty.
+- **UI or tooling.** Run `npm test` for the component and registry tests, or target a module with `npm test -- apps/notes`. Run `npm run check` for strict TypeScript checks, all tests and a production build in `ui/dist/`. Expect a successful exit. Check the affected behavior in Safari. For startup changes, repeat the quickstart in a fresh checkout and confirm `git status --short` stays empty.
 - **Documentation.** Follow the changed links and instructions from a contributor's perspective. Update the quickstart when prerequisites, commands or expected results change.
 
 ## Find a small first contribution
@@ -44,7 +44,7 @@ Discuss larger changes in the issue before starting, especially changes to share
 
 ## Proposing a built-in app
 
-Start with the [app ownership examples](docs/development/built-in-apps.md#parallel-contributions). List the files your app would own, the services it needs and the state each window should recover. Explain how to test the app independently and identify any prerequisite changes to shared interfaces.
+Start with the [working examples and module interface](docs/development/built-in-apps.md#local-examples). List the files your app would own, the services it needs and the state each window should recover. Explain how to test the app independently and identify any prerequisite changes to shared interfaces.
 
 ## Licensing
 
