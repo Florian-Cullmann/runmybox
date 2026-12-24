@@ -44,26 +44,11 @@ An icon for a running Docker service opens its web interface. Closing the window
 
 ## App store
 
-**Decided · APP-02, APP-03, APP-05, APP-06.** Offer ready-to-install Docker apps in an up-to-date catalog. A user with installation rights should be able to install a prepared package with one click when all required choices and permissions are in place.
+**Decided · APP-02, APP-03, APP-05, APP-06.** Distribute a signed, versioned static catalog with a restricted Compose model and prebuilt images pinned by digest. Only RunMyBox-reviewed packages qualify for one-click installation once the installer has permission and all settings and grants are in place. Community packages and operator images require confirmation for each version.
 
-**Proposed distribution model.** Start with a versioned catalog and existing image registries. A dedicated RunMyBox catalog server or image registry would be optional.
+The [package trust decision](development/package-trust.md) defines the review process, daily and manual refresh, offline installation and limits on host access. Refreshing the catalog leaves installed services unchanged. [Upgrades and recovery](development/package-trust.md#upgrades-and-recovery) require a separate decision about compatibility and data protection.
 
-| Part | What it provides |
-| --- | --- |
-| Catalog release | A downloadable index and reviewed packages, published as static files through a service such as [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases). |
-| App package | A [Compose definition](https://docs.docker.com/compose/intro/compose-application-model/) for services, networks and volumes, plus store metadata for versions, supported platforms, required settings and requested access. |
-| Image registry | The publisher's [registry](https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/) supplies the built images. A [Dockerfile](https://docs.docker.com/build/concepts/dockerfile/) describes how to build an image. Users should not have to build it during installation. |
-
-For example, a media server package needs a location for its own data and permission to read the selected media folder. If those choices are missing, ask for them before installation. Never silently grant access to all shares. [Docker treats Compose files as trusted input](https://docs.docker.com/compose/trust-model/), so review and enforce access rules before applying a package, including one from a community source. Once approved, the local server pulls the specified images and starts the services.
-
-**Proposed update flow**
-
-1. Track upstream changes with a tool such as [Renovate](https://docs.renovatebot.com/modules/manager/docker-compose/). Pin reviewed images by [digest](https://docs.docker.com/dhi/explore/security-concepts/digests/) so a tag change cannot silently replace a reviewed image.
-2. Review proposed changes to versions, permissions and data compatibility. Test installation and upgrade before publishing a new catalog release.
-3. Let connected servers check for catalog releases and retain the last verified copy locally. Refreshing the catalog should leave running apps untouched.
-4. Treat an installed app upgrade as a separate operator decision. A previous image may be unable to read data written by a newer version.
-
-**Limits · Q-03, Q-21, Q-23, A-10, A-11.** Keep local services usable when external hosts are unavailable. An offline install needs the package and all referenced images to be locally available. Catalog verification, update frequency, supported platforms and data recovery during rollback need decisions.
+**Still to verify · Q-03, Q-21, Q-23, A-10, A-11.** The exact catalog format, publication and signing tools, supported platforms and app-specific recovery procedures remain open. See the [reference app checks](technical-feasibility.md#boot-and-applications).
 
 ## Local testing on Apple silicon
 

@@ -112,18 +112,18 @@ Downtime, loss after a hardware fault, the age of an earlier document version an
 | --- | --- |
 | APP-01 | Include a text or code editor, a PDF viewer, media viewing and playback. Prioritize organizing and managing media. |
 | APP-02 | Provide an integrated app store for installing Docker applications that keep running on the server independently of browser sessions. |
-| APP-03 | Support installation from a reviewed catalog, community sources and the operator's own container images. |
+| APP-03 | Support installation from a RunMyBox-reviewed catalog, community sources and the operator's own container images. Identify each source and require explicit confirmation of each community or custom version. |
 | APP-04 | For each Docker app with a web interface, let users choose a new browser tab or an embedded RunMyBox window where supported. Offer a new tab if embedding is unavailable. Opening or closing the interface leaves the container running. Use Jellyfin, Home Assistant and Pi-hole as reference cases. |
-| APP-05 | Restrict installation rights to designated users or groups. Give administrators control over data access for each app. |
-| APP-06 | Keep the catalog current with upstream app releases. Provide ready-to-install packages with one-click installation when required settings and permissions are already in place. Preserve operator control over data access. |
+| APP-05 | Restrict installation rights to designated users or groups. Give administrators control over each app's data access. Require explicit administrator approval for individual elevated permissions. Prohibit fully privileged containers. |
+| APP-06 | Track upstream releases. Check for catalog updates daily by default, with manual checks and an option to disable scheduled checks. Keep installed apps unchanged on refresh. Offer one-click installation only for RunMyBox-reviewed packages with all settings and permissions in place. |
 | APP-07 | Build every built-in RunMyBox app, including the file manager and web browser, as a self-contained module. Keep app-specific behavior and state within the module and use documented interfaces for shared desktop services. |
 | CTR-01 | Let users set up and manage their own containers through guided setup and text-based configuration editing. |
 | CTR-02 | Provide container logs, console access and visibility into resource use per app. |
 | CTR-03 | Provide network and storage management for containers. |
-| CTR-04 | Support returning to the previous app version. The treatment of data changed by an update is unresolved. |
+| CTR-04 | Support returning to the previous app version. Require a tested recovery path before a potentially incompatible upgrade. Allow direct rollback only with proven data and configuration compatibility. Never reset data automatically. |
 | VM-01 | Let operators run and manage virtual machines on the server. |
 
-[Built-in app design for APP-07](development/built-in-apps.md) · [Open app and virtualization questions](open-questions.md#applications-and-virtualization)
+[Package trust and offline installation](development/package-trust.md) · [Built-in app design for APP-07](development/built-in-apps.md) · [Open app and virtualization questions](open-questions.md#applications-and-virtualization)
 
 ## Contribution and development
 
