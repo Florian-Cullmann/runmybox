@@ -1,0 +1,26 @@
+minimumLimaVersion: 2.3.0
+vmType: vz
+arch: aarch64
+cpus: 2
+memory: 4GiB
+disk: 16GiB
+images:
+  - location: https://cloud.debian.org/images/cloud/trixie/20261130-2678/debian-13-genericcloud-arm64-20261130-2678.qcow2
+    arch: aarch64
+    digest: sha512:8254d49dc756d25f7b0f4cf867eeef535882603734e8db258670da42e29cc58dc0c0b72792ae4be26a64aa75d9be80c608cba7e5928822f36394ea2b5ae7a050
+plain: true
+mounts: []
+propagateProxyEnv: false
+hostResolver:
+  enabled: false
+networkOpts:
+  hostLoopback: false
+ssh:
+  overVsock: true
+  forwardAgent: false
+  loadDotSSHPubKeys: false
+user:
+  name: reviewer
+  comment: RunMyBox
+  uid: 1100
+  home: /home/reviewer

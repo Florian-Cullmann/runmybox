@@ -12,6 +12,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | See the intended layout, file manager and visual style | [Desktop reference](vision.md#desktop-reference) |
 | Compare the preview with the reference at two window sizes | [First Safari review](development/desktop-review.md) |
 | Reproduce folder, permission and transfer examples | [Sample workspace](development/sample-workspace.md) |
+| Test real files on Apple silicon and compare host resource use | [Disposable Debian guest](development/debian-guest.md) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
 | Translate the interface, review a language pack or write a safe error message | [Localization guide](development/localization.md) |

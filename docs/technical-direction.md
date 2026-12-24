@@ -67,8 +67,8 @@ For example, a media server package needs a location for its own data and permis
 
 ## Local testing on Apple silicon
 
-**Planning baseline · TEST-01 to TEST-05, Q-25.** For interface-only work, use the local frontend in Safari with generated examples. For real file operations, SMB and Docker, plan for one headless Debian ARM64 VM in Lima shared across sequential reviews. Start with **2 virtual CPUs and 4 GiB of RAM**. These are trial settings.
+**Local file reviews · TEST-01 to TEST-05, Q-25.** Use the local frontend in Safari for interface work. For real file operations, the [optional Debian ARM64 guest](development/debian-guest.md) runs one headless Lima VM at a time with the accepted file review settings of two vCPUs and 4 GiB of RAM. Each review starts with a fresh virtual disk. SMB and Docker need separate integration checks.
 
-[Lima's VZ driver](https://lima-vm.io/docs/config/vmtype/vz/) uses Apple's [Virtualization framework](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine). Lima provides a [Debian ARM64 image definition](https://github.com/lima-vm/lima/blob/master/templates/_images/debian-13.yaml). Review [default host directory sharing](https://lima-vm.io/docs/config/) and disable personal directory mounts. Use disposable virtual disks and generated files for storage tests.
+[Lima's VZ driver](https://lima-vm.io/docs/config/vmtype/vz/) uses Apple's [Virtualization framework](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine). Lima provides a [Debian ARM64 image definition](https://github.com/lima-vm/lima/blob/master/templates/_images/debian-13.yaml). The review profile disables [host directory sharing](https://lima-vm.io/docs/config/plain/) and uses generated files.
 
-**Still to measure · A-12, A-14.** The [Mac feasibility assessment](technical-feasibility.md#development-on-a-mac) describes how to compare resource use and reset the shared guest between reviews. Physical USB boot, drive failure behavior and x86 compatibility need separate checks.
+**Evidence · A-12, A-14.** The [resource measurements](development/debian-guest.md#resource-measurements) cover local file work. Concurrent development and representative container workloads remain unverified. Physical USB boot, drive failure behavior and x86 compatibility need separate checks.
