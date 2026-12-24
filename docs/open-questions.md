@@ -74,7 +74,7 @@ Related [file requirements](requirements.md#files-and-collaboration) and [access
 - **Q-10** Which actions can be undone? Which file types and locations should support previews, full-text search, archives and live editing?
 - **Q-11** What happens to partial results if a transfer stops, the browser closes or another client changes the destination? When is resuming safe to offer?
 - **Q-12** The [access matrix](development/server-access.md#access-matrix) proposes how user, group and app grants interact. How should the service reconcile concurrent writes, renames and deletions? How can it verify [revocation](development/server-access.md#revocation) across open SMB handles and running apps?
-- **Q-13** Review the proposed [session rules](development/server-access.md#desktop-service-contract) and [confirmation policy](development/server-access.md#administration-and-confirmation). Which session lifetimes and recovery steps should apply? How should SMB and apps handle irreversible changes without an interactive prompt? How should public links and guest uploads be protected?
+- **Q-13** Review the proposed [session rules](development/server-access.md#desktop-service-contract) and [confirmation policy](development/server-access.md#administration-and-confirmation). Which session lifetimes and recovery steps should apply in production? The [local review](development/local-sessions.md#what-is-protected) uses provisional limits. How should SMB and apps handle irreversible changes without an interactive prompt? How should public links and guest uploads be protected?
 
 **Unverified assumptions**
 
@@ -147,7 +147,7 @@ Related [development requirements](requirements.md#contribution-and-development)
 - **Q-26** The [workflow](development/workflow.md#keep-parallel-work-understandable) records ownership, dependencies and merge order. Which additional tooling, if any, is needed to keep that information current across T3 Code, Codex sessions, Git and GitHub?
 - **Q-27** What should happen to abandoned tasks, extra local files and test data? Can the [proposed cleanup checks](technical-feasibility.md#cleanup-safety) establish full integration and session release for each merge method?
 - **Q-28** The [review policy](development/workflow.md#review-and-merge) and [focused UI and documentation checks](../CONTRIBUTING.md#focused-checks) establish a baseline. Which additional checks and documentation are needed for other types of change?
-- **Q-29** The [Go service design](development/server-access.md#request-paths) proposes a local API and separate file and administration paths. How should Debian map caller identities, isolate workers and authenticate helper requests? How should the first local account and HTTPS trust be established offline?
+- **Q-29** The [Go service design](development/server-access.md#request-paths) proposes a local API and separate file and administration paths. How should Debian map caller identities, isolate workers and authenticate helper requests? How should the first persistent local account and HTTPS trust be established offline? The [disposable account and certificate](development/local-sessions.md#account-and-service-boundaries) apply only to the guest review.
 
 **Design selected**
 

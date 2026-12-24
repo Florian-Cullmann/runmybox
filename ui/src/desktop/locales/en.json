@@ -1,6 +1,8 @@
 {
   "languageName": "English",
   "language": "Language",
+  "signOut": "Sign out",
+  "confirmSignOut": "Signing out clears open windows and sample edits. Sign out?",
   "preview": "Local UI preview",
   "openApp": "Open {name}",
   "actions": "Actions",

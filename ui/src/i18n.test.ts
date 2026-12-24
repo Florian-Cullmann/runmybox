@@ -14,7 +14,7 @@ it('resolves a partial pack per module and key, including missing locales and in
 })
 
 // Review each contributed file against the English in its own folder. Gaps are allowed.
-const files = import.meta.glob<Record<string, string>>('./{desktop,apps/*}/locales/*.json', {
+const files = import.meta.glob<Record<string, string>>('./{desktop,session,apps/*}/locales/*.json', {
   import: 'default',
   eager: true,
 })

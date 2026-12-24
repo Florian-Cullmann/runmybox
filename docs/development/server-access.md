@@ -1,6 +1,6 @@
 # Server access model
 
-**Proposed design for [#3](https://github.com/Florian-Cullmann/runmybox/issues/3).** The [Go service](../technical-direction.md#backend), SMB and apps must enforce one access policy on the same files. Each path authenticates its own caller. Only a separate, authorized operation can change server configuration. The local preview uses fictional data and implements none of these controls.
+**Proposed design for [#3](https://github.com/Florian-Cullmann/runmybox/issues/3).** The [Go service](../technical-direction.md#backend), SMB and apps must enforce one access policy on the same files. Each path authenticates its own caller. Only a separate, authorized operation can change server configuration. The local UI preview uses fictional data. The [Debian session review](local-sessions.md) implements sign-in and desktop access checks. File, SMB and administration controls remain proposals.
 
 The design covers [CORE-05](../requirements.md#project-principles-and-operating-context), [FILE-01](../requirements.md#files-and-collaboration), [ACCESS-01, ACCESS-02 and ACCESS-04](../requirements.md#access-and-sharing) and [REVIEW-04](../requirements.md#contribution-and-development).
 
@@ -46,12 +46,13 @@ Keep one local record of accounts, memberships, grants and their revisions. Map 
 
 Serve the desktop and API together over local HTTPS without a cloud dependency. Keep untrusted web content off the desktop host. A [different port alone](https://www.rfc-editor.org/rfc/rfc6265.html#section-8.5) cannot isolate cookies. Built-in UI code may hide unavailable actions for clarity. The service [authorizes every request](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
 
-These are proposed HTTP operations under `/api/v1`. IDs identify resources and never grant access.
+The [session endpoints](local-sessions.md#what-is-protected) under `/api/v1` are available in the guest. The remaining operations are proposed. IDs identify resources and never grant access.
 
 | Request | Inputs and successful result |
 | --- | --- |
 | `POST /session` | Verify local credentials with rate limiting and [generic failure messages](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html). Replace the anonymous session with a fresh server session. Return the current user, expiry and a new request token. |
 | `GET /session` · `DELETE /session` | Get the current user, expiry and request token, or log out by invalidating the server session, clearing the cookie and cancelling pending confirmations. |
+| `POST /session/activity` | Renew the idle deadline after user input, subject to the absolute deadline and current access. |
 | `GET /shares` · `GET /shares/{share}/entries/{entry}` | List accessible roots and their entry IDs, or return an authorized listing or file metadata with a revision. Append `/content` to stream an authorized file. |
 | `POST /files/create` · `POST /files/write` | Supply the share and either a parent, single name and entry type for creation or an entry, expected revision and content for a write. Return the resulting entry and revision. |
 | `POST /files/copy` · `POST /files/move` | Supply source share, entry and revision, destination share, parent, name and conflict choice. A replacement must identify the expected target and revision. A rename is a move. Return the outcome and resulting reference per item. |
@@ -123,6 +124,6 @@ Use a fresh [starting tree](sample-workspace.md#starting-tree) for each row. The
 
 ## Open risks
 
-- [#16](https://github.com/Florian-Cullmann/runmybox/issues/16) needs local certificate setup, account bootstrap, session lifetimes and offline expiry tests. [#23](https://github.com/Florian-Cullmann/runmybox/issues/23) covers guest credentials and link expiry.
+- The [offline checks for #16](local-sessions.md#proof-of-done) use a disposable account, a self-signed certificate and provisional timeouts. First-run setup and trust for deployed systems remain open. [#23](https://github.com/Florian-Cullmann/runmybox/issues/23) covers guest credentials and link expiry.
 - [#17](https://github.com/Florian-Cullmann/runmybox/issues/17) and [#18](https://github.com/Florian-Cullmann/runmybox/issues/18) must verify identity mapping, group changes, existing handles, filesystem isolation and concurrent SMB edits. Denying irreversible deletes may affect clients that save by replacing files. Test that workflow explicitly.
 - [#31](https://github.com/Florian-Cullmann/runmybox/issues/31) must assess package permissions and device access. An app with an independent grant can redistribute what it reads. Its own authentication and data handling need review.

@@ -1,0 +1,17 @@
+{
+  "title": "Sign in",
+  "username": "Username",
+  "password": "Password",
+  "show": "Show password",
+  "hide": "Hide password",
+  "busy": "Signing in…",
+  "expired": "Your session ended. Sign in again to continue.",
+  "denied": "This account cannot open the desktop. Contact your administrator.",
+  "failed": "Sign-in failed. Check your username and password.",
+  "limited": "Too many attempts. Wait a minute and try again.",
+  "stale": "This sign-in page expired. Reload it to try again.",
+  "unavailable": "The server is unavailable. Check your connection and reload.",
+  "signOutFailed": "Sign-out could not be confirmed. Reconnect and try again.",
+  "reload": "Reload",
+  "retry": "Retry sign-out"
+}

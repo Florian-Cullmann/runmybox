@@ -1,7 +1,8 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import logo from '../brand/runmybox-on-dark.svg'
 import mark from '../brand/runmybox-icon.svg'
 import { Language } from '../i18n'
+import { Clock } from './Clock'
 import { AppSearch } from './AppSearch'
 import { messages, withName } from './messages'
 import { appName, type RegisteredApp } from './registry'
@@ -9,6 +10,7 @@ import { windowLabel, type WindowInstance } from './windows'
 import styles from './Taskbar.module.css'
 
 interface TaskbarProps {
+  account?: { user: string, signOut(): void }
   apps: readonly RegisteredApp[]
   windows: WindowInstance[]
   focusedId?: string
@@ -17,21 +19,7 @@ interface TaskbarProps {
   setLanguage(language: string): void
 }
 
-function Clock() {
-  const language = useContext(Language)
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const timer = window.setTimeout(() => setNow(new Date()), 60000 - Date.now() % 60000)
-    return () => window.clearTimeout(timer)
-  }, [now])
-  return (
-    <time dateTime={now.toISOString()} title={now.toLocaleDateString(language, { dateStyle: 'full' })}>
-      {now.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
-    </time>
-  )
-}
-
-export function Taskbar({ apps, windows, focusedId, launch, activate, setLanguage }: TaskbarProps) {
+export function Taskbar({ account, apps, windows, focusedId, launch, activate, setLanguage }: TaskbarProps) {
   const language = useContext(Language)
   const strings = messages.get(language)
   const tasks = useRef<HTMLDivElement>(null)
@@ -66,7 +54,7 @@ export function Taskbar({ apps, windows, focusedId, launch, activate, setLanguag
         </div>
       </div>
       <div className={styles.tray}>
-        <div className={styles.status} title={strings.preview}><span>{strings.preview}</span></div>
+        {!account && <div className={styles.status} title={strings.preview}><span>{strings.preview}</span></div>}
         <label className={styles.language} title={strings.language}>
           <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
             <circle cx="10" cy="10" r="8" />
@@ -80,7 +68,16 @@ export function Taskbar({ apps, windows, focusedId, launch, activate, setLanguag
             ))}
           </select>
         </label>
-        <Clock />
+        <Clock language={language} />
+        {account && <button className={styles.account} type="button" aria-label={strings.signOut}
+          title={`${account.user} · ${strings.signOut}`}
+          onClick={() => { if (window.confirm(strings.confirmSignOut)) account.signOut() }}>
+          <span>{account.user}</span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5" />
+          </svg>
+        </button>}
       </div>
     </nav>
   )

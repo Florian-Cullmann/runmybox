@@ -1,0 +1,128 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { createMessages } from '../i18n'
+import { Clock } from '../desktop/Clock'
+import logo from '../brand/runmybox-on-dark.svg'
+import { messages as desktop } from '../desktop/messages'
+import english from './locales/en.json'
+import styles from './SignIn.module.css'
+
+const messages = createMessages(english, import.meta.glob('./locales/*.json', {
+  eager: true, import: 'default',
+}))
+
+type Issue = 'expired' | 'denied' | 'failed' | 'limited' | 'stale' | 'unavailable' | 'signOutFailed'
+
+export function SignIn({ token, issue, retry }: { token?: string, issue?: Issue, retry?: () => void }) {
+  const [language, setLanguage] = useState(() => {
+    const saved = sessionStorage.getItem('language')
+    return saved && desktop.languages.includes(saved) ? saved : 'en'
+  })
+  const [visible, setVisible] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(issue)
+  const password = useRef<HTMLInputElement>(null)
+  const strings = messages.get(language)
+
+  useEffect(() => {
+    document.title = strings.title + ' · RunMyBox'
+    document.documentElement.lang = language
+  }, [strings, language])
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy || !token) return
+    const input = new FormData(event.currentTarget)
+    setBusy(true)
+    setError(undefined)
+    try {
+      const result = await fetch('/api/v1/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+        body: JSON.stringify({ username: input.get('username'), password: input.get('password') }),
+        signal: AbortSignal.timeout(10000),
+      })
+      if (result.ok) {
+        location.replace('/')
+        return
+      }
+      setError(result.status === 401 ? 'failed' : result.status === 429 ? 'limited'
+        : result.status === 403 ? 'stale' : 'unavailable')
+    } catch {
+      setError('unavailable')
+    }
+    setBusy(false)
+    setVisible(false)
+    if (password.current) {
+      password.current.value = ''
+      password.current.focus()
+    }
+  }
+
+  const canSignIn = token && error !== 'stale'
+  const action = busy ? strings.busy : strings.title
+  const locale = desktop.get(language)
+
+  return (
+    <main className={styles.screen}>
+      <Clock language={language} showDate />
+      <section className={styles.account} aria-label={strings.title}>
+        <div className={styles.avatar} aria-hidden="true" />
+        {canSignIn && (
+          <form onSubmit={submit} method="post" aria-busy={busy}>
+            <div className={styles.field}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4.5 21v-1a7.5 5 0 0 1 15 0v1" />
+              </svg>
+              <input required autoFocus autoComplete="username" name="username" maxLength={128}
+                aria-label={strings.username} placeholder={strings.username} autoCapitalize="none" spellCheck={false} />
+            </div>
+            <div className={styles.field}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4.5" y="10" width="15" height="11" rx="3" />
+                <path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14.5v2" />
+              </svg>
+              <input required ref={password} autoComplete="current-password" name="password" maxLength={512}
+                aria-label={strings.password} placeholder={strings.password} type={visible ? 'text' : 'password'} />
+              <button type="button" className={styles.eye} aria-label={visible ? strings.hide : strings.show}
+                title={visible ? strings.hide : strings.show} onClick={() => setVisible(!visible)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  {visible && <path d="M3 3l18 18" />}
+                </svg>
+              </button>
+              <button type="submit" className={styles.submit} disabled={busy} aria-label={action} title={action}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  {busy ? <path d="M20 12a8 8 0 1 1-8-8" /> : <path d="M5 12h14m-6-6 6 6-6 6" />}
+                </svg>
+              </button>
+            </div>
+          </form>
+        )}
+        {error && <p role="alert">{strings[error]}</p>}
+        {!canSignIn && <button className={styles.retry} onClick={retry ?? (() => location.reload())}>
+          {retry ? strings.retry : strings.reload}
+        </button>}
+      </section>
+      <footer>
+        <img src={logo} alt="RunMyBox" height="25" />
+        <label className={styles.language}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" />
+            <ellipse cx="12" cy="12" rx="4" ry="9.5" />
+            <path d="M2.5 12h19" />
+          </svg>
+          <span aria-hidden="true">{locale.languageName}</span>
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2 8 4-4 4 4" /></svg>
+          <select aria-label={locale.language} value={language} onChange={event => {
+            sessionStorage.setItem('language', event.target.value)
+            setLanguage(event.target.value)
+          }}>
+            {desktop.languages.map(tag => <option key={tag} lang={tag} value={tag}>{desktop.get(tag).languageName}</option>)}
+          </select>
+        </label>
+      </footer>
+    </main>
+  )
+}

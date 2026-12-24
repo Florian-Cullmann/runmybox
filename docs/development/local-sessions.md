@@ -1,0 +1,42 @@
+# Review local sign-in
+
+The [#16](https://github.com/Florian-Cullmann/runmybox/issues/16) review serves the compiled desktop and its session API from a disposable Debian guest. The standard [UI preview](../../CONTRIBUTING.md#local-ui-quickstart) still runs independently without authentication.
+
+## How to test
+
+Use the [guest prerequisites](debian-guest.md#start-and-stop), **Go 1.25 or newer** and a free local TCP port 8443. Use a trusted Mac with no unrelated HTTPS services on the same host. [Cookies do not isolate ports](https://www.rfc-editor.org/rfc/rfc6265.html#section-8.5). The first build and image download may need internet access. After boot, the launcher disables the guest network interface and verifies that the guest has no external routes or host mounts.
+
+1. From the repository root, run `npm run dev -- --server desktop`. Wait for the certificate fingerprint, address and temporary credentials. Keep this terminal private.
+2. Open [the local desktop](https://127.0.0.1:8443/) in Safari. The guest creates a fresh self-signed certificate. Compare its SHA-256 fingerprint with the terminal before proceeding for this review only. Stop if they differ or you cannot verify it. Do not install a trusted root or change system trust settings.
+3. Change the language at the bottom right and check that the date and field labels follow it. Switch back to English. Enter **robin** and an incorrect password, then press Enter. Expect a generic message and a cleared password field. Try the temporary password printed by the launcher and select the arrow in the password field. Never save it or include it in a report.
+4. Open File Manager. The taskbar shows **robin**. Reload the page. Sign-in should survive, while open windows and sample edits reset. Open the desktop in a second tab.
+5. Select **Sign out** beside the account name and confirm. Both tabs should return to sign-in. Visit the desktop URL again. It should still require sign-in.
+6. Press **Enter** in the terminal and wait for the guest to be discarded. The next run creates new credentials. See [interrupted cleanup](debian-guest.md#repeat-a-review) if needed.
+
+For an automated review, run `go test ./...` on the host. Run `npm run dev -- --server auth-check` separately to test the same handlers with the compiled UI in isolated Debian. Expect five passing tests and guest cleanup. The expiry tests advance a test clock without changing system time.
+
+## What is protected
+
+The [Go service](../../server/http.go) checks the expected HTTPS host, validates the session and checks the current desktop grant before returning desktop HTML or session details. The compiled assets and sign-in page are public. They must contain no private user data. The [access model](server-access.md#desktop-service-contract) describes future file and administration operations.
+
+| Request | Behavior |
+| --- | --- |
+| `GET /login` | Issue or reuse a five-minute anonymous cookie and matching request token. Reload a stale form. |
+| `POST /api/v1/session` | Verify credentials and replace the anonymous session and any previous browser session with a new handle and token. Five failed attempts in a minute trigger a temporary pause across this single-account review. |
+| `GET /` and `GET /api/v1/session` | Require desktop access. An invalid session redirects the page to sign-in and returns 401 on the API. A withdrawn grant returns 403. Reads leave the idle deadline unchanged. |
+| `POST /api/v1/session/activity` | Renew the idle deadline after user input. The desktop sends at most one renewal per minute. Focus checks use a read. |
+| `DELETE /api/v1/session` | Invalidate the handle on the server and expire the cookie. A user who lost the desktop grant can still sign out. Retry a failed sign-out after reconnecting. |
+
+All changes require a matching origin and a session-bound request token. The [session store](../../server/sessions.go) keeps signed handles and deadlines in memory. Cookies are host-only, Secure, HttpOnly and SameSite Strict. The review uses a 30-minute idle timeout and an eight-hour absolute limit. A restart invalidates all sessions. The service derives a salted verifier with [Go's PBKDF2](https://pkg.go.dev/crypto/pbkdf2) and 600,000 HMAC-SHA-256 iterations following the [OWASP work factor guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#pbkdf2).
+
+## Account and service boundaries
+
+- **Desktop user.** The temporary RunMyBox account and the Linux file fixture share the name `robin`. The service checks its own password verifier. It never authenticates against Linux or assumes the fixture’s identity. A desktop login grants no shell, SSH or administrative access. File Manager still uses in-memory samples.
+- **Service.** The [launcher](../../scripts/guest/desktop.sh) uses guest privileges for setup. It runs the service as a dedicated non-login user with no effective capabilities and with privilege gains disabled. It cannot read the private or team fixture directories and has no Docker socket. Only the interactive review forwards guest loopback to Mac loopback via SSH over the VM socket.
+- **Open work.** The [proposed mapping](server-access.md#request-paths) gives each RunMyBox account a distinct OS identity for file permissions. Account management, file access and desktop restoration are separate tasks in the [development plan](plan.md). Production account setup, certificate trust, recovery and timeout policy remain open under [Q-13](../open-questions.md#files-and-permissions) and [Q-29](../open-questions.md#development-and-testing).
+
+## Proof of Done
+
+On 24 December 2026 the isolated Debian 13 ARM64 guest passed the TLS login, protected page, logout and replay checks. Handler tests rejected unsigned, modified and expired sessions, missing or mismatched request tokens, unexpected origins and access after permission withdrawal. The running service had no effective capabilities, no extra groups and no external routes.
+
+Safari 27.2 showed the [sign-in page](../images/session-login.webp), displayed a [localized error in a narrow window](../images/session-login-de.webp) after an incorrect password, loaded the [desktop and sample files](../images/session-desktop.webp), retained authentication across reload and returned both tabs to sign-in after logout. The automated browser session accepted the disposable certificate for this run. A separate HTTPS check trusted only the guest certificate and confirmed the redirect. These checks cover local sign-in on an isolated guest. They do not establish production trust, SMB access or persistent user data.

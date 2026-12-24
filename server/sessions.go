@@ -1,0 +1,154 @@
+package main
+
+import (
+	"crypto/hmac"
+	"crypto/pbkdf2"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"strings"
+	"sync"
+	"time"
+)
+
+// This disposable account is independent of the Linux password database.
+type account struct {
+	name, salt string
+	verifier   []byte
+	desktop    bool
+}
+
+func reviewAccount(password string) account {
+	a := account{name: "robin", salt: rand.Text(), desktop: true}
+	a.verifier = a.derive(password)
+	return a
+}
+
+func (a account) derive(password string) []byte {
+	// Fixed salt size and key length satisfy the PBKDF2 parameter constraints.
+	key, err := pbkdf2.Key(sha256.New, password, []byte(a.salt), 600_000, 32)
+	if err != nil {
+		panic(err)
+	}
+	return key
+}
+
+const (
+	loginTTL    = 5 * time.Minute
+	idleTTL     = 30 * time.Minute
+	absoluteTTL = 8 * time.Hour
+)
+
+type session struct {
+	user, csrf     string
+	idle, deadline time.Time
+}
+
+func (s session) expires() time.Time {
+	if s.idle.Before(s.deadline) {
+		return s.idle
+	}
+	return s.deadline
+}
+
+type sessions struct {
+	mu     sync.Mutex
+	key    []byte
+	active map[string]session
+	now    func() time.Time
+	// A single login budget for the one local review account. Bound CPU work
+	// even if the caller changes usernames or requests a new login cookie.
+	attempts int
+	retryAt  time.Time
+}
+
+func newSessions() *sessions {
+	return &sessions{key: []byte(rand.Text()), active: make(map[string]session), now: time.Now}
+}
+
+func (s *sessions) signature(id string) string {
+	mac := hmac.New(sha256.New, s.key)
+	mac.Write([]byte(id))
+	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
+}
+
+// All access to active and the login budget is under mu. A valid signature
+// alone never establishes a session after logout, expiry or restart.
+func (s *sessions) lookup(handle string) (session, bool) {
+	id, tag, ok := strings.Cut(handle, ".")
+	if !ok || !hmac.Equal([]byte(s.signature(id)), []byte(tag)) {
+		return session{}, false
+	}
+	entry, ok := s.active[handle]
+	if !ok || !s.now().Before(entry.expires()) {
+		delete(s.active, handle)
+		return session{}, false
+	}
+	return entry, true
+}
+
+func (s *sessions) issue(user string) (string, session) {
+	now := s.now()
+	id := rand.Text()
+	handle := id + "." + s.signature(id)
+	entry := session{user: user, csrf: rand.Text(), idle: now.Add(idleTTL), deadline: now.Add(absoluteTTL)}
+	if user == "" {
+		entry.deadline = now.Add(loginTTL)
+	}
+	s.active[handle] = entry
+	return handle, entry
+}
+
+func (s *sessions) loginPage(existing string) (string, session, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if entry, ok := s.lookup(existing); ok && entry.user == "" {
+		return existing, entry, true
+	}
+	// Avoid unbounded growth from anonymous page loads.
+	for id, entry := range s.active {
+		if !s.now().Before(entry.expires()) {
+			delete(s.active, id)
+		}
+	}
+	if len(s.active) >= 512 {
+		return "", session{}, false
+	}
+	handle, entry := s.issue("")
+	return handle, entry, true
+}
+
+type credentials struct {
+	Username string
+	Password string
+}
+
+func (s *sessions) signIn(handle, token, previous string, input credentials, a account) (string, session, string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	entry, ok := s.lookup(handle)
+	if !ok || entry.user != "" || !validToken(entry, token) {
+		return "", session{}, "INVALID_REQUEST_TOKEN"
+	}
+	now := s.now()
+	if !now.Before(s.retryAt) {
+		s.attempts = 0
+		s.retryAt = now.Add(time.Minute)
+	}
+	if s.attempts >= 5 {
+		return "", session{}, "TOO_MANY_ATTEMPTS"
+	}
+	s.attempts++
+	if !hmac.Equal(a.derive(input.Password), a.verifier) || input.Username != a.name || !a.desktop {
+		return "", session{}, "SIGN_IN_FAILED"
+	}
+	s.attempts = 0
+	delete(s.active, handle)
+	delete(s.active, previous)
+	fresh, auth := s.issue(a.name)
+	return fresh, auth, ""
+}
+
+func validToken(entry session, token string) bool {
+	return token != "" && hmac.Equal([]byte(entry.csrf), []byte(token))
+}
