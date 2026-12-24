@@ -1,4 +1,8 @@
 {
+  "category": "Konten",
+  "usersHint": "Konten erstellen und Anmeldung verwalten",
+  "groupsHint": "Mitglieder und Gruppenordner verwalten",
+  "foldersHint": "Private und freigegebene Ordner anzeigen",
   "name": "Benutzer & Gruppen",
   "users": "Benutzer",
   "groups": "Gruppen",
@@ -10,7 +14,6 @@
   "note": "Read me.txt",
   "shared": "Gruppenordner",
   "members": "Mitglieder",
-  "accounts": "Lokale Konten",
   "user": "Benutzer",
   "admin": "Administrator",
   "inactive": "Deaktiviert",

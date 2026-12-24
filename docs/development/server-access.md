@@ -1,6 +1,6 @@
 # Server access model
 
-**Proposed design for [#3](https://github.com/Florian-Cullmann/runmybox/issues/3).** The [Go service](../technical-direction.md#backend), SMB and apps must enforce one access policy on the same files. Each path authenticates its own caller. Only a separate, authorized operation can change server configuration. The local UI preview uses fictional data. The [Debian session review](local-sessions.md) implements sign-in and desktop access checks. The [Users & Groups review](folder-access.md) also enforces access to generated folders. The full file API, SMB and privileged administration paths remain proposals.
+**Proposed design for [#3](https://github.com/Florian-Cullmann/runmybox/issues/3).** The [Go service](../technical-direction.md#backend), SMB and apps must enforce one access policy on the same files. Each path authenticates its own caller. Only a separate, authorized operation can change server configuration. The local UI preview uses fictional data. The [Debian session review](local-sessions.md) implements sign-in and desktop access checks. The [Settings review](folder-access.md) also enforces access to generated folders. The full file API, SMB and privileged administration paths remain proposals.
 
 The design covers [CORE-05](../requirements.md#project-principles-and-operating-context), [FILE-01](../requirements.md#files-and-collaboration), [ACCESS-01, ACCESS-02 and ACCESS-04](../requirements.md#access-and-sharing) and [REVIEW-04](../requirements.md#contribution-and-development).
 

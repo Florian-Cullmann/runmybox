@@ -23,7 +23,7 @@ it('keeps session-dependent tools out of the unauthenticated preview', () => {
   })
   expect(apps[0].requiresSession).toBe(true)
   expect(errors).toEqual(['Invalid app manifest at invalid'])
-  expect(registry.apps.find(app => app.appId === 'access')?.requiresSession).toBe(true)
+  expect(registry.apps.find(app => app.appId === 'settings')?.requiresSession).toBe(true)
 })
 
 it.each(['appId', 'nameKey', 'icon', 'englishName', 'load'])('reports a missing %s with its path', field => {

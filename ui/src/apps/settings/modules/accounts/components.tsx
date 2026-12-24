@@ -1,23 +1,19 @@
 import { useContext } from 'react'
-import { Language } from '../../i18n'
+import { Language } from '../../../../i18n'
+import { Glyph } from '../../Layout'
 import type { Review } from './access'
 import { messages } from './messages'
-import styles from './Window.module.css'
+import styles from './Panel.module.css'
 
 const icons = {
-  users: 'M15 20v-1a6 5 0 0 0-12 0v1M9 4a3.5 3.5 0 1 0 .1 0M16 5a3 3 0 0 1 0 6m1 3q5 1 5 6',
   folder: 'M2 7V5a1 1 0 0 1 1-1h6l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2ZM2 9h20',
   plus: 'M5 12h14M12 5v14',
-  home: 'm2 11 10-9 10 9M5 9v12h5v-6h4v6h5V9',
   refresh: 'M20 5v6h-6m6-1a8 8 0 1 0-1 7',
   lock: 'M7 10V7a5 5 0 1 1 10 0v3M5 10h14v11H5zM12 14v3',
 }
 
 export function SymbolIcon({ name }: { name: keyof typeof icons }) {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-    strokeLinecap="round" strokeLinejoin="round" width="18" height="18" aria-hidden="true">
-    <path d={icons[name]} />
-  </svg>
+  return <Glyph path={icons[name]} />
 }
 
 export function Person({ name, detail }: { name: string, detail?: string }) {

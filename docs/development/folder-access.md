@@ -1,15 +1,16 @@
-# Users & Groups
+# Settings · Users & Groups
 
-The [#17](https://github.com/Florian-Cullmann/runmybox/issues/17) review adds local account administration to the [authenticated desktop](local-sessions.md). Each account gets a private directory. Each group has one shared directory. Membership grants access to its folder. Administration alone never grants access to someone else’s home or to a group folder.
+The [#17](https://github.com/Florian-Cullmann/runmybox/issues/17) review adds the [Accounts section](../images/settings.webp) to Settings on the [authenticated desktop](local-sessions.md). Each account gets a private directory. Each group has one shared directory. Membership grants access to its folder. Administration alone never grants access to someone else’s home or to a group folder.
 
 ## How to test
 
 1. Follow the [Debian sign-in instructions](local-sessions.md#how-to-test). Run `npm run dev -- --server desktop` and use the two separate temporary passwords printed in the terminal. Use only generated test data. Sign out between accounts, since tabs share a session.
-2. As **robin**, open **Users & Groups** and choose **Field team**. Clear **morgan** and select **Review changes**. Check the [affected user and folder](../images/access-impact.webp). Select **Cancel**. Membership should remain unchanged.
-3. In **My folders**, select **Read note** beside **Field team**. Sign out and repeat as **morgan**. Both users should see the same field notes. Morgan has no management controls.
+2. As **robin**, open **Settings → Accounts → Groups → Field team**. Alternatively, type `groups` in **Find a setting**, press Enter and select **Field team**. Clear **morgan** and select **Review changes**. Check the [affected user and folder](../images/access-impact.webp). Select **Cancel**. Membership should remain unchanged.
+3. In **My folders**, select **Read note** beside **Field team**. Sign out and repeat as **morgan**. Both users should see the same field notes. Morgan’s navigation and search should show no user or group management controls.
 4. Sign in as **robin** and repeat step 2 with **Confirm changes**. Read the group note again. Sign in as **morgan** and check that only [Morgan’s private folder](../images/access-private.webp) remains. To restore access, select Morgan in Field team as Robin, review and confirm. Read the note again as Morgan.
-5. Under **Users**, choose **New user** to create another ordinary account with a disposable password. Choose **New group** to create an empty group. Select two users and check [both names](../images/access-bulk.webp) before confirming. [Disabling an account](../images/access-disable-de.webp) signs it out and removes its memberships. Enabling it again restores its private folder only.
-6. Press Enter in the terminal to discard the guest. The standard Vite preview has no signed-in session and omits this tool.
+5. Under **Users**, choose **New user** to create another ordinary account with a disposable password. Under **Groups**, choose **New group** to create an empty group. Select two users and check [both names](../images/access-bulk.webp) before confirming. [Disabling an account](../images/access-disable-de.webp) signs it out and removes its memberships. Enabling it again restores its private folder only.
+6. Narrow the window and open the [compact menu](../images/settings-compact-de.webp) beside the search box. Check that the selected page stays highlighted. Escape clears a search. During review, use **Cancel** or **Confirm changes** before switching pages.
+7. Press Enter in the terminal to discard the guest. The standard Vite preview has no signed-in session and omits Settings.
 
 ## Proof of Done
 
@@ -21,9 +22,9 @@ These results cover the generated notes in the disposable Debian guest. The [Go 
 | Morgan’s home | Hidden | Read | Read | Read | Read |
 | Field team | Read | Read | Read | Hidden | Read |
 
-Safari 27.2 reproduced the cancel, confirm and rejoin sequence with both accounts. The server rejected management attempts by ordinary users, concealed unauthorized notes with 404, invalidated both of Morgan’s open sessions on removal and left Robin’s session usable. It rejected stale, cancelled, expired, cross-session and replayed confirmations. Of two simultaneous confirmation requests, one succeeded and one returned 409.
+Safari 27.2 reproduced the cancel, confirm and rejoin sequence with both accounts. Search reached Groups in English and German and hid management results for Morgan. The wide sidebar and compact menu each highlighted one active page. The server rejected management attempts by ordinary users, concealed unauthorized notes with 404, invalidated both of Morgan’s open sessions on removal and left Robin’s session usable. It rejected stale, cancelled, expired, cross-session and replayed confirmations. Of two simultaneous confirmation requests, one succeeded and one returned 409.
 
-Run `npm test -- apps/access` for component checks, `go test -race ./...` for the service and `npm run dev -- --server auth-check` for the offline guest. The guest run includes the session tests and the folder matrix.
+Run `npm test -- apps/settings` for component checks, `go test -race ./...` for the service and `npm run dev -- --server auth-check` for the offline guest. The guest run includes the session tests and the folder matrix.
 
 ## Enforcement and scope
 

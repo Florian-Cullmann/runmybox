@@ -1,4 +1,8 @@
 {
+  "category": "Accounts",
+  "usersHint": "Create accounts and manage sign-in",
+  "groupsHint": "Manage members and shared folders",
+  "foldersHint": "View private and shared folders",
   "name": "Users & Groups",
   "users": "Users",
   "groups": "Groups",
@@ -10,7 +14,6 @@
   "note": "Read me.txt",
   "shared": "Shared folder",
   "members": "Members",
-  "accounts": "Local accounts",
   "user": "User",
   "admin": "Administrator",
   "inactive": "Disabled",

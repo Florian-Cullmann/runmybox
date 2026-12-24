@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="metal" x2=".28" y2="1">
+      <stop stop-color="#f8fcff"/><stop offset=".48" stop-color="#c1d5e8"/><stop offset="1" stop-color="#7296b8"/>
+    </linearGradient>
+    <linearGradient id="blue" x2=".4" y2="1">
+      <stop stop-color="#72e4ff"/><stop offset=".55" stop-color="#269df6"/><stop offset="1" stop-color="#0953bc"/>
+    </linearGradient>
+    <path id="gear" d="M20 3h8l1.5 5.2 3.6 1.5 4.8-2.6 5 5-2.6 4.8 1.5 3.6L47 22v6l-5.2 1.5-1.5 3.6 2.6 4.8-5 5-4.8-2.6-3.6 1.5L28 47h-8l-1.5-5.2-3.6-1.5-4.8 2.6-5-5 2.6-4.8-1.5-3.6L1 28v-6l5.2-1.5 1.5-3.6-2.6-4.8 5-5 4.8 2.6 3.6-1.5Z"/>
+  </defs>
+  <g stroke-linejoin="round" stroke-width="1.5">
+    <use href="#gear" fill="#466583" stroke="#324f70"/>
+    <use href="#gear" transform="translate(0 -2)" fill="url(#metal)" stroke="#d7e8f7"/>
+  </g>
+  <circle cx="24" cy="23" r="13" fill="#385a7c" stroke="#effaff"/>
+  <circle cx="24" cy="23" r="10" fill="url(#blue)" stroke="#082e61"/>
+  <path d="M17 21q3-8 12-4" stroke="#bcefff" stroke-width="2" stroke-linecap="round" fill="none"/>
+</svg>

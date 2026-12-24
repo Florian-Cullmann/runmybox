@@ -30,7 +30,7 @@ To review [local sign-in](docs/development/local-sessions.md#how-to-test), also 
 - **File Manager.** Follow the [sample walkthrough](docs/development/built-in-apps.md#file-manager-sample). Run `npm test -- apps/file-manager` for focused checks.
 - **Translations.** Follow the [language pack guide](docs/development/localization.md). Run `npm test -- i18n` to check the dictionaries, then try the language switch and error example in Safari.
 - **Debian guest.** Run `npm run dev -- --server check` twice, sequentially. Expect matching fixture hashes, passing access and move checks and a discarded guest after each run.
-- **Local sessions.** Run `go test ./...` and `go vet ./...`. Run `npm test -- session/ apps/access` for the UI and `npm run dev -- --server auth-check` for the offline Debian checks. Expect rejected invalid sessions and a discarded guest. Follow the [two-account review](docs/development/folder-access.md#how-to-test) for permissions changes.
+- **Local sessions.** Run `go test ./...` and `go vet ./...`. Run `npm test -- session/ apps/settings` for the UI and `npm run dev -- --server auth-check` for the offline Debian checks. Expect rejected invalid sessions and a discarded guest. Follow the [two-account review](docs/development/folder-access.md#how-to-test) for permissions changes.
 - **Documentation.** Follow the changed links and instructions from a contributor's perspective. Update the quickstart when prerequisites, commands or expected results change.
 
 ## Find a small first contribution
