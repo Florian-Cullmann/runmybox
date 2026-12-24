@@ -16,5 +16,8 @@
   "switchTo": "Switch to {name}",
   "search": "Search apps",
   "apps": "Apps",
-  "noResults": "No matching apps"
+  "noResults": "No matching apps",
+  "minimize": "Minimize {name}",
+  "maximize": "Maximize {name}",
+  "restore": "Restore {name}"
 }

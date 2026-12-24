@@ -16,7 +16,19 @@ interface PreviewProps {
 export function Preview({ apps, simulateDenied }: PreviewProps) {
   const [language, setLanguage] = useState('en')
   const strings = messages.get(language)
-  const { windows, focusedId, open, dispatch } = useWindows()
+  const { windows, stack, focusedId, open, dispatch } = useWindows()
+  const workspace = useRef<HTMLDivElement>(null)
+  const [area, setArea] = useState({ width: window.innerWidth, height: window.innerHeight - 46 })
+
+  useLayoutEffect(() => {
+    const target = workspace.current!
+    const observer = new ResizeObserver(() => {
+      setArea({ width: target.clientWidth, height: target.clientHeight })
+    })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [])
+
   const launchers = useRef(new Map<string, HTMLButtonElement>())
 
   function launch(app: RegisteredApp, button: HTMLButtonElement) {
@@ -39,7 +51,7 @@ export function Preview({ apps, simulateDenied }: PreviewProps) {
   return (
     <Language value={language}>
       <main className={styles.desktop}>
-        <div className={styles.workspace}>
+        <div ref={workspace} className={styles.workspace}>
           <div className={styles.shortcuts} role="group" aria-label={strings.shortcuts}>
             {apps.map(app => {
               const name = appName(app, language)
@@ -52,15 +64,11 @@ export function Preview({ apps, simulateDenied }: PreviewProps) {
               )
             })}
           </div>
-          <div className={styles.area}>
-            {simulateDenied && <ErrorNotice kind="accessDenied" simulated />}
-            <div className={styles.windows}>
-              {windows.map(instance => (
-                <WindowFrame key={instance.id} instance={instance}
-                  focused={focusedId === instance.id} dispatch={dispatch} />
-              ))}
-            </div>
-          </div>
+          {windows.map(instance => (
+            <WindowFrame key={instance.id} instance={instance} area={area}
+              layer={stack.indexOf(instance.id) + 1} focused={focusedId === instance.id} dispatch={dispatch} />
+          ))}
+          {simulateDenied && <div className={styles.demo}><ErrorNotice kind="accessDenied" simulated /></div>}
         </div>
         <Taskbar apps={apps} windows={windows} focusedId={focusedId} launch={launch}
           activate={id => dispatch({ type: 'activate', id })} setLanguage={setLanguage} />

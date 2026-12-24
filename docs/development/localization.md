@@ -29,4 +29,4 @@ Pass a known error kind to [ErrorNotice](../../ui/src/desktop/ErrorNotice.tsx). 
 2. Open the [denied action example](http://127.0.0.1:5173/?example=denied) in a separate tab and select **Deutsch**. The simulated save writes no file. The message should explain that the folder is read-only and suggest another folder. Expand **Technische Details** to see only `ACCESS_DENIED`. The German sample deliberately omits `simulation`, so **Simulated error** stays in English. The example is available only in the development server.
 3. Open **Notizen** and narrow the window. The longer warning about losing text on reload should remain readable alongside or above the character count. Check that the controls remain reachable without horizontal scrolling.
 
-Compare the Safari screenshots in [English](../images/local-ui-preview.webp) and [German with the simulated error](../images/local-ui-german.webp).
+The language pack review used the earlier tiled preview. Compare its Safari screenshots in [English](../images/local-ui-preview.webp) and [German with the simulated error](../images/local-ui-german.webp).

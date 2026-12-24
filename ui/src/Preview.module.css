@@ -54,25 +54,11 @@ body {
 .shortcuts button:active { background: #94ccff55; }
 .shortcuts button:focus-visible { background: #1d5e9999; outline: 2px solid #fff; }
 
-.area {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  overflow: auto;
-  padding: 1rem var(--rail) 1rem 1rem;
-}
-
-.windows {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  margin-block: auto;
-  gap: 1.5rem;
-}
+.workspace { position: relative; overflow: hidden; }
+.demo { position: absolute; inset: 0 0 auto; z-index: 10000; pointer-events: none; }
+.demo > div { pointer-events: auto; }
 
 @media (max-width: 50rem) {
-  .area { padding: 0.75rem 0.75rem 0.75rem 0.25rem; }
-  .windows { gap: 1rem; }
   .workspace { --rail: 4.75rem; }
   .shortcuts img { width: 2.125rem; height: 2.125rem; }
 }
