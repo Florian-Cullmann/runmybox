@@ -15,6 +15,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Test real files on Apple silicon and compare host resource use | [Disposable Debian guest](development/debian-guest.md) |
 | Sign in offline, check session expiry and sign out in Safari | [Local sessions](development/local-sessions.md) |
 | Create local accounts and review who gains or loses folder access | [Settings → Accounts](development/folder-access.md) |
+| Compare file contents and permissions through SMB and HTTPS | [Shared file review](development/smb.md) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |
 | Review a Docker package, its permissions and its update path | [Package trust and catalog updates](development/package-trust.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |

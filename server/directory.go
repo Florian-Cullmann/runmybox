@@ -13,10 +13,11 @@ import (
 // This policy and the sessions it governs share sessions.mu. Usernames are
 // immutable and never recycled within a review. Only generated IDs touch disk.
 type directory struct {
-	data     *os.Root
-	users    map[string]*account
-	groups   []group
-	revision int
+	data           *os.Root
+	readSharedNote func(string) (string, error)
+	users          map[string]*account
+	groups         []group
+	revision       int
 }
 
 type folder struct {
@@ -116,6 +117,9 @@ func (d *directory) read(a *account, id string) (string, error) {
 	for _, f := range d.folders(a) {
 		if f.ID != id {
 			continue
+		}
+		if d.readSharedNote != nil {
+			return d.readSharedNote(f.ID)
 		}
 		dir, err := d.data.Lstat(f.ID)
 		if err != nil || !dir.IsDir() {

@@ -73,14 +73,14 @@ Related [file requirements](requirements.md#files-and-collaboration) and [access
 - **Q-09** What counts as a drive boundary in the browser? When should a drop copy or move files, and how should a selection with name conflicts be handled?
 - **Q-10** Which actions can be undone? Which file types and locations should support previews, full-text search, archives and live editing?
 - **Q-11** What happens to partial results if a transfer stops, the browser closes or another client changes the destination? When is resuming safe to offer?
-- **Q-12** The [access matrix](development/server-access.md#access-matrix) proposes how user, group and app grants interact. How should the service reconcile concurrent writes, renames and deletions? How can it verify [revocation](development/server-access.md#revocation) across open SMB handles and running apps?
+- **Q-12** The [access matrix](development/server-access.md#access-matrix) proposes how user, group and app grants interact. The [guest review](development/smb.md#proof-of-done) checks rename conflicts and revocation on existing SMB handles. How should the service reconcile in-place edits, directory moves and deletions? How can it verify [revocation](development/server-access.md#revocation) across cached network clients and running apps?
 - **Q-13** Review the proposed [session rules](development/server-access.md#desktop-service-contract) and [confirmation policy](development/server-access.md#administration-and-confirmation). Which session lifetimes and recovery steps should apply in production? The [local review](development/local-sessions.md#what-is-protected) uses provisional limits. How should SMB and apps handle irreversible changes without an interactive prompt? How should public links and guest uploads be protected?
 
 **Unverified assumptions**
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
-| A-05 | Different access paths can present the same files while respecting each actor's rights. | Compare allowed and denied reads and writes for private and group folders across SMB, browser, apps and search results. Repeat after changing permissions. |
+| A-05 | Different access paths can present the same files while respecting each actor's rights. | The [guest matrix](development/smb.md#proof-of-done) covers two SMB and API users and a restricted app identity. Repeat with File Manager, deployed apps and search after permission changes. |
 | A-06 | File operations can recover predictably after interruption. | Interrupt a real multi-file transfer, change one target via SMB, then inspect partial files, the resume prompt and final contents for duplication or loss. |
 
 ## Storage and recovery

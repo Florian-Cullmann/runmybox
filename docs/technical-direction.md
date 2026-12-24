@@ -40,7 +40,7 @@ An icon for a running Docker service opens its web interface. Closing the window
 
 ## Backend
 
-**Go service · Q-29.** The [local session review](development/local-sessions.md) serves the desktop and authenticates temporary accounts in Debian. The [access review](development/folder-access.md) exercises group membership and server-side authorization on generated notes. The [backend comparison](technical-feasibility.md#backend) explains the trade-offs with Rust. The [server access model](development/server-access.md) proposes common file access rules for the desktop, SMB and apps, and separate authorization for administrative operations. Those checks still need implementation and testing. The storage architecture remains open.
+**Go service · Q-29.** The [local session review](development/local-sessions.md) serves the desktop and authenticates temporary accounts in Debian. The [access review](development/folder-access.md) exercises group membership and server-side authorization on generated notes. The [backend comparison](technical-feasibility.md#backend) explains the trade-offs with Rust. The [server access model](development/server-access.md) proposes common file access rules for the desktop, SMB and apps, and separate authorization for administrative operations. The [shared file review](development/smb.md) tests one policy for Samba, HTTPS sessions and a read-only app identity. General worker isolation and the storage architecture remain open.
 
 ## App store
 
@@ -52,7 +52,7 @@ The [package trust decision](development/package-trust.md) defines the review pr
 
 ## Local testing on Apple silicon
 
-**Local file reviews · TEST-01 to TEST-05, Q-25.** Use the local frontend in Safari for interface work. For real file operations, the [optional Debian ARM64 guest](development/debian-guest.md) runs one headless Lima VM at a time with the accepted file review settings of two vCPUs and 4 GiB of RAM. Each review starts with a fresh virtual disk. SMB and Docker need separate integration checks.
+**Local file reviews · TEST-01 to TEST-05, Q-25.** Use the local frontend in Safari for interface work. For real file operations, the [optional Debian ARM64 guest](development/debian-guest.md) runs one headless Lima VM at a time with the accepted file review settings of two vCPUs and 4 GiB of RAM. Each review starts with a fresh virtual disk. The [SMB modes](development/smb.md) install Samba in the disposable guest. Docker still needs separate integration checks.
 
 [Lima's VZ driver](https://lima-vm.io/docs/config/vmtype/vz/) uses Apple's [Virtualization framework](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine). Lima provides a [Debian ARM64 image definition](https://github.com/lima-vm/lima/blob/master/templates/_images/debian-13.yaml). The review profile disables [host directory sharing](https://lima-vm.io/docs/config/plain/) and uses generated files.
 
