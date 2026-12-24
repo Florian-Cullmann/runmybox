@@ -1,0 +1,218 @@
+package main
+
+import (
+	"crypto/rand"
+	"encoding/json"
+	"io"
+	"io/fs"
+	"mime"
+	"net/http"
+	"path"
+	"strings"
+	"time"
+)
+
+const (
+	authCookie  = "__Host-runmybox"
+	loginCookie = "__Host-runmybox-login"
+	csrfHeader  = "X-CSRF-Token"
+)
+
+type service struct {
+	origin   string
+	account  account
+	sessions *sessions
+	site     fs.FS
+	index    string
+}
+
+func newService(site fs.FS, origin string, a account) (*service, error) {
+	index, err := fs.ReadFile(site, "index.html")
+	if err != nil {
+		return nil, err
+	}
+	return &service{origin: origin, account: a, sessions: newSessions(), site: site, index: string(index)}, nil
+}
+
+func problem(w http.ResponseWriter, status int, code string) {
+	w.Header().Set("Content-Type", "application/problem+json")
+	if status == http.StatusUnauthorized {
+		w.Header().Set("WWW-Authenticate", "Session realm=\"RunMyBox\"")
+	}
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(map[string]any{"status": status, "code": code, "requestId": rand.Text()})
+}
+
+func cookie(r *http.Request, name string) string {
+	values := r.CookiesNamed(name)
+	if len(values) != 1 {
+		return ""
+	}
+	return values[0].Value
+}
+
+func setCookie(w http.ResponseWriter, name, handle string) {
+	c := &http.Cookie{Name: name, Value: handle, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode}
+	if handle == "" {
+		c.MaxAge = -1
+	}
+	http.SetCookie(w, c)
+}
+
+func (app *service) handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /login", app.loginPage)
+	mux.HandleFunc("GET /assets/{file}", app.asset)
+	mux.HandleFunc("POST /api/v1/session", app.login)
+	mux.HandleFunc("GET /{$}", app.protected)
+	mux.HandleFunc("GET /api/v1/session", app.protected)
+	mux.HandleFunc("POST /api/v1/session/activity", app.protected)
+	mux.HandleFunc("DELETE /api/v1/session", app.protected)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Cache-Control", "no-store")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src https: 'self'")
+		if r.TLS == nil || "https://"+r.Host != app.origin {
+			problem(w, 403, "ACCESS_DENIED")
+			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			origins := r.Header.Values("Origin")
+			if len(origins) != 1 || origins[0] != app.origin || len(r.Header.Values(csrfHeader)) != 1 {
+				problem(w, 403, "INVALID_REQUEST_TOKEN")
+				return
+			}
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+// Public files contain only the compiled UI and bundled examples. Never
+// expose directory listings, arbitrary paths or the guest's data directory.
+func (app *service) asset(w http.ResponseWriter, r *http.Request) {
+	file := r.PathValue("file")
+	if !fs.ValidPath(file) || strings.Contains(file, "/") || strings.HasPrefix(file, ".") {
+		http.NotFound(w, r)
+		return
+	}
+	data, err := fs.ReadFile(app.site, "assets/"+file)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	if path.Ext(file) == ".html" {
+		// The built-in Browser embeds two static, script-free help pages.
+		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'")
+	}
+	w.Header().Set("Content-Type", mime.TypeByExtension(path.Ext(file)))
+	w.Write(data)
+}
+
+func (app *service) loginPage(w http.ResponseWriter, r *http.Request) {
+	handle, entry, ok := app.sessions.loginPage(cookie(r, loginCookie))
+	if !ok {
+		problem(w, 503, "ACCESS_UNAVAILABLE")
+		return
+	}
+	setCookie(w, loginCookie, handle)
+	// rand.Text contains only the base32 alphabet.
+	meta := "<meta name=\"runmybox-login\" content=\"" + entry.csrf + "\">"
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	io.WriteString(w, strings.Replace(app.index, "</head>", meta+"</head>", 1))
+}
+
+func (app *service) login(w http.ResponseWriter, r *http.Request) {
+	var input credentials
+	content, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	d.DisallowUnknownFields()
+	if content != "application/json" || d.Decode(&input) != nil || d.Decode(&struct{}{}) != io.EOF || input.Username == "" || input.Password == "" {
+		problem(w, 400, "INVALID_REQUEST")
+		return
+	}
+	handle, entry, code := app.sessions.signIn(cookie(r, loginCookie), r.Header.Get(csrfHeader), cookie(r, authCookie), input, app.account)
+	switch code {
+	case "INVALID_REQUEST_TOKEN":
+		problem(w, 403, code)
+	case "SIGN_IN_FAILED":
+		problem(w, 401, code)
+	case "TOO_MANY_ATTEMPTS":
+		w.Header().Set("Retry-After", "60")
+		problem(w, 429, code)
+	case "":
+		setCookie(w, loginCookie, "")
+		setCookie(w, authCookie, handle)
+		app.sessionDetails(w, entry)
+	default:
+		problem(w, 500, "ACCESS_UNAVAILABLE")
+	}
+}
+
+func (app *service) sessionDetails(w http.ResponseWriter, entry session) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{
+		"user": entry.user, "csrf": entry.csrf, "expiresAt": entry.expires().UTC(),
+		"remainingMs": entry.expires().Sub(app.sessions.now()).Milliseconds(),
+	})
+}
+
+// Keep authorization and changes atomic without holding the store lock during I/O.
+func (app *service) authorize(r *http.Request, handle string) (session, string) {
+	store := app.sessions
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	entry, ok := store.lookup(handle)
+	if !ok || entry.user == "" || entry.user != app.account.name {
+		return session{}, "SIGN_IN_REQUIRED"
+	}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead && !validToken(entry, r.Header.Get(csrfHeader)) {
+		return session{}, "INVALID_REQUEST_TOKEN"
+	}
+	// A user who lost the desktop grant can still end a valid session.
+	if r.Method == http.MethodDelete {
+		delete(store.active, handle)
+		return session{}, ""
+	}
+	if !app.account.desktop {
+		return session{}, "ACCESS_DENIED"
+	}
+	if r.Method == http.MethodPost {
+		entry.idle = store.now().Add(idleTTL)
+		store.active[handle] = entry
+	}
+	return entry, ""
+}
+
+func (app *service) protected(w http.ResponseWriter, r *http.Request) {
+	handle := cookie(r, authCookie)
+	entry, code := app.authorize(r, handle)
+	switch {
+	case code == "SIGN_IN_REQUIRED" && r.URL.Path == "/":
+		target := "/login"
+		if handle != "" {
+			target += "?expired"
+		}
+		http.Redirect(w, r, target, http.StatusSeeOther)
+	case code == "SIGN_IN_REQUIRED":
+		problem(w, 401, code)
+	case code != "":
+		problem(w, 403, code)
+	case r.Method == http.MethodDelete:
+		setCookie(w, authCookie, "")
+		w.WriteHeader(http.StatusNoContent)
+	case r.URL.Path == "/":
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		io.WriteString(w, app.index)
+	default:
+		app.sessionDetails(w, entry)
+	}
+}
+
+const localOrigin = "https://127.0.0.1:8443"
+
+func httpServer(app *service) *http.Server {
+	return &http.Server{Addr: "127.0.0.1:8443", Handler: app.handler(), ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
+}

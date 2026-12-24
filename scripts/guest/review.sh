@@ -2,8 +2,8 @@
 # Host launcher. Every checkout reserves the same private Lima home for one run.
 set -euo pipefail
 mode=${1:-shell}
-if [[ $# -gt 1 || ! "$mode" =~ ^(shell|check|measure)$ ]]; then
-  echo 'Usage: npm run dev -- --server [check|measure]' >&2
+if [[ $# -gt 1 || ! "$mode" =~ ^(shell|check|measure|desktop|auth-check)$ ]]; then
+  echo 'Usage: npm run dev -- --server [check|measure|desktop|auth-check]' >&2
   exit 2
 fi
 if [[ $(uname -sm) != 'Darwin arm64' ]] || ! command -v limactl >/dev/null; then
@@ -20,6 +20,7 @@ fi
 
 cleanup() {
   trap '' INT TERM HUP
+  rm -f "$LIMA_HOME"/{runmybox,auth.test}
   if [[ -d "$LIMA_HOME/review" ]]; then
     limactl stop --log-level=warn review
     limactl delete --log-level=warn -y review
@@ -40,6 +41,18 @@ measure() {
 }
 
 if [[ "$mode" == measure ]]; then measure stopped; fi
+if [[ "$mode" == desktop || "$mode" == auth-check ]]; then
+  command -v go >/dev/null || { echo 'Install Go 1.25 or newer to build the service.' >&2; exit 1; }
+  node scripts/ensure-dependencies.mjs
+  node node_modules/vite/bin/vite.js build
+  if [[ "$mode" == desktop ]]; then
+    binary=runmybox
+    GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o "$LIMA_HOME/$binary" ./server
+  else
+    binary=auth.test
+    GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go test -trimpath -c -o "$LIMA_HOME/$binary" ./server
+  fi
+fi
 echo 'Starting disposable Debian. Changes disappear when this command exits.'
 limactl start --log-level=warn -y --name=review --timeout=3m scripts/guest/debian.yaml
 guest=(limactl shell --workdir / review sudo -n)
@@ -48,6 +61,9 @@ guest=(limactl shell --workdir / review sudo -n)
 
 robin=("${guest[@]}" unshare --net -- runuser -u robin --)
 case "$mode" in
+  desktop|auth-check)
+    bash scripts/guest/desktop.sh "$binary"
+    ;;
   shell)
     echo 'Reviewing /srv/review as robin. Type exit to stop and discard the guest.'
     "${robin[@]}" bash -c 'cd /srv/review && umask 0007 && exec bash -i'

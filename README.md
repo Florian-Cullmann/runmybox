@@ -7,7 +7,7 @@
 
 RunMyBox aims to bring network-attached storage (NAS), self-hosted apps and virtual machines together on a personal desktop in the browser. The goal is a free, open-source server operating system for homelabs, developers and small businesses.
 
-**Status — Early development.** The [local preview](#start-the-local-ui) has a desktop, app search, a file manager with sample data, Notes, Stopwatch and a [sandboxed browser](docs/development/built-in-apps.md#browser-sample). The server and boot image are still planned. Follow the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51) for progress.
+**Status — Early development.** The [local preview](#start-the-local-ui) has a desktop, app search, a file manager with sample data, Notes, Stopwatch and a [sandboxed browser](docs/development/built-in-apps.md#browser-sample). A Go service provides [local sign-in](docs/development/local-sessions.md) in a disposable Debian guest. Persistent accounts, server-backed files and a boot image are still planned. Follow the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51) for progress.
 
 The planned system uses Debian, a Go backend and a browser desktop built with React, TypeScript, Vite and CSS Modules. The storage architecture remains open.
 

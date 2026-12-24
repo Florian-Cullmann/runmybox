@@ -13,10 +13,12 @@ import styles from './Preview.module.css'
 interface PreviewProps {
   apps: readonly RegisteredApp[]
   simulateDenied?: boolean
+  account?: { user: string, signOut(): void }
+  initialLanguage?: string
 }
 
-export function Preview({ apps, simulateDenied }: PreviewProps) {
-  const [language, setLanguage] = useState('en')
+export function Preview({ apps, simulateDenied, account, initialLanguage }: PreviewProps) {
+  const [language, setLanguage] = useState(initialLanguage ?? 'en')
   const transfer = useDesktopTransfer()
   const [notice, setNotice] = useState<'externalDrop' | 'incompatible'>()
   const [menu, setMenu] = useState<{ origin: MenuOrigin, app: RegisteredApp }>()
@@ -41,9 +43,10 @@ export function Preview({ apps, simulateDenied }: PreviewProps) {
   }
 
   useLayoutEffect(() => {
+    if (account) sessionStorage.setItem('language', language)
     document.documentElement.lang = language
-    document.title = `RunMyBox · ${strings.preview}`
-  }, [language, strings.preview])
+    document.title = account ? 'RunMyBox' : `RunMyBox · ${strings.preview}`
+  }, [language, strings.preview, account])
 
   useLayoutEffect(() => {
     for (const [id, button] of launchers.current) {
@@ -94,7 +97,7 @@ export function Preview({ apps, simulateDenied }: PreviewProps) {
             ))}
             {simulateDenied && <div className={styles.demo}><ErrorNotice kind="accessDenied" simulated /></div>}
           </div>
-          <Taskbar apps={apps} windows={windows} focusedId={focusedId} launch={launch}
+          <Taskbar account={account} apps={apps} windows={windows} focusedId={focusedId} launch={launch}
             activate={id => dispatch({ type: 'activate', id })} setLanguage={setLanguage} />
           {menu && <ContextMenu origin={menu.origin} close={() => setMenu(undefined)}
             actions={[{ label: withName(strings.openApp, appName(menu.app, language)),

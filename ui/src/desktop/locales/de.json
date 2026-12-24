@@ -1,6 +1,8 @@
 {
   "languageName": "Deutsch",
   "language": "Sprache",
+  "signOut": "Abmelden",
+  "confirmSignOut": "Beim Abmelden gehen offene Fenster und Änderungen an Beispieldaten verloren. Abmelden?",
   "preview": "Lokale Vorschau",
   "openApp": "{name} öffnen",
   "actions": "Aktionen",

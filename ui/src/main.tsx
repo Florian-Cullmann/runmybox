@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { ServerDesktop } from './session/ServerDesktop'
 import { Preview } from './Preview'
 import { registry } from './desktop/registry'
 
@@ -8,7 +9,8 @@ createRoot(document.getElementById('root')!, {
   onCaughtError: () => {},
 }).render(
   <StrictMode>
-    <Preview apps={registry.apps}
-      simulateDenied={import.meta.env.DEV && new URLSearchParams(location.search).get('example') === 'denied'} />
+    {import.meta.env.DEV
+      ? <Preview apps={registry.apps} simulateDenied={new URLSearchParams(location.search).get('example') === 'denied'} />
+      : <ServerDesktop apps={registry.apps} />}
   </StrictMode>,
 )

@@ -1,0 +1,17 @@
+{
+  "title": "Anmelden",
+  "username": "Benutzername",
+  "password": "Passwort",
+  "show": "Passwort anzeigen",
+  "hide": "Passwort verbergen",
+  "busy": "Anmeldung läuft…",
+  "expired": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
+  "denied": "Dieses Konto hat keinen Desktop-Zugriff. Wende dich an die Administration.",
+  "failed": "Anmeldung fehlgeschlagen. Prüfe deinen Benutzernamen und dein Passwort.",
+  "limited": "Zu viele Versuche. Warte eine Minute und versuche es erneut.",
+  "stale": "Die Anmeldeseite ist abgelaufen. Lade sie erneut.",
+  "unavailable": "Der Server ist nicht erreichbar. Prüfe die Verbindung und lade die Seite erneut.",
+  "signOutFailed": "Die Abmeldung konnte nicht bestätigt werden. Stelle die Verbindung wieder her und versuche es erneut.",
+  "reload": "Neu laden",
+  "retry": "Erneut abmelden"
+}

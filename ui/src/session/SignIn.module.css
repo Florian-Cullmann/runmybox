@@ -1,0 +1,70 @@
+.screen {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: 3.75rem 1rem;
+  background: linear-gradient(175deg, #04192c18, #021a344d), #143459 url('../desktop/lake.webp') center / cover;
+}
+
+.panel {
+  width: min(100%, 23rem);
+  box-sizing: border-box;
+  padding: 2.4rem clamp(1.375rem, 6vw, 2.25rem) 2.25rem;
+  background: linear-gradient(140deg, #0b2842d9, #041727cd);
+  border: 1px solid #d6edff44;
+  border-radius: 1.5rem;
+  box-shadow: inset 0 1px #ffffff12, 0 18px 56px #01142661;
+  backdrop-filter: blur(28px) saturate(135%);
+  color: #f5fbff;
+  font: 520 0.875rem/1.4 system-ui, sans-serif;
+}
+
+.logo { display: block; width: 12.25rem; max-width: 90%; margin: 0 auto 2rem; }
+.panel form { display: grid; gap: 1.125rem; }
+.panel label { display: grid; gap: 0.4rem; }
+.panel input {
+  font: 400 1rem system-ui, sans-serif;
+  color: white;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  padding: 0 0.8rem;
+  border-radius: 0.65rem;
+  background: #05192880;
+  border: 1px solid #c9e6ff5e;
+  caret-color: #b4ff86;
+}
+.panel input:focus { outline: 2px solid #a6fa7b; outline-offset: 1px; }
+.panel button, .language { cursor: pointer; color: inherit; border: 0; }
+.panel button:focus-visible, .language:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.panel .primary {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.5rem;
+  background: #95f65e;
+  color: #073321;
+  font: 650 0.9375rem system-ui, sans-serif;
+  border-radius: 0.65rem;
+}
+.panel .primary:hover { background: #a7ff75; }
+.primary:disabled { opacity: 0.7; }
+.password { position: relative; }
+.password input { padding-right: 3rem; }
+.eye { position: absolute; bottom: 0; right: 0; width: 2.75rem; height: 2.75rem; background: transparent; }
+.eye svg { vertical-align: middle; width: 1.25rem; }
+.panel p { color: #ffeacf; margin: 0 0 1.25rem; }
+.language {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1rem;
+  font: 500 0.8125rem system-ui, sans-serif;
+  border-radius: 0.5rem;
+  background: #041727c9;
+  padding: 0.45rem 0.7rem;
+}
+@media (max-height: 34rem) {
+  .screen { padding-block: 1rem; gap: 1rem; }
+  .language { position: static; justify-self: end; }
+}

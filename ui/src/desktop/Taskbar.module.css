@@ -62,6 +62,20 @@
 .tray { justify-self: end; gap: 1rem; white-space: nowrap; }
 .status { gap: 0.5rem; }
 .status::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #36e574; }
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #ffffff12;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.account:hover { background: #ffffff28; }
+.account:focus-visible { outline: 2px solid #b1efff; }
 .tray time { font-variant-numeric: tabular-nums; }
 .language {
   position: relative;
@@ -77,7 +91,7 @@
 .language:focus-within, .task:focus-visible { outline: 2px solid #b1efff; outline-offset: -2px; }
 
 @media (max-width: 52rem) {
-  .status span, .language span { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
+  .account span, .status span, .language span { position: absolute; width: 1px; overflow: hidden; clip-path: inset(50%); }
   .tray { gap: 0.625rem; }
 }
 
