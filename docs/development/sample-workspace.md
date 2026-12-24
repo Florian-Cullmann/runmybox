@@ -1,6 +1,6 @@
 # Sample workspace
 
-Use this fictional workspace for [desktop reviews](built-in-apps.md#review-walkthrough) and later isolated file tests. It defines repeatable inputs and expected results for [#4](https://github.com/Florian-Cullmann/runmybox/issues/4) · DEV-01, TEST-03, FILE-02, FILE-03 and UX-04. It grants no access to real files. The examples below are test cases. The [server conflict and access policies](../open-questions.md) remain open.
+Use this fictional workspace for [desktop reviews](built-in-apps.md#review-walkthrough) and later isolated file tests. It defines repeatable inputs and expected results for [#4](https://github.com/Florian-Cullmann/runmybox/issues/4) · DEV-01, TEST-03, FILE-02, FILE-03 and UX-04. It grants no access to real files. The [server access walkthrough](server-access.md#review-walkthrough) adds an app and revocation cases. [Conflict handling](../open-questions.md#files-and-permissions) remains open.
 
 ## Starting tree
 
