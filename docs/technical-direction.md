@@ -1,6 +1,6 @@
 # Technical direction
 
-The [requirements](requirements.md) define the outcomes. This document distinguishes selected technology from proposals that still need evaluation. The [feasibility assessment](technical-feasibility.md) records upstream evidence, local checks and remaining limits. RunMyBox has no working build or benchmark results yet.
+The [requirements](requirements.md) define the outcomes. This document distinguishes selected technology from proposals that still need evaluation. The [feasibility assessment](technical-feasibility.md) records upstream evidence, local checks and remaining limits. The [local UI preview](../CONTRIBUTING.md#local-ui-quickstart) exercises the frontend toolchain. System benchmarks remain open.
 
 ## Debian and USB boot
 

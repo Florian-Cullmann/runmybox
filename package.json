@@ -1,0 +1,28 @@
+{
+  "name": "runmybox",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "predev": "node scripts/ensure-dependencies.mjs",
+    "dev": "vite",
+    "precheck": "node scripts/ensure-dependencies.mjs",
+    "check": "tsc --noEmit && vite build"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  }
+}

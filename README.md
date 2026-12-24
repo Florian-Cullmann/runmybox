@@ -1,14 +1,23 @@
-# RunMyBox
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="ui/src/brand/runmybox-on-dark.svg">
+    <img alt="RunMyBox" src="ui/src/brand/runmybox-on-light.svg" width="360">
+  </picture>
+</h1>
 
 RunMyBox aims to bring network-attached storage (NAS), self-hosted apps and virtual machines together on a personal desktop in the browser. The goal is a free, open-source server operating system for homelabs, developers and small businesses.
 
-**Status — Planning and documentation.** The [development plan](docs/development/plan.md) groups work into milestones. Follow progress on [GitHub](https://github.com/Florian-Cullmann/runmybox/issues/51). No software, boot image or working demo is available yet.
+**Status — Early development.** The local UI preview verifies the frontend setup. The desktop, server and boot image are still planned. Follow the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51) for progress.
 
 The planned system uses Debian, a Go backend and a browser desktop built with React, TypeScript, Vite and CSS Modules. The storage architecture remains open.
 
 ![RunMyBox desktop concept with a file manager, an open context menu and a bottom taskbar against a mountain lake](docs/images/desktop-reference.png)
 
 *Design reference for the [browser desktop](docs/vision.md#desktop-reference). The concept uses German labels. The planned default interface language is English.*
+
+## Start the local UI
+
+With Node.js 22.12 or newer and npm 10 or newer, run `npm run dev` from the repository root. Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/) in Safari. The first run installs dependencies. No NAS, Docker or VM is needed. See the [contributor quickstart](CONTRIBUTING.md#local-ui-quickstart) for checks and shutdown.
 
 ## What working in RunMyBox should feel like
 
@@ -27,7 +36,7 @@ Every feature should be free to use. RunMyBox will have no paid tiers, artificia
 
 Look up a [requirement](docs/requirements.md), check the [technical direction](docs/technical-direction.md) or read the [feasibility assessment](docs/technical-feasibility.md). The [documentation index](docs/README.md) also covers [open questions](docs/open-questions.md) and the development workflow.
 
-Contributions at this stage can clarify a requirement, review a planned task or improve an example. See [Contributing to RunMyBox](CONTRIBUTING.md) for how to get involved.
+See [Contributing to RunMyBox](CONTRIBUTING.md) to try the preview, review a planned task or improve an example.
 
 ## License
 

@@ -10,7 +10,7 @@ These instructions apply throughout the repository. RunMyBox aims to be a fully 
 
 ## Respect the current phase
 
-Work is limited to requirements, documentation and development planning until the project owner authorizes implementation. Keep the [development plan](docs/development/plan.md), GitHub issues, milestones and dependencies consistent. A planned task or an issue without blockers does not authorize implementation, scaffolding, dependency installation or environment changes.
+Limit implementation to the task authorized by the project owner. Follow the [local UI quickstart](CONTRIBUTING.md#local-ui-quickstart) and [focused checks](CONTRIBUTING.md#focused-checks) for frontend work. Keep the [development plan](docs/development/plan.md), GitHub issues, milestones and dependencies consistent. A planned task or an issue without blockers does not authorize implementation, scaffolding, dependency installation or environment changes.
 
 Respect the [technical direction](docs/technical-direction.md), the [desktop reference](docs/vision.md#desktop-reference) and the [RunMyBox license](LICENSE) (`AGPL-3.0-only`). Plan around Go, a Debian guest in Lima and a protected main branch. Keep unverified assumptions separate from decisions. Storage architecture and catalog format remain open.
 
@@ -29,7 +29,7 @@ Keep each built-in app in its own module. Follow the [app boundaries](docs/techn
 
 Follow the [development workflow](docs/development/workflow.md). Use generated test data and protect live files. Do not remove worktrees on the strength of pull request status alone. Apply the [cleanup conditions](docs/development/workflow.md#worktree-cleanup) and retain anything uncertain.
 
-Respect the delivery scope authorized for the task. During this documentation phase, obtain explicit authorization before committing, pushing or opening pull requests. After the initial publication, use a separate branch and follow the [review policy](docs/development/workflow.md#review-and-merge) for every change to `main`. Leave the final merge to the owner. Never infer approval from completed work or successful checks.
+Respect the delivery scope authorized for the task. Obtain explicit authorization before committing, pushing or opening pull requests. Use a separate branch and follow the [review policy](docs/development/workflow.md#review-and-merge) for every change to `main`. Leave the final merge to the owner. Never infer approval from completed work or successful checks.
 
 ## Finish each task
 

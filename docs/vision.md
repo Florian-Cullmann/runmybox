@@ -18,6 +18,8 @@ A representative small installation has **one to five people active at once**, i
 
 The desktop concept sets the visual direction for UX-04. Use a full-bleed mountain and lake wallpaper in cool blues, with a narrow column of labeled shortcuts at the upper left. Keep the workspace clear around the open windows.
 
+Use the [RunMyBox logo and app icon](../ui/src/brand) in place of the cube in the concept. The transparent logos use dark green lettering on light surfaces and white lettering on dark surfaces. Each asset is available as an SVG and a PNG.
+
 In the 1672 × 941 reference, the centered file manager occupies about half the screen width and height. Its sidebar takes up one fifth of the window. File rows are about 30 pixels high and the taskbar about 46 pixels high. Treat these proportions as a visual guide at that size. Users can move and resize the window.
 
 | Area | Visual cues |

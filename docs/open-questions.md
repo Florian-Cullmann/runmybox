@@ -146,7 +146,7 @@ Related [development requirements](requirements.md#contribution-and-development)
 - **Q-25** Which measurements would demonstrate acceptable overhead for the [planned Lima guest](technical-direction.md#local-testing-on-apple-silicon)? How should contributors without a NAS isolate failure tests and reset shared test data?
 - **Q-26** The [workflow](development/workflow.md#keep-parallel-work-understandable) records ownership, dependencies and merge order. Which additional tooling, if any, is needed to keep that information current across T3 Code, Codex sessions, Git and GitHub?
 - **Q-27** What should happen to abandoned tasks, extra local files and test data? Can the [proposed cleanup checks](technical-feasibility.md#cleanup-safety) establish full integration and session release for each merge method?
-- **Q-28** Beyond the [baseline review policy](development/workflow.md#review-and-merge), which additional checks and documentation are needed for different types of change?
+- **Q-28** The [review policy](development/workflow.md#review-and-merge) and [focused UI and documentation checks](../CONTRIBUTING.md#focused-checks) establish a baseline. Which additional checks and documentation are needed for other types of change?
 - **Q-29** Which API should the [planned Go backend](technical-direction.md#backend) expose? How should the server identify the caller, enforce file permissions and separate ordinary operations from privileged administration?
 - **Q-30** How should [built-in app modules](technical-direction.md#app-boundaries) register with the desktop, access shared services and participate in session recovery while keeping parallel changes independent?
 
