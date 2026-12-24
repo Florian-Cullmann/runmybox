@@ -1,0 +1,55 @@
+import { lazy, type ComponentType } from 'react'
+import type { AppManifest, AppWindowProps } from './app'
+
+export type RegisteredApp = Pick<AppManifest, 'appId' | 'nameKey' | 'englishName' | 'icon'> & {
+  Window: ComponentType<AppWindowProps>
+}
+
+function isManifest(value: unknown): value is AppManifest {
+  if (!value || typeof value !== 'object') return false
+  const { appId, nameKey, englishName, icon, load } = value as Partial<AppManifest>
+  return [appId, nameKey, englishName, icon].every(
+    field => typeof field === 'string' && field.trim() !== '' && field === field.trim(),
+  ) && typeof load === 'function'
+}
+
+export function createRegistry(entries: Record<string, unknown>) {
+  const apps: RegisteredApp[] = []
+  const errors: string[] = []
+  const paths = new Map<string, string[]>()
+
+  // Collect every claim before registering anything. A duplicate has no winner.
+  for (const [path, entry] of Object.entries(entries)) {
+    const id = (entry as Partial<AppManifest> | null)?.appId
+    if (typeof id !== 'string' || !id.trim()) {
+      errors.push(`Missing app ID at ${path}`)
+      continue
+    }
+    const sources = paths.get(id) ?? []
+    sources.push(path)
+    paths.set(id, sources)
+  }
+  for (const [id, sources] of paths) {
+    if (sources.length > 1) {
+      errors.push(`Duplicate app ID "${id}" in ${sources.join(', ')}`)
+      continue
+    }
+    const entry = entries[sources[0]]
+    if (!isManifest(entry)) {
+      errors.push(`Invalid app manifest at ${sources[0]}`)
+      continue
+    }
+    const { appId, nameKey, englishName, icon, load } = entry
+    apps.push({ appId, nameKey, englishName, icon, Window: lazy(load) })
+  }
+  return { apps, errors }
+}
+
+export const registry = createRegistry(import.meta.glob('../apps/*/manifest.ts', {
+  eager: true,
+  import: 'default',
+}))
+
+if (import.meta.env.DEV) {
+  for (const error of registry.errors) console.error(error)
+}
