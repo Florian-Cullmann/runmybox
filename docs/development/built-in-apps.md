@@ -12,6 +12,7 @@ Select a shortcut to open a new instance. Use the magnifier or press `/` outside
 
 | Module | Focused check | Expected result |
 | --- | --- | --- |
+| [Browser](../../ui/src/apps/browser) | `npm test -- apps/browser` | Two windows have independent request history and a separate-tab option. |
 | [File Manager](../../ui/src/apps/file-manager) | `npm test -- apps/file-manager` | Open Photos in one tab and Documents in another. Check selection and [image preview](../images/files-preview.webp) after switching. |
 | [Notes](../../ui/src/apps/notes) | `npm test -- apps/notes` | Selecting text or discarding a note affects only the intended window. Cancelling a close keeps both notes. |
 | [Stopwatch](../../ui/src/apps/stopwatch) | `npm test -- apps/stopwatch` | Closing one running stopwatch releases its interval. The other keeps counting. |
@@ -39,6 +40,20 @@ Open the [sample workspace](sample-workspace.md) in two File Manager windows. Sn
 These checks used generated data with the page's clipboard read and write methods replaced by rejecting stubs. The desktop made no calls to them. SafariDriver sent drag start without a native drop in the initial check. Internal transfers now use captured pointer events and registered drop targets. The desktop clipboard lives in memory and never reads the operating system clipboard. Native text editing remains with the browser.
 
 The [transfer interface](../../ui/src/desktop/transfer.ts) supplies selected IDs and optional plain text. An app can opt into text drops with `fromText` in its manifest. The app supplies a fresh window snapshot. The file manager rechecks source, destination, cycles and conflicts before changing the shared sample view. Conflicting batches stop without overwriting files. The [conflict walkthrough](sample-workspace.md#repeat-a-case) also describes future choices outside the preview.
+
+## Browser sample
+
+Open **Browser** twice. Use the local examples or enter an explicit HTTP or HTTPS address. The address and history track requests made in the RunMyBox toolbar. Links followed inside a page can change its contents independently. The new-tab action opens the last requested address. Reloading, navigating away or closing a window can discard form input.
+
+| Interaction | Safari 27.2 result |
+| --- | --- |
+| Open Lake survey in the first window and enter a fictional observation | [The field](../images/browser-input.webp) retained its value while the second window navigated. |
+| In the second window choose Equipment list, Home, then Standalone page | [The list](../images/browser-supported.webp) appeared in a restricted frame. The [standalone example](../images/browser-blocked.webp) offered a new tab. Back twice returned to the list. |
+| Choose Open in new tab from the standalone example | The document loaded in a separate tab with no opener. The first window was unchanged. |
+
+SafariDriver tested the local samples using DOM actions and element screenshots. In development the [Vite fixture rule](../../vite.config.ts) sends `Content-Security-Policy: frame-ancestors 'none'` for the standalone document. Its known policy is declared in the sample, so the app offers the link directly. The example and rule are absent from production builds.
+
+The [iframe sandbox](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#sandbox) has no exceptions. Sites that require scripts, forms or their own browsing context may need the separate tab. A frame's [load event](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#error_and_load_event_behavior) cannot reliably prove that a page rendered. Keep the link visible for all requests, respect the site's policies and use [noopener](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/noopener). RunMyBox passes no desktop services into the frame and does not inspect page content. External sites and authenticated sessions were outside the check.
 
 ## Registration
 
@@ -110,7 +125,7 @@ The built-in browser owns its navigation controls. A third-party site owns its f
 
 ## Review walkthrough
 
-The [local examples](#local-examples) cover the file manager and desktop. Browser integration and cross-device recovery have separate checks.
+The [local examples](#local-examples) cover the file manager and desktop. See the [browser sample](#browser-sample) for navigation. Cross-device recovery remains planned.
 
 1. Compare the two columns in [Parallel contributions](#parallel-contributions). Discover `file-manager` and `browser` separately, then together in either order. Expect two unique entries and no shared file edits. As a negative check, give both manifests the same ID. Neither should win.
 2. Open `file-manager` twice. In window `w1` select `Lake.webp` in the [sample Photos folder](sample-workspace.md#starting-tree). In `w2` select `Notes.txt` in Documents. Activate `w1` from the taskbar, open its menu and press Escape. Focus returns to its selection. The selection in `w2` stays unchanged.
