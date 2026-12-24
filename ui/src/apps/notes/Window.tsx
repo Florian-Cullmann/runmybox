@@ -1,0 +1,51 @@
+import { useEffect, useRef, useState } from 'react'
+import type { AppWindowProps } from '../../desktop/app'
+import strings from './locales/en.json'
+import styles from './Window.module.css'
+
+export default function Notes({ initialState, services, focused }: AppWindowProps) {
+  const [text, setText] = useState(() =>
+    initialState?.version === 1 && typeof initialState.data === 'string' ? initialState.data : '',
+  )
+  const editor = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (focused) editor.current?.focus()
+  }, [focused])
+
+  useEffect(() => {
+    services.setMenu([{
+      id: 'select-all',
+      label: strings.selectAll,
+      run() {
+        editor.current?.focus()
+        editor.current?.select()
+      },
+    }])
+    return () => services.setMenu([])
+  }, [services])
+
+  useEffect(() => services.onBeforeClose(() =>
+    !editor.current?.value || window.confirm(strings.discard),
+  ), [services])
+
+  return (
+    <div className={styles.note}>
+      <textarea
+        ref={editor}
+        aria-label={strings.label}
+        placeholder={strings.placeholder}
+        value={text}
+        onChange={event => {
+          const value = event.target.value
+          setText(value)
+          services.publishState({ version: 1, data: value })
+        }}
+      />
+      <footer>
+        <span>{strings.temporary}</span>
+        <span>{strings.characters} · {text.length}</span>
+      </footer>
+    </div>
+  )
+}

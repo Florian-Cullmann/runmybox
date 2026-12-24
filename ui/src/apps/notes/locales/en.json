@@ -1,0 +1,9 @@
+{
+  "name": "Notes",
+  "label": "Note text",
+  "placeholder": "Start typing…",
+  "temporary": "Cleared on reload",
+  "characters": "Characters",
+  "selectAll": "Select all",
+  "discard": "Closing this window will discard this note. Close it?"
+}

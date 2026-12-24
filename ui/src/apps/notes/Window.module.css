@@ -1,0 +1,30 @@
+.note {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  background: #fffdf6;
+}
+
+.note textarea {
+  flex: 1;
+  border: none;
+  resize: none;
+  padding: 1rem 1.25rem;
+  color: #203348;
+  background: transparent;
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+
+.note textarea:focus { outline: none; }
+.note textarea::placeholder { color: #677586; }
+
+.note footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.625rem 1rem;
+  border-top: 1px solid #ede8d9;
+  color: #626251;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
