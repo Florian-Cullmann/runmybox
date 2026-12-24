@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { AppWindowProps } from '../../desktop/app'
-import strings from './locales/en.json'
+import { Language } from '../../i18n'
+import { messages } from './messages'
 import styles from './Window.module.css'
 
 export default function Notes({ initialState, services, focused }: AppWindowProps) {
+  const strings = messages.get(useContext(Language))
   const [text, setText] = useState(() =>
     initialState?.version === 1 && typeof initialState.data === 'string' ? initialState.data : '',
   )
@@ -24,11 +26,11 @@ export default function Notes({ initialState, services, focused }: AppWindowProp
       },
     }])
     return () => services.setMenu([])
-  }, [services])
+  }, [services, strings.selectAll])
 
   useEffect(() => services.onBeforeClose(() =>
     !editor.current?.value || window.confirm(strings.discard),
-  ), [services])
+  ), [services, strings.discard])
 
   return (
     <div className={styles.note}>

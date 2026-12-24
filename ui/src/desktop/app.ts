@@ -4,6 +4,7 @@ export interface AppManifest {
   appId: string
   nameKey: string
   englishName: string
+  localizedName?(language: string): string
   icon: string
   load(): Promise<{ default: ComponentType<AppWindowProps> }>
 }

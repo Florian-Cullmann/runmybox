@@ -1,0 +1,8 @@
+{
+  "name": "Stoppuhr",
+  "elapsed": "Verstrichene Zeit",
+  "start": "Starten",
+  "resume": "Fortsetzen",
+  "pause": "Anhalten",
+  "reset": "Zurücksetzen"
+}

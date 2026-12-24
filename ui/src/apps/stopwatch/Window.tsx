@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
-import strings from './locales/en.json'
+import { useContext, useEffect, useState } from 'react'
+import { Language } from '../../i18n'
+import { messages } from './messages'
 import styles from './Window.module.css'
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
 export default function Stopwatch() {
+  const strings = messages.get(useContext(Language))
   const [elapsed, setElapsed] = useState(0)
   const [origin, setOrigin] = useState<number | null>(null)
 

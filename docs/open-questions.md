@@ -26,7 +26,7 @@ Related [project and operating requirements](requirements.md#project-principles-
 - **Q-02** Given [Debian on USB](technical-direction.md#debian-and-usb-boot), which hardware must support boot and recovery? Should the system image run from RAM? Where should settings survive restarts, updates and stick replacement? Acceptance of empty disks gives no permission to erase populated ones.
 - **Q-03** Which operations count as local when an app, catalog, update or backup destination uses an external service? How should unavailable external services affect the desktop?
 - **Q-04** What workload, response times and resource use would demonstrate good performance on the agreed hardware? How should SMB-only activity count in tests?
-- **Q-05** How should contributors create, review and maintain language packs as the English interface changes?
+- **Q-05** The [localization guide](development/localization.md) defines how to contribute, review and maintain bundled translations in the preview. Which languages should a release support, and who will review them for completeness?
 
 **Unverified assumptions**
 
