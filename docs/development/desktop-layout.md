@@ -1,0 +1,33 @@
+# Restore a desktop layout
+
+[Issue #24](https://github.com/Florian-Cullmann/runmybox/issues/24) covers DESK-01, the window layout part of DESK-06 and ACCESS-02. Each signed-in account has one layout in the Go service. It survives sign-out, expiry and a new browser session while the service runs. Restarting the disposable service clears accounts and layouts. The Vite preview has no account storage.
+
+## How to test
+
+Run `npm test -- session/ desktop/` and `go test ./server -run Layout` locally. For an interactive review, reserve the guest and follow [local sign-in](local-sessions.md#how-to-test). Keep the same service running throughout. Use separate Safari sessions or sign out between accounts. Tabs can share a login.
+
+1. At **1280 × 720** in Safari, sign in as **robin**. Open Stopwatch twice. Start and pause each at a different time. Resize both by their lower right corners. Drag the title bars to opposite edges and activate the first stopwatch. Reload. Both times, halves and the active taskbar entry should match.
+2. Sign in as **robin** in a fresh session at **760 × 500**. Both windows should fit above the taskbar. Reduce the width to **510**. Switch between the two full-width windows using the numbered taskbar entries.
+3. Restore the second window to normal, return to **760 × 500** and sign out. Sign in as **morgan**. Expect an empty desktop. Open Notes, enter sample text and sign out. Robin should get only the two stopwatches. Morgan should get only an empty Notes window.
+4. Enlarge Robin's desktop and restore the first window. Check both original sizes and positions. Maximize one, minimize it and reload. Its taskbar button should bring it back maximized. Open **Browser → Lake survey** and reload. The bundled page should reopen without any form entries.
+
+## Storage and access
+
+The [layout endpoint](../../server/layout.go) accepts `GET` and `PUT` at `/api/v1/desktop/layout`. Both require the current desktop grant, session cookie and matching request token. A stale tab cannot use a different account's new cookie with its old token. Neither operation renews the session. The service checks ownership through the session alone and keeps one versioned snapshot per account under the policy lock.
+
+Each record identifies an instance by app ID and number. It holds normal bounds, display mode, stacking layer and optional [module context](built-in-apps.md#session-recovery). Layer zero means minimized. The top visible layer has focus. Screen fitting leaves the original bounds intact. Side-by-side windows temporarily use the full workspace below 572 CSS pixels.
+
+The [client](../../ui/src/session/layout.ts) saves completed changes and sends only the latest pending layout after a successful write. Sign-out hides the desktop and waits for pending writes. A sudden disconnect can lose unacknowledged changes. A stale revision returns 409. The client pauses saving after a conflict, uncertain write or incomplete restore. Preserve unsaved input before reloading. The review limits a request to 60 KiB, 100 windows and 4 KiB of data per context.
+
+## Proof of Done
+
+Safari 27.2 used the compiled UI and the Go HTTPS test server with generated accounts on one Mac. Two independent SafariDriver sessions exercised the device handoff. The shared Debian guest and separate physical devices were outside this run.
+
+| Safari check | Observed result |
+| --- | --- |
+| 1280 × 720 [before](../images/layout-wide-before.webp) and [after reload](../images/layout-wide-after.webp) | Two 640 × 674 windows retained their separate paused times and focus on Stopwatch 1. |
+| [Fresh session at 760 × 500](../images/layout-narrow-after.webp) and [510 × 450](../images/layout-compact.webp) | The halves became 380 × 454. At 510 px, each taskbar entry activated a 510 × 404 window. |
+| 760 × 500 [before sign-out](../images/layout-narrow-before.webp) and [after returning](../images/layout-narrow-return.webp) | Stopwatch 2 remained focused and within the screen. Enlarging and restoring returned the original 526 × 334 and 476 × 316 bounds. |
+| [Morgan's desktop](../images/layout-morgan-notes.webp) | Morgan saw no stopwatches. Robin saw no Notes window. Morgan's next login restored an empty Notes window. |
+
+The service tests also cover expired, revoked and switched sessions, stale revisions and invalid records. The UI tests cover unavailable modules, duplicate instances, unsafe context, delayed responses and sign-out during a save. Running stopwatches use device wall clocks for the handoff, so clock skew can affect elapsed time. [Editor drafts](https://github.com/Florian-Cullmann/runmybox/issues/25), retention and simultaneous editing remain open under [Q-07 and Q-08](../open-questions.md#desktop-and-sessions).

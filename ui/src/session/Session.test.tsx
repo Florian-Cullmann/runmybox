@@ -22,6 +22,10 @@ function session() {
   return Response.json({ user: 'robin', csrf: 'session-token', remainingMs: 1800000 })
 }
 
+function emptyLayout() {
+  return Response.json({ version: 1, revision: 0, windows: [] })
+}
+
 function submit() {
   fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'robin' } })
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'sample' } })
@@ -97,12 +101,13 @@ it('keeps the desktop hidden when permission is denied or validation fails', asy
 
 it('only renews on user activity and rechecks access on focus', async () => {
   const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
-  const request = mockServer().mockResolvedValueOnce(session()).mockResolvedValueOnce(session())
+  const request = mockServer().mockResolvedValueOnce(session()).mockResolvedValueOnce(emptyLayout())
+    .mockResolvedValueOnce(session())
     .mockResolvedValueOnce(new Response(null, { status: 403 }))
   render(<AuthenticatedDesktop apps={registry.apps} />)
   await screen.findByLabelText('Taskbar')
   fireEvent.keyDown(window, { key: 'Tab' })
-  expect(request).toHaveBeenCalledTimes(1)
+  expect(request).toHaveBeenCalledTimes(2)
   clock.mockReturnValue(61000)
   fireEvent.pointerDown(window)
   await waitFor(() => expect(request).toHaveBeenCalledWith('/api/v1/session/activity', expect.objectContaining({
@@ -115,19 +120,19 @@ it('only renews on user activity and rechecks access on focus', async () => {
 })
 
 it('honors cancellation and offers a retry without claiming sign-out on network failure', async () => {
-  const request = mockServer().mockResolvedValueOnce(session()).mockRejectedValue(new Error('offline'))
+  const request = mockServer().mockResolvedValueOnce(session()).mockResolvedValueOnce(emptyLayout()).mockRejectedValue(new Error('offline'))
   const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true)
   vi.stubGlobal('confirm', confirm)
   render(<AuthenticatedDesktop apps={registry.apps} />)
   const button = await screen.findByLabelText('Sign out')
   fireEvent.click(button)
-  expect(request).toHaveBeenCalledTimes(1)
+  expect(request).toHaveBeenCalledTimes(2)
   fireEvent.click(button)
   expect((await screen.findByRole('alert')).textContent).toContain('could not be confirmed')
   expect(screen.queryByLabelText('Taskbar')).toBeNull()
   fireEvent.click(screen.getByText('Retry sign-out'))
   expect(confirm).toHaveBeenCalledTimes(2)
-  expect(request).toHaveBeenCalledTimes(3)
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(4))
   expect(request).toHaveBeenLastCalledWith('/api/v1/session', expect.objectContaining({
     method: 'DELETE', headers: { 'X-CSRF-Token': 'session-token' },
   }))

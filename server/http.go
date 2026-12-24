@@ -68,6 +68,8 @@ func setCookie(w http.ResponseWriter, name, handle string) {
 func (app *service) handler() http.Handler {
 	mux := http.NewServeMux()
 	app.accessRoutes(mux)
+	mux.HandleFunc("GET "+layoutPath, app.layout)
+	mux.HandleFunc("PUT "+layoutPath, app.layout)
 	if app.fileRoutes != nil {
 		app.fileRoutes(mux)
 	}
