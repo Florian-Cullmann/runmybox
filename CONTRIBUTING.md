@@ -21,6 +21,7 @@ If port 5173 is busy, stop your previous preview before retrying. Vite will not 
 ### Focused checks
 
 - **UI or tooling.** Run `npm test` for the component and registry tests, or target a module with `npm test -- apps/notes`. Run `npm run check` for strict TypeScript checks, all tests and a production build in `ui/dist/`. Expect a successful exit. Check the affected behavior in Safari. For startup changes, repeat the quickstart in a fresh checkout and confirm `git status --short` stays empty.
+- **Translations.** Follow the [language pack guide](docs/development/localization.md). Run `npm test -- i18n` to check the dictionaries, then try the language switch and error example in Safari.
 - **Documentation.** Follow the changed links and instructions from a contributor's perspective. Update the quickstart when prerequisites, commands or expected results change.
 
 ## Find a small first contribution

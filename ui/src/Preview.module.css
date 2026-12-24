@@ -43,24 +43,56 @@ body {
   height: auto;
 }
 
-.status {
+.settings {
   grid-area: status;
   justify-self: end;
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+
+.status {
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .status::before {
   content: '';
+  display: inline-block;
+  vertical-align: 0.1em;
+  margin-right: 0.625rem;
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
   background: #95f65e;
   box-shadow: 0 0 0 4px #95f65e22;
+}
+
+.language {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+.language svg { position: absolute; pointer-events: none; }
+.language svg:first-child { left: 0.75rem; }
+.language svg:last-child { right: 0.75rem; }
+
+.language select {
+  appearance: none;
+  max-width: 100%;
+  padding: 0.625rem 2rem 0.625rem 2.375rem;
+  font: 500 0.875rem system-ui, sans-serif;
+  color: white;
+  background: #103258b8;
+  border: 1px solid #d5eeff55;
+  border-radius: 0.75rem;
+  cursor: pointer;
 }
 
 .apps {
@@ -74,6 +106,8 @@ body {
 .apps button {
   display: flex;
   align-items: center;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   gap: 0.625rem;
   padding: 0.55rem 0.875rem 0.55rem 0.625rem;
   color: white;
@@ -85,8 +119,8 @@ body {
   cursor: pointer;
 }
 
-.apps button:hover { background: #295483; }
-.apps button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.language select:hover, .apps button:hover { background: #295483; }
+.language select:focus-visible, .apps button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
 .apps button:active { background: #0a274c; }
 .apps svg { margin-left: 0.375rem; color: #b6dafe; }
 
@@ -113,9 +147,9 @@ body {
   padding: 2rem 0 10svh;
 }
 
-@media (max-width: 52rem) {
+@media (max-width: 62rem) {
   .top {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr minmax(0, auto);
     grid-template-areas: 'logo status' 'apps apps';
   }
   .status { font-size: 0.875rem; }
@@ -123,4 +157,13 @@ body {
   .apps button { gap: 0.375rem; padding: 0.5rem; font-size: 0.875rem; }
   .apps svg { margin-left: 0; }
   .windows { gap: 1rem; padding-block: 1.25rem; }
+}
+
+@media (max-width: 34rem) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'logo' 'status' 'apps';
+    justify-items: center;
+  }
+  .settings { justify-self: center; }
 }

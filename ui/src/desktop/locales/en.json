@@ -1,0 +1,15 @@
+{
+  "languageName": "English",
+  "language": "Language",
+  "preview": "Local UI preview",
+  "openWindow": "Open a new window",
+  "openApp": "Open {name}",
+  "actions": "Actions",
+  "actionsFor": "Actions for {name}",
+  "closeWindow": "Close {name}",
+  "opening": "Opening…",
+  "appFailed": "The app failed to load, so copy any unsaved work from other windows and reload the preview.",
+  "accessDenied": "You only have read access here, so save the file in another folder.",
+  "details": "Technical details",
+  "simulation": "Simulated error"
+}

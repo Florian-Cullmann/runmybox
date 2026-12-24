@@ -7,6 +7,7 @@
 
 .note textarea {
   flex: 1;
+  min-width: 0;
   border: none;
   resize: none;
   padding: 1rem 1.25rem;
@@ -20,6 +21,8 @@
 
 .note footer {
   display: flex;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.625rem 1rem;

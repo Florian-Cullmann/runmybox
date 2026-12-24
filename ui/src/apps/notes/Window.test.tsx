@@ -9,6 +9,27 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it('translates an open note, its actions and close prompt without replacing the editor', async () => {
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  render(<Preview apps={registry.apps} />)
+  fireEvent.click(screen.getByLabelText('Open Notes'))
+  const editor = await screen.findByLabelText('Note text')
+  fireEvent.change(editor, { target: { value: 'Lake' } })
+  fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'de' } })
+  expect(screen.getByLabelText('Notiztext')).toBe(editor)
+  expect(screen.getByLabelText('Aktionen für Notizen 1')).toBeTruthy()
+  expect(screen.getByText('Alles auswählen')).toBeTruthy()
+  expect(screen.getByText('Beim Neuladen wird diese Notiz gelöscht')).toBeTruthy()
+  fireEvent.click(screen.getByLabelText('Notizen 1 schließen'))
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Trotzdem schließen?'))
+  fireEvent.click(screen.getByLabelText('Notizen öffnen'))
+  expect(screen.getByRole('region', { name: 'Notizen 2' })).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Sprache'), { target: { value: 'en' } })
+  expect(screen.getByDisplayValue('Lake')).toBe(editor)
+  expect(screen.getByLabelText('Actions for Notes 2')).toBeTruthy()
+})
+
 it('preserves the other note through edits, a cancelled close and a confirmed close', async () => {
   const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true)
   vi.stubGlobal('confirm', confirm)

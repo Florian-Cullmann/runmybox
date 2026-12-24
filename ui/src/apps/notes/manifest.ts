@@ -1,11 +1,12 @@
 import type { AppManifest } from '../../desktop/app'
-import strings from './locales/en.json'
+import { messages } from './messages'
 import icon from './notes.svg'
 
 export default {
   appId: 'notes',
   nameKey: 'name',
-  englishName: strings.name,
+  englishName: messages.get('en').name,
+  localizedName: language => messages.get(language).name,
   icon,
   load: () => import('./Window'),
 } satisfies AppManifest

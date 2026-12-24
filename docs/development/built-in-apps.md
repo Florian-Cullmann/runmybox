@@ -30,7 +30,8 @@ Each manifest exports a default descriptor. Importing it must leave the desktop 
 | Field | Contract |
 | --- | --- |
 | `appId` | Stable, unique identifier such as `file-manager`. Keep it independent of the display name and locale. Never reuse a retired ID for a different app. |
-| `nameKey`, `englishName`, `icon` | A label key scoped by app ID, its fallback from the app's English translations and a bundled icon. The launcher can show the app before a window loads. [#10](https://github.com/Florian-Cullmann/runmybox/issues/10) covers language packs. |
+| `nameKey`, `englishName`, `icon` | A label key scoped by app ID, its fallback from the app's English translations and a bundled icon. The launcher can show the app before a window loads. |
+| `localizedName(language)` | Optional. Read the name from the [app's own language pack](localization.md). The launcher and default window title use the English name when the translation is missing. |
 | `load()` | A deferred [local import](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import) returning the window component and the app's recovery logic. Multiple opens may reuse the loaded code. |
 
 Validate descriptors before exposing them. Report missing fields and duplicate IDs with their source paths during development. Reject conflicting entries together so discovery order cannot select a winner. A failed window load must leave other windows usable.

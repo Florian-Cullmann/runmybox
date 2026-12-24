@@ -1,8 +1,12 @@
 import {
-  Component, memo, Suspense, useLayoutEffect, useMemo, useRef, useState,
+  Component, memo, Suspense, useContext, useLayoutEffect, useMemo, useRef, useState,
   type Dispatch, type ReactNode,
 } from 'react'
+import { Language } from '../i18n'
 import type { MenuAction, WindowServices } from './app'
+import { ErrorNotice } from './ErrorNotice'
+import { messages, withName } from './messages'
+import { appName } from './registry'
 import type { WindowEvent, WindowInstance } from './windows'
 import styles from './WindowFrame.module.css'
 
@@ -15,7 +19,7 @@ class WindowErrorBoundary extends Component<{ children: ReactNode }> {
 
   render() {
     if (this.state.failed) {
-      return <p role="alert">This app could not load. Close this window and reload the preview.</p>
+      return <ErrorNotice kind="appFailed" />
     }
     return this.props.children
   }
@@ -29,11 +33,13 @@ interface FrameProps {
 
 export const WindowFrame = memo(function WindowFrame({ instance, focused, dispatch }: FrameProps) {
   const { id, app, number, initialState } = instance
-  const [title, setTitle] = useState(app.englishName)
+  const language = useContext(Language)
+  const strings = messages.get(language)
+  const [title, setTitle] = useState<string>()
   const [actions, setMenu] = useState<readonly MenuAction[]>([])
   const frame = useRef<HTMLElement>(null)
   const allowClose = useRef<() => boolean>(undefined)
-  const label = `${title} ${number}`
+  const label = `${title ?? appName(app, language)} ${number}`
 
   const services = useMemo<WindowServices>(() => ({
     setTitle,
@@ -75,14 +81,14 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, dispat
           <label className={styles.menu}>
             <span aria-hidden="true">•••</span>
             <select
-              aria-label={`Actions for ${label}`}
+              aria-label={withName(strings.actionsFor, label)}
               value=""
               onChange={event => {
                 const action = actions.find(item => item.id === event.target.value)
                 if (action && !action.disabled) action.run()
               }}
             >
-              <option value="" disabled>Actions</option>
+              <option value="" disabled>{strings.actions}</option>
               {actions.map(action => (
                 <option key={action.id} value={action.id} disabled={action.disabled}>
                   {action.label}
@@ -91,14 +97,14 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, dispat
             </select>
           </label>
         )}
-        <button className={styles.close} aria-label={`Close ${label}`} onClick={services.requestClose}>
+        <button className={styles.close} aria-label={withName(strings.closeWindow, label)} onClick={services.requestClose}>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" strokeWidth="1.5" />
           </svg>
         </button>
       </header>
       <WindowErrorBoundary>
-        <Suspense fallback={<p role="status">Opening…</p>}>
+        <Suspense fallback={<p role="status">{strings.opening}</p>}>
           <app.Window windowId={id} focused={focused} services={services} initialState={initialState} />
         </Suspense>
       </WindowErrorBoundary>

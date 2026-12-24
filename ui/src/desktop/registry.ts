@@ -1,16 +1,20 @@
 import { lazy, type ComponentType } from 'react'
 import type { AppManifest, AppWindowProps } from './app'
 
-export type RegisteredApp = Pick<AppManifest, 'appId' | 'nameKey' | 'englishName' | 'icon'> & {
+export type RegisteredApp = Omit<AppManifest, 'load'> & {
   Window: ComponentType<AppWindowProps>
+}
+
+export function appName(app: RegisteredApp, language: string) {
+  return app.localizedName?.(language) || app.englishName
 }
 
 function isManifest(value: unknown): value is AppManifest {
   if (!value || typeof value !== 'object') return false
-  const { appId, nameKey, englishName, icon, load } = value as Partial<AppManifest>
+  const { appId, nameKey, englishName, localizedName, icon, load } = value as Partial<AppManifest>
   return [appId, nameKey, englishName, icon].every(
     field => typeof field === 'string' && field.trim() !== '' && field === field.trim(),
-  ) && typeof load === 'function'
+  ) && typeof load === 'function' && (localizedName === undefined || typeof localizedName === 'function')
 }
 
 export function createRegistry(entries: Record<string, unknown>) {
@@ -39,8 +43,8 @@ export function createRegistry(entries: Record<string, unknown>) {
       errors.push(`Invalid app manifest at ${sources[0]}`)
       continue
     }
-    const { appId, nameKey, englishName, icon, load } = entry
-    apps.push({ appId, nameKey, englishName, icon, Window: lazy(load) })
+    const { appId, nameKey, englishName, localizedName, icon, load } = entry
+    apps.push({ appId, nameKey, englishName, localizedName, icon, Window: lazy(load) })
   }
   return { apps, errors }
 }

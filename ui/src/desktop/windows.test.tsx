@@ -77,16 +77,39 @@ it('routes focus, titles, menu actions and cancellable close requests to one ins
 
 it('keeps an app usable when another app fails to load', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
+  const load = async () => { throw Error('https://demo:fake-password@example.invalid/?token=fake-key') }
   show({
     sample,
-    broken: { ...sample, appId: 'broken', englishName: 'Broken', load: async () => { throw Error('private') } },
+    broken: { ...sample, appId: 'broken', englishName: 'Broken', load },
   })
   click('Open Sample')
   await screen.findByText('Loaded')
   click('Open Broken')
-  expect((await screen.findByRole('alert')).textContent).not.toContain('private')
-  click('Close Broken 1')
+  const alert = await screen.findByRole('alert')
+  expect(alert.textContent).toMatch(/^The app failed to load, .*reload the preview\./)
+  fireEvent.click(within(alert).getByText('Technical details'))
+  expect(alert.querySelector('code')?.textContent).toBe('APP_FAILED')
+  expect(alert.outerHTML).not.toMatch(/fake-password|example\.invalid|fake-key/)
+  fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'de' } })
+  expect(alert.textContent).toContain('Die App konnte nicht geladen werden')
+  click('Broken 1 schließen')
   expect(screen.getByText('Loaded')).toBeTruthy()
+})
+
+it('explains a denied action and falls back to English only for the missing demo label', () => {
+  render(<Preview apps={[]} simulateDenied />)
+  const alert = screen.getByRole('alert')
+  expect(alert.textContent).toMatch(/^You only have read access here, so save the file in another folder\./)
+  fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'de' } })
+  expect(document.documentElement.lang).toBe('de')
+  expect(document.title).toBe('RunMyBox · Lokale Vorschau')
+  expect(alert.textContent).toMatch(/^Du hast hier nur Leserechte .*anderen Ordner\./)
+  expect(within(alert).getByText('Simulated error')).toBeTruthy()
+  fireEvent.click(within(alert).getByText('Technische Details'))
+  expect(alert.querySelector('code')?.textContent).toBe('ACCESS_DENIED')
+  fireEvent.change(screen.getByLabelText('Sprache'), { target: { value: 'en' } })
+  expect(document.documentElement.lang).toBe('en')
+  expect(within(alert).getByText('Technical details')).toBeTruthy()
 })
 
 it('does not mount an instance that closed during import', async () => {

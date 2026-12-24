@@ -1,0 +1,14 @@
+{
+  "languageName": "Deutsch",
+  "language": "Sprache",
+  "preview": "Lokale Vorschau",
+  "openWindow": "Neues Fenster öffnen",
+  "openApp": "{name} öffnen",
+  "actions": "Aktionen",
+  "actionsFor": "Aktionen für {name}",
+  "closeWindow": "{name} schließen",
+  "opening": "Wird geöffnet…",
+  "appFailed": "Die App konnte nicht geladen werden – sichere deine Arbeit in den anderen Fenstern und lade die Vorschau neu.",
+  "accessDenied": "Du hast hier nur Leserechte – speichere die Datei in einem anderen Ordner.",
+  "details": "Technische Details"
+}

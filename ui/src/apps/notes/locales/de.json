@@ -1,0 +1,9 @@
+{
+  "name": "Notizen",
+  "label": "Notiztext",
+  "placeholder": "Notiz schreiben…",
+  "temporary": "Beim Neuladen wird diese Notiz gelöscht",
+  "characters": "Zeichen",
+  "selectAll": "Alles auswählen",
+  "discard": "Beim Schließen dieses Fensters geht die Notiz verloren. Trotzdem schließen?"
+}
