@@ -11,7 +11,7 @@ The [development plan](development/plan.md) assigns open questions and unverifie
 | What the task should demonstrate | What needs clarification |
 | --- | --- |
 | Open two file manager windows, move and resize them and switch focus from the taskbar | The [first Safari review](development/desktop-review.md) covers two desktop sizes. The supported devices and phone tasks remain open (Q-06). |
-| Move generated files between folders and verify the result on disk | Define the permitted test directories, the copy or move behavior and the conflict policy (Q-09, Q-12). Choose an isolated test environment and decide how the backend enforces access (Q-25, Q-29). |
+| Move generated files between folders and verify the result on disk | Define the permitted test directories, the copy or move behavior and the conflict policy (Q-09, Q-12). Test the [proposed file checks](development/server-access.md#file-operations) in isolation (Q-25, Q-29). |
 | Review changes from parallel sessions | Identify the repository, task ownership, review checks and dependencies (Q-26, Q-28). Leave worktrees intact while cleanup evidence is uncertain (Q-27). |
 
 USB boot, recovery after drive failure and app catalog publication are separate questions. They need no decision for a desktop interaction test.
@@ -73,8 +73,8 @@ Related [file requirements](requirements.md#files-and-collaboration) and [access
 - **Q-09** What counts as a drive boundary in the browser? When should a drop copy or move files, and how should a selection with name conflicts be handled?
 - **Q-10** Which actions can be undone? Which file types and locations should support previews, full-text search, archives and live editing?
 - **Q-11** What happens to partial results if a transfer stops, the browser closes or another client changes the destination? When is resuming safe to offer?
-- **Q-12** How do user, group and per-app permissions interact? How should concurrent writes, renames and deletions through SMB, the browser and apps be resolved?
-- **Q-13** How should sign-in, session access, public sharing and guest uploads be protected? Which permission changes count as broad, and how do confirmation rules apply outside the desktop?
+- **Q-12** The [access matrix](development/server-access.md#access-matrix) proposes how user, group and app grants interact. How should the service reconcile concurrent writes, renames and deletions? How can it verify [revocation](development/server-access.md#revocation) across open SMB handles and running apps?
+- **Q-13** Review the proposed [session rules](development/server-access.md#desktop-service-contract) and [confirmation policy](development/server-access.md#administration-and-confirmation). Which session lifetimes and recovery steps should apply? How should SMB and apps handle irreversible changes without an interactive prompt? How should public links and guest uploads be protected?
 
 **Unverified assumptions**
 
@@ -147,7 +147,7 @@ Related [development requirements](requirements.md#contribution-and-development)
 - **Q-26** The [workflow](development/workflow.md#keep-parallel-work-understandable) records ownership, dependencies and merge order. Which additional tooling, if any, is needed to keep that information current across T3 Code, Codex sessions, Git and GitHub?
 - **Q-27** What should happen to abandoned tasks, extra local files and test data? Can the [proposed cleanup checks](technical-feasibility.md#cleanup-safety) establish full integration and session release for each merge method?
 - **Q-28** The [review policy](development/workflow.md#review-and-merge) and [focused UI and documentation checks](../CONTRIBUTING.md#focused-checks) establish a baseline. Which additional checks and documentation are needed for other types of change?
-- **Q-29** Which API should the [planned Go backend](technical-direction.md#backend) expose? How should the server identify the caller, enforce file permissions and separate ordinary operations from privileged administration?
+- **Q-29** The [Go service design](development/server-access.md#request-paths) proposes a local API and separate file and administration paths. How should Debian map caller identities, isolate workers and authenticate helper requests? How should the first local account and HTTPS trust be established offline?
 
 **Design selected**
 

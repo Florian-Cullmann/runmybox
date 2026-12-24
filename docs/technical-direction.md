@@ -40,7 +40,7 @@ An icon for a running Docker service opens its web interface. Closing the window
 
 ## Backend
 
-**Planning baseline · Q-29.** Use Go for the planned Debian service. The [backend comparison](technical-feasibility.md#backend) explains the trade-offs with Rust. The API, privilege boundaries and storage architecture still require decisions.
+**Planning baseline · Q-29.** Use Go for the planned Debian service. The [backend comparison](technical-feasibility.md#backend) explains the trade-offs with Rust. The [server access model](development/server-access.md) proposes a local session API, common file access rules for the desktop, SMB and apps, and separate authorization for administrative operations. Enforcement on Debian still needs testing. The storage architecture remains open.
 
 ## App store
 
