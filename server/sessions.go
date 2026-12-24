@@ -11,15 +11,16 @@ import (
 	"time"
 )
 
-// This disposable account is independent of the Linux password database.
+// Local accounts in the disposable guest are independent of Linux logins.
 type account struct {
-	name, salt string
-	verifier   []byte
-	desktop    bool
+	name, salt     string
+	verifier       []byte
+	desktop, admin bool
+	home           folder
 }
 
-func reviewAccount(password string) account {
-	a := account{name: "robin", salt: rand.Text(), desktop: true}
+func newAccount(name, password string, home folder) *account {
+	a := &account{name: name, salt: rand.Text(), desktop: true, home: home}
 	a.verifier = a.derive(password)
 	return a
 }
@@ -42,6 +43,7 @@ const (
 type session struct {
 	user, csrf     string
 	idle, deadline time.Time
+	pending        *confirmation
 }
 
 func (s session) expires() time.Time {
@@ -56,7 +58,7 @@ type sessions struct {
 	key    []byte
 	active map[string]session
 	now    func() time.Time
-	// A single login budget for the one local review account. Bound CPU work
+	// Bound password verification work across the disposable guest
 	// even if the caller changes usernames or requests a new login cookie.
 	attempts int
 	retryAt  time.Time
@@ -123,7 +125,7 @@ type credentials struct {
 	Password string
 }
 
-func (s *sessions) signIn(handle, token, previous string, input credentials, a account) (string, session, string) {
+func (s *sessions) signIn(handle, token, previous string, input credentials, users map[string]*account) (string, session, string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	entry, ok := s.lookup(handle)
@@ -139,10 +141,15 @@ func (s *sessions) signIn(handle, token, previous string, input credentials, a a
 		return "", session{}, "TOO_MANY_ATTEMPTS"
 	}
 	s.attempts++
-	if !hmac.Equal(a.derive(input.Password), a.verifier) || input.Username != a.name || !a.desktop {
+	a, known := users[input.Username]
+	if !known {
+		// Unknown accounts incur the same password derivation as known accounts.
+		a = users["robin"]
+	}
+	if !hmac.Equal(a.derive(input.Password), a.verifier) || !known || !a.desktop {
 		return "", session{}, "SIGN_IN_FAILED"
 	}
-	s.attempts = 0
+	s.attempts-- // A successful login must not reset other users' failures.
 	delete(s.active, handle)
 	delete(s.active, previous)
 	fresh, auth := s.issue(a.name)

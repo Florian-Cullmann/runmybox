@@ -147,7 +147,7 @@ Related [development requirements](requirements.md#contribution-and-development)
 - **Q-26** The [workflow](development/workflow.md#keep-parallel-work-understandable) records ownership, dependencies and merge order. Which additional tooling, if any, is needed to keep that information current across T3 Code, Codex sessions, Git and GitHub?
 - **Q-27** What should happen to abandoned tasks, extra local files and test data? Can the [proposed cleanup checks](technical-feasibility.md#cleanup-safety) establish full integration and session release for each merge method?
 - **Q-28** The [review policy](development/workflow.md#review-and-merge) and [focused UI and documentation checks](../CONTRIBUTING.md#focused-checks) establish a baseline. Which additional checks and documentation are needed for other types of change?
-- **Q-29** The [Go service design](development/server-access.md#request-paths) proposes a local API and separate file and administration paths. How should Debian map caller identities, isolate workers and authenticate helper requests? How should the first persistent local account and HTTPS trust be established offline? The [disposable account and certificate](development/local-sessions.md#account-and-service-boundaries) apply only to the guest review.
+- **Q-29** The [Go service design](development/server-access.md#request-paths) proposes a local API and separate file and administration paths. How should Debian map caller identities, isolate workers and authenticate helper requests? How should the first persistent local account and HTTPS trust be established offline? The [disposable accounts and certificate](development/local-sessions.md#account-and-service-boundaries) apply only to the guest review.
 
 **Design selected**
 

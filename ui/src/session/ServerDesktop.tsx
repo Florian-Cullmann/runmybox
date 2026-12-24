@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Preview } from '../Preview'
 import type { RegisteredApp } from '../desktop/registry'
+import { SessionToken } from '../desktop/SessionToken'
 import { SignIn } from './SignIn'
 
 const endpoint = '/api/v1/session'
@@ -125,6 +126,10 @@ export function AuthenticatedDesktop({ apps }: { apps: readonly RegisteredApp[] 
 
   if (failure) return <SignIn key={failure} issue={failure} retry={failure === 'signOutFailed' ? signOut : undefined} />
   if (!session) return null
-  return <Preview apps={apps} initialLanguage={sessionStorage.getItem('language') ?? 'en'}
-    account={{ user: session.user, signOut }} />
+  return (
+    <SessionToken value={session.csrf}>
+      <Preview apps={apps} initialLanguage={sessionStorage.getItem('language') ?? 'en'}
+        account={{ user: session.user, signOut }} />
+    </SessionToken>
+  )
 }

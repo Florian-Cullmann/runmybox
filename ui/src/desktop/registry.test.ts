@@ -16,6 +16,16 @@ it('validates every discovered manifest without loading a window', () => {
   expect(manifest.load).not.toHaveBeenCalled()
 })
 
+it('keeps session-dependent tools out of the unauthenticated preview', () => {
+  const { apps, errors } = createRegistry({
+    tool: { ...manifest, requiresSession: true },
+    invalid: { ...manifest, appId: 'invalid', requiresSession: 'yes' },
+  })
+  expect(apps[0].requiresSession).toBe(true)
+  expect(errors).toEqual(['Invalid app manifest at invalid'])
+  expect(registry.apps.find(app => app.appId === 'access')?.requiresSession).toBe(true)
+})
+
 it.each(['appId', 'nameKey', 'icon', 'englishName', 'load'])('reports a missing %s with its path', field => {
   const { apps, errors } = createRegistry({ 'missing/manifest.ts': { ...manifest, [field]: '' } })
   expect(apps).toHaveLength(0)
