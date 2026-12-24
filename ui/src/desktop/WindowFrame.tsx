@@ -6,8 +6,7 @@ import { Language } from '../i18n'
 import type { MenuAction, WindowServices } from './app'
 import { ErrorNotice } from './ErrorNotice'
 import { messages, withName } from './messages'
-import { appName } from './registry'
-import type { WindowEvent, WindowInstance } from './windows'
+import { windowLabel, type WindowEvent, type WindowInstance } from './windows'
 import styles from './WindowFrame.module.css'
 
 class WindowErrorBoundary extends Component<{ children: ReactNode }> {
@@ -32,17 +31,17 @@ interface FrameProps {
 }
 
 export const WindowFrame = memo(function WindowFrame({ instance, focused, dispatch }: FrameProps) {
-  const { id, app, number, initialState } = instance
+  const { id, app, initialState } = instance
   const language = useContext(Language)
   const strings = messages.get(language)
-  const [title, setTitle] = useState<string>()
   const [actions, setMenu] = useState<readonly MenuAction[]>([])
   const frame = useRef<HTMLElement>(null)
   const allowClose = useRef<() => boolean>(undefined)
-  const label = `${title ?? appName(app, language)} ${number}`
+  const lastControl = useRef<HTMLElement>(null)
+  const label = windowLabel(instance, language)
 
   const services = useMemo<WindowServices>(() => ({
-    setTitle,
+    setTitle: title => dispatch({ type: 'title', id, title }),
     setMenu,
     requestFocus: () => dispatch({ type: 'focus', id }),
     requestClose() {
@@ -60,9 +59,11 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, dispat
 
   useLayoutEffect(() => {
     if (focused && !frame.current?.contains(document.activeElement)) {
-      frame.current?.focus()
+      lastControl.current?.focus()
+      if (!frame.current?.contains(document.activeElement)) frame.current?.focus()
+      frame.current?.scrollIntoView({ block: 'nearest' })
     }
-  }, [focused])
+  }, [focused, instance.activation])
 
   return (
     <section
@@ -72,7 +73,10 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, dispat
       data-focused={focused}
       tabIndex={-1}
       onPointerDown={services.requestFocus}
-      onFocus={services.requestFocus}
+      onFocus={event => {
+        if (event.target !== event.currentTarget) lastControl.current = event.target
+        services.requestFocus()
+      }}
     >
       <header className={styles.bar}>
         <img src={app.icon} alt="" width="22" height="22" />
