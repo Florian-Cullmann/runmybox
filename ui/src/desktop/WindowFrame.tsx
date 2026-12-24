@@ -84,6 +84,7 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, layer,
         tabIndex={-1}
         onPointerDown={services.requestFocus}
         onFocus={event => {
+          if (!event.currentTarget.contains(event.target)) return
           if (event.target !== event.currentTarget && !event.target.closest('header')) lastControl.current = event.target
           services.requestFocus()
         }}

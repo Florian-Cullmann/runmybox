@@ -91,6 +91,7 @@
 .sidebar button[aria-current] { background: #b7dbff; color: #053f78; }
 
 .pane {
+  position: relative;
   container: pane / inline-size;
   flex: 1;
   display: flex;
@@ -161,10 +162,12 @@
 @container manager (min-width: 661px) {
   .manager[data-sidebar="true"] .sidebar { display: none; }
 }
+@container manager (max-width: 730px) {
+  .tools > button > span { display: none; }
+}
 @container manager (max-width: 660px) {
   .manager[data-sidebar="false"] .sidebar { display: none; }
   .sidebar { position: absolute; z-index: 3; inset: 0 auto 0 0; width: 11rem; box-shadow: 4px 0 14px #14365d25; }
-  .tools > button > span { display: none; }
   .navigation { gap: 0; }
   .path { margin: 0; }
   .search { margin-left: 0.25rem; }
@@ -180,4 +183,19 @@
   .navigation:has(.search:focus-within) .path { display: none; }
   .search input { width: 0; }
   .manager footer { font-size: 0.6875rem; }
+}
+
+.list:focus-visible { outline: 2px solid #197dd5; outline-offset: -2px; }
+.drop {
+  position: fixed; z-index: 100;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.5rem;
+  pointer-events: none;
+  background: #0e5595;
+  color: white;
+}
+@container manager (max-width: 420px) {
+  .tools { gap: 0; padding-inline: 0.125rem; }
+  .tools > button { padding-inline: 0.3rem; }
+  .manager footer span:last-child:not(:only-child) { display: none; }
 }

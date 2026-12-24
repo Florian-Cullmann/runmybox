@@ -33,5 +33,18 @@
   "favorites": "Favoriten",
   "expand": "{name} aufklappen",
   "collapse": "{name} zuklappen",
-  "sort": "Nach {name} sortieren"
+  "sort": "Nach {name} sortieren",
+  "copy": "Kopieren",
+  "cut": "Ausschneiden",
+  "paste": "Einfügen",
+  "all": "Alles auswählen",
+  "open": "Öffnen",
+  "copied": "In die Desktop-Zwischenablage kopiert",
+  "cutReady": "Zum Verschieben bereit",
+  "added": "In diesen Ordner kopiert",
+  "moved": "In diesen Ordner verschoben",
+  "conflict": "Der Name ist bereits vorhanden. Wähle einen anderen Ordner.",
+  "blocked": "Ziel oder Auswahl ist nicht verfügbar. Wähle einen anderen Ordner.",
+  "moveHere": "Hierher verschieben",
+  "copyHere": "Hierher kopieren"
 }

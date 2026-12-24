@@ -8,5 +8,6 @@ export default {
   englishName: messages.get('en').name,
   localizedName: language => messages.get(language).name,
   icon,
+  fromText: text => ({ version: 1, data: text }),
   load: () => import('./Window'),
 } satisfies AppManifest

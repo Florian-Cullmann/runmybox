@@ -18,5 +18,8 @@
   "noResults": "Keine passenden Apps",
   "minimize": "{name} minimieren",
   "maximize": "{name} maximieren",
-  "restore": "{name} wiederherstellen"
+  "restore": "{name} wiederherstellen",
+  "externalDrop": "Uploads erfordern einen Server. Nutze in der Vorschau die Beispieldateien.",
+  "incompatible": "Diese App kann die Auswahl nicht öffnen. Ziehe eine Textdatei auf Notizen.",
+  "dismiss": "Schließen"
 }

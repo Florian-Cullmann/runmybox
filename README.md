@@ -19,7 +19,7 @@ The planned system uses Debian, a Go backend and a browser desktop built with Re
 
 With Node.js 22.12 or newer and npm 10 or newer, run `npm run dev` from the repository root. Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/) in Safari. The first run installs dependencies. No NAS, Docker or VM is needed. See the [contributor quickstart](CONTRIBUTING.md#local-ui-quickstart) for checks and shutdown.
 
-Open **File Manager**, double-click **Photos**, select **Lake.webp** and choose **Preview**. The [example folders](docs/development/sample-workspace.md) are local fixtures. The preview has no access to server files.
+Open **File Manager**, double-click **Photos**, select **Lake.webp** and choose **Preview**. The [example folders](docs/development/sample-workspace.md) are local fixtures. Try [copying or moving a selection](docs/development/built-in-apps.md#file-interactions) between two windows. Changes affect only the in-memory sample until reload.
 
 Open **Notes** twice, enter different sample text in each window and start **Stopwatch**. Use the [taskbar](docs/images/windows-overlap.webp) to switch windows or search for an app. Choose **Deutsch** to try the [sample language pack](docs/development/localization.md) without interrupting either app. Reloading clears the notes and timers and returns to English.
 

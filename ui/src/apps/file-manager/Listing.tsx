@@ -1,6 +1,11 @@
-import { useContext, useState } from 'react'
+import { useContext, useRef, useState, type KeyboardEvent } from 'react'
+import { ContextMenu, type MenuOrigin } from '../../desktop/ContextMenu'
+import { createPortal } from 'react-dom'
+import { useDrag, type Transfer, type useTransfer } from '../../desktop/transfer'
+import { command, selection } from './commands'
+import { payload } from './transfer'
 import { Language } from '../../i18n'
-import { FileIcon } from './Icon'
+import { FileIcon, Icon } from './Icon'
 import { label, messages } from './messages'
 import type { Entry } from './workspace'
 import styles from './Window.module.css'
@@ -13,6 +18,9 @@ interface ListingProps {
   active: boolean
   split: boolean
   filtered: boolean
+  bridge: ReturnType<typeof useTransfer>
+  copy(items: Entry[], mode: Transfer['mode']): void
+  paste(destination: string, selection?: Transfer): void
   activate(): void
   choose(ids: string[]): void
   open(item: Entry): void
@@ -34,9 +42,12 @@ function size(item: Entry, language: string) {
   return amount + ' ' + ['B', 'KiB', 'MiB'][unit]
 }
 
-export function Listing({ title, folder, entries, selected, active, split, filtered, activate, choose, open }: ListingProps) {
+export function Listing({ title, folder, entries, selected, active, split, filtered, activate, choose, open, bridge, copy, paste }: ListingProps) {
   const language = useContext(Language)
   const strings = messages.get(language)
+  const [menu, setMenu] = useState<MenuOrigin & { item?: Entry }>()
+  const drag = useDrag(bridge)
+  const anchor = useRef<string>(undefined)
   const [sort, setSort] = useState<SortKey>('fileName')
   const [ascending, setAscending] = useState(true)
   const rows = [...entries].sort((a, b) =>
@@ -44,12 +55,60 @@ export function Listing({ title, folder, entries, selected, active, split, filte
     compare(a, b, sort, language) * (ascending ? 1 : -1))
   const date = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' })
 
+  const picked = rows.filter(row => selected.includes(row.id))
+  const all = () => choose(rows.map(item => item.id))
+  function context(origin: MenuOrigin, item?: Entry) {
+    activate()
+    if (item && !selected.includes(item.id)) choose([item.id])
+    setMenu({ ...origin, item })
+  }
+
+  function keys(event: KeyboardEvent<HTMLDivElement>) {
+    if (folder.denied || event.defaultPrevented) return
+    const action = command(event)
+    if (action) {
+      event.preventDefault()
+      if (action === 'a') all()
+      else if (action === 'v') paste(folder.id)
+      else copy(picked, action === 'x' ? 'move' : 'copy')
+      return
+    }
+    const target = event.target as HTMLElement
+    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+      event.preventDefault()
+      const box = target.getBoundingClientRect()
+      context({ target, x: box.left + 18, y: box.bottom }, rows.find(row => row.id === target.dataset.entry))
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const i = rows.findIndex(item => item.id === target.dataset.entry)
+      const next = Math.max(0, Math.min(rows.length - 1, i + (event.key === 'ArrowDown' ? 1 : -1)))
+      if (!rows[next]) return
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=option]')[next]?.focus()
+      if (event.shiftKey && i >= 0) {
+        const start = rows.findIndex(item => item.id === anchor.current)
+        const from = start < 0 ? i : start
+        choose(rows.slice(Math.min(next, from), Math.max(next, from) + 1).map(item => item.id))
+      } else {
+        anchor.current = rows[next].id
+        choose([rows[next].id])
+      }
+    }
+  }
+
   return (
     <div role="group" aria-label={title} className={styles.pane} data-active={active}
-      onFocus={activate} onPointerDown={activate}>
+      onFocus={activate} onPointerDown={activate} onKeyDown={keys}
+      ref={bridge.bind(selection => paste(folder.id, selection))}
+      onPointerMove={drag.move} onPointerUp={drag.finish}
+      onLostPointerCapture={drag.clear} onPointerCancel={drag.clear}>
       {split && <button className={styles.paneLabel} onClick={activate}><FileIcon item={folder} />{folder.name}</button>}
       {folder.denied ? <p className={styles.message} role="alert">{strings.denied}</p> : (
-        <div className={styles.list}>
+        <div className={styles.list} tabIndex={0} onContextMenu={event => {
+          event.preventDefault()
+          const target = (event.target as Element).closest<HTMLElement>('[data-entry]') ?? event.currentTarget
+          context({ target, x: event.clientX, y: event.clientY }, rows.find(row => row.id === target.dataset.entry))
+        }}>
           <div className={styles.columns}>
             {columns.map(column => (
               <button key={column} aria-label={label(strings.sort, strings[column])} onClick={() => {
@@ -61,11 +120,22 @@ export function Listing({ title, folder, entries, selected, active, split, filte
               </button>
             ))}
           </div>
-          <div role="listbox" aria-label={folder.name}>
+          <div role="listbox" aria-multiselectable="true" aria-label={folder.name}>
             {rows.map(item => (
               <button key={item.id} role="option" aria-selected={selected.includes(item.id)} aria-label={item.name}
                 className={styles.row} title={item.name}
-                onClick={() => choose([item.id])}
+                data-entry={item.id}
+                ref={item.kind === 'folder' ? bridge.bind(data => paste(item.id, data)) : undefined}
+                onPointerDown={event => {
+                  const chosen = selected.includes(item.id) ? picked : [item]
+                  drag.begin(event, payload(chosen, 'move'))
+                }}
+                onClick={event => {
+                  if (event.detail && drag.suppressClick.current) return
+                  event.currentTarget.focus()
+                  choose(selection(rows, selected, item, anchor.current, event))
+                  if (!event.shiftKey) anchor.current = item.id
+                }}
                 onDoubleClick={() => open(item)}
                 onKeyDown={event => {
                   if (event.key === 'Enter') {
@@ -83,6 +153,23 @@ export function Listing({ title, folder, entries, selected, active, split, filte
           {!rows.length && <p className={styles.message}>{filtered ? strings.noMatch : strings.empty}</p>}
         </div>
       )}
+      {drag.hint && createPortal(
+        <span className={styles.drop} style={{ left: Math.min(innerWidth - 150, drag.hint.x + 14),
+          top: Math.min(innerHeight - 42, drag.hint.y + 14) }}>
+          {drag.hint.mode === 'copy' ? strings.copyHere : strings.moveHere}
+        </span>, document.body)}
+      {menu && <ContextMenu origin={menu} close={() => setMenu(undefined)} actions={[
+        { label: strings.open, icon: <Icon name="open" />, disabled: !menu.item,
+          run: () => { if (menu.item) open(menu.item) } },
+        { label: strings.cut, icon: <Icon name="cut" />, shortcut: '⌘X', divider: true,
+          disabled: !picked.length, run: () => copy(picked, 'move') },
+        { label: strings.copy, icon: <Icon name="copy" />, shortcut: '⌘C',
+          disabled: !picked.length, run: () => copy(picked, 'copy') },
+        { label: strings.paste, icon: <Icon name="paste" />, shortcut: '⌘V',
+          disabled: !bridge.clipboard, run: () => paste(menu.item?.kind === 'folder' ? menu.item.id : folder.id) },
+        { label: strings.all, icon: <Icon name="select" />, shortcut: '⌘A', divider: true,
+          disabled: !rows.length, run: all },
+      ]} />}
     </div>
   )
 }
