@@ -6,7 +6,9 @@ The design covers [APP-07](../requirements.md#applications-and-virtualization), 
 
 ## Local examples
 
-The [local preview](../../CONTRIBUTING.md#local-ui-quickstart) implements registration and independent window lifecycles for [#9](https://github.com/Florian-Cullmann/runmybox/issues/9). It lays out windows side by side for testing. Desktop shortcuts and the taskbar belong to [#11](https://github.com/Florian-Cullmann/runmybox/issues/11), moving and resizing to [#12](https://github.com/Florian-Cullmann/runmybox/issues/12).
+The [local preview](../../CONTRIBUTING.md#local-ui-quickstart) implements registration and independent window lifecycles for [#9](https://github.com/Florian-Cullmann/runmybox/issues/9). The [desktop](../images/local-ui-preview.webp) uses the bundled RunMyBox logo, module icons and a local wallpaper reconstructed from the [concept](../vision.md#desktop-reference) with ImageGen. The green dot identifies the local preview. It does not measure server health.
+
+Select a shortcut to open a new instance. Use the magnifier or press `/` outside an editor to [search apps](../images/desktop-search.webp) by localized or English name. Move through matches with the arrow keys, press Enter to launch or Escape to return. The [taskbar](../images/desktop-narrow.webp) starts unopened apps and switches to specific running windows. A cyan line marks the active window. The globe changes the interface language.
 
 | Module | Focused check | Expected result |
 | --- | --- | --- |
@@ -58,7 +60,7 @@ An `appId` selects code. A `windowId` selects one instance in a user's workspace
 
 The [TypeScript interface](../../ui/src/desktop/app.ts) exposes `setTitle`, `requestFocus`, `requestClose`, `onBeforeClose`, `setMenu` and `publishState`. The [frame](../../ui/src/desktop/WindowFrame.tsx) supplies the current `focused` flag and runs the selected menu action. Register a synchronous close check in an effect and return its unsubscribe function. Returning `false` from the check cancels the close.
 
-The following table describes the full desktop contract. The preview uses a native action picker. Taskbar controls, minimize and desktop keyboard shortcuts are future work.
+The following table describes the full desktop contract. The preview uses a native action picker. Movement, snapping and minimizing belong to [#12](https://github.com/Florian-Cullmann/runmybox/issues/12).
 
 | Interaction | Desktop responsibility | App responsibility |
 | --- | --- | --- |

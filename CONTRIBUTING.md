@@ -11,7 +11,7 @@ npm run dev
 ```
 
 1. Wait for Vite to print the local address. Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/) in **Safari** yourself. The command starts only the local UI server. It opens no browser and starts no backend, containers or VM.
-2. Select **Notes** twice and enter different sample text in each window. Open **Stopwatch** and start it. Compare the [Safari screenshot](docs/images/local-ui-preview.png). Close one note and confirm the other text and running timer survive. The preview keeps everything in memory until reload.
+2. Select **Notes** twice and enter different sample text in each window. Use the taskbar magnifier to find **Stopwatch**, press Enter and start it. Select a numbered Notes icon in the taskbar to return to that note. Compare the [Safari screenshot](docs/images/local-ui-preview.webp). Close one note and confirm the other text and running timer survive. The preview keeps everything in memory until reload.
 3. Press **Ctrl+C** in the terminal to stop. Reload the page to confirm the server is gone. Run the same command again and reload to verify the restart.
 
 The first start or check runs `npm ci` automatically. Subsequent runs reuse the installed packages offline. Changes to `package.json`, `package-lock.json` or the Node.js binary interface trigger a fresh install.

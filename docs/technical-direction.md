@@ -36,7 +36,7 @@ The [requirements](requirements.md) define the outcomes. This document distingui
 
 An icon for a running Docker service opens its web interface. Closing the window or tab leaves the service running. If embedding is blocked, offer a new tab. Containers without a web interface have no web view to restore.
 
-**Built-in app modules · Q-30.** The [local examples](development/built-in-apps.md#local-examples) use Vite to discover one manifest per app folder. The shared window frame routes focus, actions and close requests. Each app owns its UI, translations, styles, tests and per-window state. The taskbar and cross-device recovery remain planned.
+**Built-in app modules · Q-30.** The [local examples](development/built-in-apps.md#local-examples) use Vite to discover one manifest per app folder. The shared window frame routes focus, actions and close requests. Each app owns its UI, translations, styles, tests and per-window state. The taskbar activates individual windows. Cross-device recovery remains planned.
 
 ## Backend
 

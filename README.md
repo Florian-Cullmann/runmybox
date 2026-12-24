@@ -7,7 +7,7 @@
 
 RunMyBox aims to bring network-attached storage (NAS), self-hosted apps and virtual machines together on a personal desktop in the browser. The goal is a free, open-source server operating system for homelabs, developers and small businesses.
 
-**Status — Early development.** The [local preview](#start-the-local-ui) runs two example apps in independent windows. The desktop shell, server and boot image are still planned. Follow the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51) for progress.
+**Status — Early development.** The [local preview](#start-the-local-ui) has a desktop, app search and two example apps. The server and boot image are still planned. Follow the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51) for progress.
 
 The planned system uses Debian, a Go backend and a browser desktop built with React, TypeScript, Vite and CSS Modules. The storage architecture remains open.
 
@@ -19,7 +19,7 @@ The planned system uses Debian, a Go backend and a browser desktop built with Re
 
 With Node.js 22.12 or newer and npm 10 or newer, run `npm run dev` from the repository root. Open [http://127.0.0.1:5173/](http://127.0.0.1:5173/) in Safari. The first run installs dependencies. No NAS, Docker or VM is needed. See the [contributor quickstart](CONTRIBUTING.md#local-ui-quickstart) for checks and shutdown.
 
-Open **Notes** twice, enter different sample text in each window and start **Stopwatch**. The [preview](docs/images/local-ui-preview.png) arranges windows side by side for testing. Choose **Deutsch** to try the [sample language pack](docs/development/localization.md) without interrupting either app. Reloading clears the notes and timers and returns to English.
+Open **Notes** twice, enter different sample text in each window and start **Stopwatch**. Use the [taskbar](docs/images/local-ui-preview.webp) to switch windows or search for an app. Choose **Deutsch** to try the [sample language pack](docs/development/localization.md) without interrupting either app. Reloading clears the notes and timers and returns to English.
 
 ## What working in RunMyBox should feel like
 
