@@ -6,9 +6,9 @@ The design covers [APP-07](../requirements.md#applications-and-virtualization), 
 
 ## Local examples
 
-The [local preview](../../CONTRIBUTING.md#local-ui-quickstart) implements registration and independent window lifecycles for [#9](https://github.com/Florian-Cullmann/runmybox/issues/9). The [desktop](../images/local-ui-preview.webp) uses the bundled RunMyBox logo, module icons and a local wallpaper reconstructed from the [concept](../vision.md#desktop-reference) with ImageGen. The green dot identifies the local preview. It does not measure server health.
+The [local preview](../../CONTRIBUTING.md#local-ui-quickstart) implements registration and independent window lifecycles for [#9](https://github.com/Florian-Cullmann/runmybox/issues/9). The [desktop](../images/windows-overlap.webp) uses the bundled RunMyBox logo, module icons and a local wallpaper reconstructed from the [concept](../vision.md#desktop-reference) with ImageGen. The green dot identifies the local preview. It does not measure server health.
 
-Select a shortcut to open a new instance. Use the magnifier or press `/` outside an editor to [search apps](../images/desktop-search.webp) by localized or English name. Move through matches with the arrow keys, press Enter to launch or Escape to return. The [taskbar](../images/desktop-narrow.webp) starts unopened apps and switches to specific running windows. A cyan line marks the active window. The globe changes the interface language.
+Select a shortcut to open a new instance. Use the magnifier or press `/` outside an editor to [search apps](../images/desktop-search.webp) by localized or English name. Move through matches with the arrow keys, press Enter to launch or Escape to return. The [taskbar](../images/windows-restored.webp) starts unopened apps and switches to specific running windows. A cyan line marks the active window. The globe changes the interface language.
 
 | Module | Focused check | Expected result |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ Each manifest exports a default descriptor. Importing it must leave the desktop 
 | `appId` | Stable, unique identifier such as `file-manager`. Keep it independent of the display name and locale. Never reuse a retired ID for a different app. |
 | `nameKey`, `englishName`, `icon` | A label key scoped by app ID, its fallback from the app's English translations and a bundled icon. The launcher can show the app before a window loads. |
 | `localizedName(language)` | Optional. Read the name from the [app's own language pack](localization.md). The launcher and default window title use the English name when the translation is missing. |
+| `initialSize` | Optional starting width and height in CSS pixels. The desktop fits them to its usable area. |
 | `load()` | A deferred [local import](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import) returning the window component and the app's recovery logic. Multiple opens may reuse the loaded code. |
 
 Validate descriptors before exposing them. Report missing fields and duplicate IDs with their source paths during development. Reject conflicting entries together so discovery order cannot select a winner. A failed window load must leave other windows usable.
@@ -60,7 +61,9 @@ An `appId` selects code. A `windowId` selects one instance in a user's workspace
 
 The [TypeScript interface](../../ui/src/desktop/app.ts) exposes `setTitle`, `requestFocus`, `requestClose`, `onBeforeClose`, `setMenu` and `publishState`. The [frame](../../ui/src/desktop/WindowFrame.tsx) supplies the current `focused` flag and runs the selected menu action. Register a synchronous close check in an effect and return its unsubscribe function. Returning `false` from the check cancels the close.
 
-The following table describes the full desktop contract. The preview uses a native action picker. Movement, snapping and minimizing belong to [#12](https://github.com/Florian-Cullmann/runmybox/issues/12).
+The following table describes the full desktop contract. The preview uses a native action picker. Drag a title bar to [move a window](../images/windows-overlap.webp). Drag any edge or corner to resize it. Drop the title bar at the top to maximize or along either side to [tile two windows](../images/windows-snapped.webp). The restore button returns to the [previous bounds](../images/windows-restored.webp). Minimized windows stay mounted. The taskbar brings back the same instance and its last focused app control.
+
+On desktops narrower than 572 CSS pixels a tiled window fills the available space. The previous split returns when there is room. Closing and reloading still discard local state.
 
 | Interaction | Desktop responsibility | App responsibility |
 | --- | --- | --- |

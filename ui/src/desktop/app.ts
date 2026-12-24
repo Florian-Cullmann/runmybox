@@ -6,6 +6,7 @@ export interface AppManifest {
   englishName: string
   localizedName?(language: string): string
   icon: string
+  initialSize?: { width: number, height: number }
   load(): Promise<{ default: ComponentType<AppWindowProps> }>
 }
 
