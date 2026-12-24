@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { registry } from '../desktop/registry'
 import { AuthenticatedDesktop } from './ServerDesktop'
@@ -7,6 +7,7 @@ import { SignIn } from './SignIn'
 afterEach(() => {
   cleanup()
   sessionStorage.clear()
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -26,6 +27,23 @@ function submit() {
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'sample' } })
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 }
+
+it('updates the clock and localized date at midnight without losing sign-in input', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date(2026, 11, 24, 23, 59, 59))
+  render(<SignIn token="login-token" />)
+  const username = screen.getByLabelText('Username')
+  expect(document.activeElement).toBe(username)
+  expect(screen.getByText('Thursday, December 24')).toBeTruthy()
+  expect(screen.getByText('23:59')).toBeTruthy()
+  fireEvent.change(username, { target: { value: 'sample' } })
+  fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'de' } })
+  act(() => vi.advanceTimersByTime(1000))
+  expect(screen.getByText('Freitag, 25. Dezember')).toBeTruthy()
+  expect(screen.getByText('00:00')).toBeTruthy()
+  expect(screen.getByLabelText<HTMLInputElement>('Benutzername').value).toBe('sample')
+  expect(screen.getByRole('button', { name: 'Anmelden' }).getAttribute('type')).toBe('submit')
+})
 
 it('uses the pre-login token and clears a revealed password after a generic failure', async () => {
   const request = mockServer().mockResolvedValueOnce(new Response('private detail', { status: 401 }))

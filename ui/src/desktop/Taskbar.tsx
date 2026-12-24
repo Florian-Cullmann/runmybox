@@ -1,7 +1,8 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import logo from '../brand/runmybox-on-dark.svg'
 import mark from '../brand/runmybox-icon.svg'
 import { Language } from '../i18n'
+import { Clock } from './Clock'
 import { AppSearch } from './AppSearch'
 import { messages, withName } from './messages'
 import { appName, type RegisteredApp } from './registry'
@@ -16,20 +17,6 @@ interface TaskbarProps {
   launch(app: RegisteredApp, button: HTMLButtonElement): void
   activate(id: string): void
   setLanguage(language: string): void
-}
-
-function Clock() {
-  const language = useContext(Language)
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const timer = window.setTimeout(() => setNow(new Date()), 60000 - Date.now() % 60000)
-    return () => window.clearTimeout(timer)
-  }, [now])
-  return (
-    <time dateTime={now.toISOString()} title={now.toLocaleDateString(language, { dateStyle: 'full' })}>
-      {now.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
-    </time>
-  )
 }
 
 export function Taskbar({ account, apps, windows, focusedId, launch, activate, setLanguage }: TaskbarProps) {
@@ -81,7 +68,7 @@ export function Taskbar({ account, apps, windows, focusedId, launch, activate, s
             ))}
           </select>
         </label>
-        <Clock />
+        <Clock language={language} />
         {account && <button className={styles.account} type="button" aria-label={strings.signOut}
           title={`${account.user} · ${strings.signOut}`}
           onClick={() => { if (window.confirm(strings.confirmSignOut)) account.signOut() }}>
