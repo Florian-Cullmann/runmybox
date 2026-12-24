@@ -36,9 +36,7 @@ The [requirements](requirements.md) define the outcomes. This document distingui
 
 An icon for a running Docker service opens its web interface. Closing the window or tab leaves the service running. If embedding is blocked, offer a new tab. Containers without a web interface have no web view to restore.
 
-**Built-in app modules.** Keep each app's UI, logic, state, styles and tests together. The desktop supplies shared window controls, focus and taskbar behavior through documented interfaces. For example, the file manager owns its folder selection and the built-in browser owns its navigation state. Neither needs access to the other's internals. Pages displayed inside the browser retain responsibility for their own content.
-
-Contributors should be able to add apps in parallel without repeatedly editing the same registration file. The [module layout and registration mechanism](open-questions.md#development-and-testing) remain open.
+**Built-in app modules · Q-30.** The [module design](development/built-in-apps.md) uses Vite to discover one manifest per app folder. The desktop manages focus, menus and the taskbar. Each app owns its UI, translations, styles, tests and per-window state. For example, the built-in browser owns its navigation controls while each site owns its page content. The design awaits implementation in [#9](https://github.com/Florian-Cullmann/runmybox/issues/9).
 
 ## Backend
 

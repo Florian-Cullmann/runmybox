@@ -123,7 +123,7 @@ Downtime, loss after a hardware fault, the age of an earlier document version an
 | CTR-04 | Support returning to the previous app version. The treatment of data changed by an update is unresolved. |
 | VM-01 | Let operators run and manage virtual machines on the server. |
 
-[Open app and virtualization questions](open-questions.md#applications-and-virtualization)
+[Built-in app design for APP-07](development/built-in-apps.md) · [Open app and virtualization questions](open-questions.md#applications-and-virtualization)
 
 ## Contribution and development
 

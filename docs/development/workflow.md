@@ -22,7 +22,7 @@ For example, a file preview change and a change to selection behavior might both
 
 ### Review built-in apps independently
 
-Apply [APP-07 and DEV-05](../technical-direction.md#app-boundaries) when reviewing app changes. As a practical check, consider two contributors extending the file manager and the built-in browser in parallel. Each should be able to test their app independently and merge either change first. If both need to edit the same desktop file, identify why. For a genuine shared dependency, document the interface change and its consumers so it can be reviewed separately.
+For APP-07 and DEV-05, follow the [two-window walkthrough](built-in-apps.md#review-walkthrough). Compare the changed paths with the [ownership table](built-in-apps.md#parallel-contributions). Each app should be testable on its own. If both need the same desktop change, document the interface and its consumers so that prerequisite can be reviewed separately.
 
 ## Make testing reproducible
 
