@@ -8,8 +8,7 @@
     "npm": ">=10"
   },
   "scripts": {
-    "predev": "node scripts/ensure-dependencies.mjs",
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
     "precheck": "node scripts/ensure-dependencies.mjs",
     "check": "tsc --noEmit && npm test && vite build",
     "pretest": "node scripts/ensure-dependencies.mjs",

@@ -1,6 +1,6 @@
 # Sample workspace
 
-Use this fictional workspace for [desktop reviews](built-in-apps.md#review-walkthrough) and later isolated file tests. It defines repeatable inputs and expected results for [#4](https://github.com/Florian-Cullmann/runmybox/issues/4) · DEV-01, TEST-03, FILE-02, FILE-03 and UX-04. It grants no access to real files. The [server access walkthrough](server-access.md#review-walkthrough) adds an app and revocation cases. [Conflict handling](../open-questions.md#files-and-permissions) remains open.
+Use this fictional workspace for [desktop reviews](built-in-apps.md#review-walkthrough) and [isolated Debian file tests](debian-guest.md). It defines repeatable inputs and expected results for [#4](https://github.com/Florian-Cullmann/runmybox/issues/4) · DEV-01, TEST-03, FILE-02, FILE-03 and UX-04. The [server access walkthrough](server-access.md#review-walkthrough) adds an app and revocation cases. [Conflict handling](../open-questions.md#files-and-permissions) remains open.
 
 ## Starting tree
 
@@ -54,4 +54,4 @@ For a reset, discard only the disposable test instance and recreate the starting
 
 Open A and B in separate windows. Before looking at the table, trace a selection of both files in A to B. Identify which note would collide. Predict both listings after skipping the conflict on copy, cancelling a move and keeping both on a separate move. Then compare the predictions with the table. Include the first line of each note in the result so that a swapped source and destination cannot pass.
 
-The [issue evidence](https://github.com/Florian-Cullmann/runmybox/issues/4) distinguishes file-level checks from interaction tests. The [file manager](built-in-apps.md#file-manager-sample) shows Robin’s view without host filesystem access. Its [clipboard and drag operations](built-in-apps.md#file-interactions) affect the in-memory sample until reload. The other roles describe future permission checks.
+The [issue evidence](https://github.com/Florian-Cullmann/runmybox/issues/4) distinguishes file-level checks from interaction tests. The [file manager](built-in-apps.md#file-manager-sample) shows Robin’s view without host filesystem access. Its [clipboard and drag operations](built-in-apps.md#file-interactions) affect the in-memory sample until reload. The Debian guest checks local filesystem permissions for all three roles.

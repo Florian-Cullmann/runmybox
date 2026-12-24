@@ -1,6 +1,6 @@
 # Development workflow
 
-The [development requirements](../requirements.md#contribution-and-development) apply to human and AI-assisted work. The [development plan](plan.md) lists work by milestone. The [review policy](#review-and-merge) applies to every change after the initial publication. The server test environment and automatic worktree cleanup remain planned.
+The [development requirements](../requirements.md#contribution-and-development) apply to human and AI-assisted work. The [development plan](plan.md) lists work by milestone. The [review policy](#review-and-merge) applies to every change after the initial publication. Automatic worktree cleanup remains planned.
 
 ## Keep parallel work understandable
 
@@ -26,13 +26,13 @@ For APP-07 and DEV-05, follow the [two-window walkthrough](built-in-apps.md#revi
 
 ## Make testing reproducible
 
-Use the [local UI quickstart](../../CONTRIBUTING.md#local-ui-quickstart) and [focused checks](../../CONTRIBUTING.md#focused-checks) for frontend changes. Stop the previous preview before switching worktrees so the Safari URL serves the intended checkout. The [planned Apple silicon guest](../technical-direction.md#local-testing-on-apple-silicon) is separate. Its resource use is still [under evaluation](../open-questions.md#development-and-testing).
+Use the [local UI quickstart](../../CONTRIBUTING.md#local-ui-quickstart) and [focused checks](../../CONTRIBUTING.md#focused-checks) for frontend changes. Stop the previous preview before switching worktrees so the Safari URL serves the intended checkout. For Linux file reviews, reserve the [Debian guest](debian-guest.md) from one checkout at a time. Record the revision and fixture hash. Let the command discard its guest before starting the next review.
 
 Parallel work should allow sequential review on a shared test system. A reviewer should be able to select one change, check it against known generated data, then repeat with another change and an equivalent starting state. Identify the change and starting data used for each result.
 
 Use real files and real operations. For example, copy generated photos into a share through SMB, open the folder in the browser, move a selection and compare names and contents through both access paths. A screenshot can demonstrate the selection. Verifying the destination and source establishes what happened to the files.
 
-Drive failure, full storage, failed updates and backup restoration must be safe to exercise without risking live data. The necessary isolation and reset procedure remain open. Keep private data, credentials and identifying system details out of examples and evidence.
+Drive failure, full storage, failed updates and backup restoration need their own [isolation checks](debian-guest.md#isolation-and-limits) before use. Keep private data, credentials and identifying system details out of examples and evidence.
 
 ## Report every completed change
 

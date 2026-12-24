@@ -23,6 +23,8 @@ Open **File Manager**, double-click **Photos**, select **Lake.webp** and choose 
 
 Open **Notes** twice, enter different sample text in each window and start **Stopwatch**. Use the [taskbar](docs/images/windows-overlap.webp) to switch windows or search for an app. Choose **Deutsch** to try the [sample language pack](docs/development/localization.md) without interrupting either app. Reloading clears the notes and timers and returns to English.
 
+For real file operations on Apple silicon, the [optional Debian guest](docs/development/debian-guest.md) provides a disposable copy of the sample workspace. The browser preview continues to use its own in-memory data.
+
 ## What working in RunMyBox should feel like
 
 Copy a folder of photos to a network drive. Open it in the browser, preview the photos and drag a selection into a second file manager window. Drop more files from your computer into the destination folder. Close the browser while your media server keeps running.

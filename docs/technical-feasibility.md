@@ -2,6 +2,8 @@
 
 **23 December 2026** · Assessment of the [RunMyBox requirements](requirements.md) and [technical direction](technical-direction.md). Debian and the frontend stack are selected. The recommendations below are proposals. The assessment used upstream documentation, a read-only host and tool inventory, and isolated file operations. No RunMyBox software, VM or automation was built or run.
 
+**Follow-up.** The [Debian guest review](development/debian-guest.md#resource-measurements) records later measurements with the proposed settings. The findings below describe the initial assessment.
+
 ## Findings
 
 | Question | Assessment | Main uncertainty |

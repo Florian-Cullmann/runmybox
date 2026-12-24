@@ -1,0 +1,80 @@
+#!/bin/bash
+# Host launcher. Every checkout reserves the same private Lima home for one run.
+set -euo pipefail
+mode=${1:-shell}
+if [[ $# -gt 1 || ! "$mode" =~ ^(shell|check|measure)$ ]]; then
+  echo 'Usage: npm run dev -- --server [check|measure]' >&2
+  exit 2
+fi
+if [[ $(uname -sm) != 'Darwin arm64' ]] || ! command -v limactl >/dev/null; then
+  echo 'Use an Apple silicon Mac with Lima 2.3 or later (brew install lima).' >&2
+  exit 1
+fi
+
+unset SSH SSH_AUTH_SOCK
+export LIMA_HOME="$HOME/.runmybox-lima"
+if ! mkdir -m 700 "$LIMA_HOME"; then
+  echo 'Cannot reserve the review guest. Check for an active review or interrupted cleanup.' >&2
+  exit 1
+fi
+
+cleanup() {
+  trap '' INT TERM HUP
+  if [[ -d "$LIMA_HOME/review" ]]; then
+    limactl stop --log-level=warn review
+    limactl delete --log-level=warn -y review
+  fi
+  # Never remove a pre-existing directory or recursively delete unexpected files.
+  if [[ -d "$LIMA_HOME/_config" ]]; then
+    rm -f "$LIMA_HOME"/_config/{user,user.pub,networks.yaml}
+    rmdir "$LIMA_HOME/_config"
+  fi
+  rmdir "$LIMA_HOME"
+  echo 'Guest discarded. The next review starts from a fresh disk.'
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
+
+measure() {
+  node scripts/guest/measure.mjs "$1"
+}
+
+if [[ "$mode" == measure ]]; then measure stopped; fi
+echo 'Starting disposable Debian. Changes disappear when this command exits.'
+limactl start --log-level=warn -y --name=review --timeout=3m scripts/guest/debian.yaml
+guest=(limactl shell --workdir / review sudo -n)
+"${guest[@]}" bash -se < scripts/guest/isolate.sh
+"${guest[@]}" unshare --net -- bash -ec "$(cat scripts/guest/fixtures.sh)" < ui/src/desktop/lake.webp
+
+robin=("${guest[@]}" unshare --net -- runuser -u robin --)
+case "$mode" in
+  shell)
+    echo 'Reviewing /srv/review as robin. Type exit to stop and discard the guest.'
+    "${robin[@]}" bash -c 'cd /srv/review && umask 0007 && exec bash -i'
+    ;;
+  check)
+    "${robin[@]}" bash -ec '
+      cd /srv/review
+      source="Home/Documents/Field log.txt"
+      target="Field team/Inbox/Field log.txt"
+      test ! -e "$target"
+      mv "$source" "$target"
+      test ! -e "$source"
+      # A same-disk move retains the original permissions.
+      chgrp field "$target"
+      chmod 660 "$target"
+      printf "The trail is clear.\n" | cmp - "$target"
+    '
+    target='/srv/review/Field team/Inbox/Field log.txt'
+    "${guest[@]}" unshare --net -- runuser -u morgan -- test -r "$target"
+    "${guest[@]}" unshare --net -- runuser -u alex -- test ! -r "$target"
+    echo 'Move, byte comparison and destination permissions passed.'
+    ;;
+  measure)
+    echo 'Allowing 30 seconds for the guest to settle…'
+    sleep 30
+    measure idle
+    measure busy
+    measure recovered
+    ;;
+esac

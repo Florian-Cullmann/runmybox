@@ -143,7 +143,7 @@ Related [development requirements](requirements.md#contribution-and-development)
 
 **Open decisions**
 
-- **Q-25** Which measurements would demonstrate acceptable overhead for the [planned Lima guest](technical-direction.md#local-testing-on-apple-silicon)? How should contributors without a NAS isolate failure tests and reset shared test data?
+- **Q-25** The [accepted baseline](development/debian-guest.md#resource-measurements) is two vCPUs and 4 GiB of RAM for local file reviews. Which overhead is acceptable on other Macs and for container workloads? How should contributors safely simulate disk and update failures?
 - **Q-26** The [workflow](development/workflow.md#keep-parallel-work-understandable) records ownership, dependencies and merge order. Which additional tooling, if any, is needed to keep that information current across T3 Code, Codex sessions, Git and GitHub?
 - **Q-27** What should happen to abandoned tasks, extra local files and test data? Can the [proposed cleanup checks](technical-feasibility.md#cleanup-safety) establish full integration and session release for each merge method?
 - **Q-28** The [review policy](development/workflow.md#review-and-merge) and [focused UI and documentation checks](../CONTRIBUTING.md#focused-checks) establish a baseline. Which additional checks and documentation are needed for other types of change?
