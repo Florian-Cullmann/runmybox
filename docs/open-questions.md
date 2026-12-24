@@ -24,7 +24,7 @@ Related [project and operating requirements](requirements.md#project-principles-
 
 - **Q-01** The project license is [AGPLv3](../LICENSE). Are any additional contributor terms needed, and how should a distribution provide the corresponding source and third-party notices? See the [licensing examples](#licensing-trade-off).
 - **Q-02** Given [Debian on USB](technical-direction.md#debian-and-usb-boot), which hardware must support boot and recovery? Should the system image run from RAM? Where should settings survive restarts, updates and stick replacement? Acceptance of empty disks gives no permission to erase populated ones.
-- **Q-03** Which operations count as local when an app, catalog, update or backup destination uses an external service? How should unavailable external services affect the desktop?
+- **Q-03** The [offline catalog policy](development/package-trust.md#catalog-refresh-and-offline-use) preserves local services and allows fully cached, previously verified packages with a warning after freshness evidence expires, unless revoked. How should the desktop handle other unavailable dependencies such as an app's external service, system updates or a remote backup destination?
 - **Q-04** What workload, response times and resource use would demonstrate good performance on the agreed hardware? How should SMB-only activity count in tests?
 - **Q-05** The [localization guide](development/localization.md) defines how to contribute, review and maintain bundled translations in the preview. Which languages should a release support, and who will review them for completeness?
 
@@ -125,9 +125,9 @@ Related [app, container and VM requirements](requirements.md#applications-and-vi
 
 **Open decisions**
 
-- **Q-21** Which package format, publication channel and refresh interval should the [app store](technical-direction.md#app-store) use? How should servers verify catalog updates, review requested access and handle community packages? Which settings can safely default to one-click installation?
+- **Q-21** The [package policy](development/package-trust.md) defines the source, review, permission and refresh rules. Which exact schema, Compose fields, publication channel, signing tools, key recovery process and target platforms should the catalog use?
 - **Q-22** Which Docker web interfaces support embedding in practice? How should the desktop detect a blocked embed and present the new-tab option? What access should built-in tools such as the terminal and process viewer require?
-- **Q-23** What should returning to a previous app version do with changed configuration, persistent files and data formats? What if the older version cannot read the new data?
+- **Q-23** Given the [rollback and recovery rules](development/package-trust.md#upgrades-and-recovery), how should each app demonstrate compatibility, capture a consistent restore point and verify recovery of configuration and persistent data?
 - **Q-24** Which guest operating systems, devices and VM management operations are needed? What hardware capabilities do they depend on?
 
 **Unverified assumptions**
