@@ -148,7 +148,10 @@ Related [development requirements](requirements.md#contribution-and-development)
 - **Q-27** What should happen to abandoned tasks, extra local files and test data? Can the [proposed cleanup checks](technical-feasibility.md#cleanup-safety) establish full integration and session release for each merge method?
 - **Q-28** The [review policy](development/workflow.md#review-and-merge) and [focused UI and documentation checks](../CONTRIBUTING.md#focused-checks) establish a baseline. Which additional checks and documentation are needed for other types of change?
 - **Q-29** Which API should the [planned Go backend](technical-direction.md#backend) expose? How should the server identify the caller, enforce file permissions and separate ordinary operations from privileged administration?
-- **Q-30** How should [built-in app modules](technical-direction.md#app-boundaries) register with the desktop, access shared services and participate in session recovery while keeping parallel changes independent?
+
+**Design selected**
+
+- **Q-30** The [built-in app design](development/built-in-apps.md) defines registration, per-window desktop services and recovery. The [discovery check](development/built-in-apps.md#discovery-check) covers imports. Window independence and recovery still need runtime checks. Q-07 and Q-08 remain open.
 
 **Unverified assumptions**
 

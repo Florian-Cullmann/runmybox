@@ -9,7 +9,7 @@ The four tasks below have no technical prerequisites. Work on the design and exa
 | Task | Independent result |
 | --- | --- |
 | [#1 Repository and review controls](https://github.com/Florian-Cullmann/runmybox/issues/1) | A common, approved baseline on main with a review path for both owner-authored and external changes. |
-| [#2 App module design](https://github.com/Florian-Cullmann/runmybox/issues/2) | A contributor can describe how to add an app without editing another app. |
+| [#2 App module design](https://github.com/Florian-Cullmann/runmybox/issues/2) | The [module interface and examples](built-in-apps.md) show how to add an app without editing another app. |
 | [#3 Server access model](https://github.com/Florian-Cullmann/runmybox/issues/3) | An explicit permissions matrix for users, SMB, apps and privileged operations. |
 | [#4 Sample workspace](https://github.com/Florian-Cullmann/runmybox/issues/4) | A small first contribution defining fictional files and expected results, reusable in UI and server checks. |
 

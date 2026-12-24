@@ -10,7 +10,8 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Understand who will use RunMyBox and what a session should feel like | [Product vision](vision.md) |
 | Find a starting issue, milestone outcome or dependency between tasks | [Development plan](development/plan.md) |
 | See the intended layout, file manager and visual style | [Desktop reference](vision.md#desktop-reference) |
-| Understand built-in app modules and how desktop sessions handle Docker web interfaces | [App boundaries](technical-direction.md#app-boundaries) |
+| Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
+| Check what RunMyBox restores for built-in apps and Docker web interfaces | [App boundaries](technical-direction.md#app-boundaries) |
 | Check whether a particular outcome is required or cite its ID | [Requirements](requirements.md) |
 | Check the technology choices, planning assumptions and open design questions | [Technical direction](technical-direction.md) |
 | Compare Go and Rust, assess desktop and worktree limits, or see what was tested locally | [Technical feasibility](technical-feasibility.md) |

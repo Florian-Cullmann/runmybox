@@ -44,7 +44,7 @@ Discuss larger changes in the issue before starting, especially changes to share
 
 ## Proposing a built-in app
 
-Describe what belongs to the [app module](docs/technical-direction.md#app-boundaries) and what it needs from the desktop. Explain how another contributor could test it independently. Call out any changes to shared interfaces so other app authors can coordinate their work.
+Start with the [app ownership examples](docs/development/built-in-apps.md#parallel-contributions). List the files your app would own, the services it needs and the state each window should recover. Explain how to test the app independently and identify any prerequisite changes to shared interfaces.
 
 ## Licensing
 
