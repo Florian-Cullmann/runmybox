@@ -1,0 +1,59 @@
+export interface Entry {
+  id: string
+  parent?: string
+  name: string
+  kind: 'folder' | 'text' | 'image' | 'csv' | 'binary'
+  modified: string
+  denied?: boolean
+  text?: string
+  image?: string
+  size?: number
+}
+
+export function catalog(entries: readonly Entry[]) {
+  const index = new Map(entries.map(item => [item.id, item]))
+  function get(id: string) {
+    return index.get(id)!
+  }
+  function children(parent?: string) {
+    if (parent && get(parent).denied) return []
+    return entries.filter(item => item.parent === parent)
+  }
+  function path(folder: string) {
+    const chain = [get(folder)]
+    while (chain[0].parent) chain.unshift(get(chain[0].parent))
+    return chain
+  }
+  return { get, children, path }
+}
+
+export type Catalog = ReturnType<typeof catalog>
+
+export interface Pane {
+  history: string[]
+  cursor: number
+  selections: Record<string, string[]>
+  query: string
+}
+
+export const newPane = (folder: string): Pane => ({
+  history: [folder], cursor: 0, selections: {}, query: '',
+})
+
+export function location(pane: Pane) {
+  return pane.history[pane.cursor]
+}
+
+export function navigate(pane: Pane, destination: string | number): Pane {
+  if (typeof destination === 'number') {
+    const cursor = pane.cursor + destination
+    return cursor < 0 || cursor >= pane.history.length ? pane : { ...pane, cursor, query: '' }
+  }
+  if (location(pane) === destination) return { ...pane, query: '' }
+  const history = [...pane.history.slice(0, pane.cursor + 1), destination]
+  return { ...pane, history, cursor: history.length - 1, query: '' }
+}
+
+export function select(pane: Pane, ids: string[]): Pane {
+  return { ...pane, selections: { ...pane.selections, [location(pane)]: ids } }
+}

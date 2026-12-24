@@ -1,0 +1,37 @@
+import folder from './folder.svg'
+import type { Entry } from './workspace'
+
+const paths = {
+  back: 'M20 12H4m7-7-7 7 7 7',
+  forward: 'M4 12h16m-7-7 7 7-7 7',
+  up: 'M12 20V4m-7 7 7-7 7 7',
+  chevron: 'm9 6 6 6-6 6',
+  plus: 'M12 4v16M4 12h16',
+  close: 'M6 6l12 12M6 18 18 6',
+  split: 'M3 4h18v16H3zM12 4v16',
+  preview: 'M3 4h18v16H3zM15 4v16m2-12h2m-2 4h2',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+  drive: 'M3 9h18v5H3zM3 14v5h18v-5M3 9l2-5h14l2 5M6 11.5h1M6 16.5h1',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
+  file: 'M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6',
+  sheet: 'M4 3h16v18H4zM4 9h16M4 15h16M10 9v12',
+  sidebar: 'M3 4h18v16H3zM9 4v16',
+}
+
+export function Icon({ name, size = 16 }: { name: keyof typeof paths, size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7"
+      fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={paths[name]} />
+    </svg>
+  )
+}
+
+export function FileIcon({ item }: { item: Entry }) {
+  if (item.denied) return <Icon name="lock" />
+  if (!item.parent) return <Icon name="drive" />
+  if (item.kind === 'folder') return <img src={folder} width="18" height="18" alt="" draggable={false} />
+  if (item.image) return <img src={item.image} width="18" height="14" alt="" draggable={false} />
+  if (item.kind === 'csv') return <span style={{ color: '#0a8550' }}><Icon name="sheet" /></span>
+  return <Icon name="file" />
+}
