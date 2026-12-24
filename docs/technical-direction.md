@@ -36,7 +36,7 @@ The [requirements](requirements.md) define the outcomes. This document distingui
 
 An icon for a running Docker service opens its web interface. Closing the window or tab leaves the service running. If embedding is blocked, offer a new tab. Containers without a web interface have no web view to restore.
 
-**Built-in app modules · Q-30.** The [module design](development/built-in-apps.md) uses Vite to discover one manifest per app folder. The desktop manages focus, menus and the taskbar. Each app owns its UI, translations, styles, tests and per-window state. For example, the built-in browser owns its navigation controls while each site owns its page content. The design awaits implementation in [#9](https://github.com/Florian-Cullmann/runmybox/issues/9).
+**Built-in app modules · Q-30.** The [local examples](development/built-in-apps.md#local-examples) use Vite to discover one manifest per app folder. The shared window frame routes focus, actions and close requests. Each app owns its UI, translations, styles, tests and per-window state. The taskbar and cross-device recovery remain planned.
 
 ## Backend
 

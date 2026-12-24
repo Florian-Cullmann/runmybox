@@ -151,7 +151,7 @@ Related [development requirements](requirements.md#contribution-and-development)
 
 **Design selected**
 
-- **Q-30** The [built-in app design](development/built-in-apps.md) defines registration, per-window desktop services and recovery. The [discovery check](development/built-in-apps.md#discovery-check) covers imports. Window independence and recovery still need runtime checks. Q-07 and Q-08 remain open.
+- **Q-30** The [local examples](development/built-in-apps.md#local-examples) exercise discovery, independent window state and resource cleanup. Cross-device recovery still needs implementation and testing. Q-07 and Q-08 remain open.
 
 **Unverified assumptions**
 

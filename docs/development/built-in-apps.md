@@ -2,7 +2,18 @@
 
 **Design for [#2](https://github.com/Florian-Cullmann/runmybox/issues/2) · Q-30.** Give each built-in app one folder and one manifest. The desktop discovers manifests, loads an app when needed and gives each window its own services. Two file manager windows share code while keeping their folders and selections independent.
 
-This document defines the interface for [#9](https://github.com/Florian-Cullmann/runmybox/issues/9). The paths below describe the intended layout. The current preview has no app registry. The design covers [APP-07](../requirements.md#applications-and-virtualization), [CORE-06](../requirements.md#project-principles-and-operating-context), [DESK-02 and DESK-06](../requirements.md#personal-desktop) and [DEV-05 and REVIEW-04](../requirements.md#contribution-and-development).
+The design covers [APP-07](../requirements.md#applications-and-virtualization), [CORE-06](../requirements.md#project-principles-and-operating-context), [DESK-02 and DESK-06](../requirements.md#personal-desktop) and [DEV-05 and REVIEW-04](../requirements.md#contribution-and-development).
+
+## Local examples
+
+The [local preview](../../CONTRIBUTING.md#local-ui-quickstart) implements registration and independent window lifecycles for [#9](https://github.com/Florian-Cullmann/runmybox/issues/9). It lays out windows side by side for testing. Desktop shortcuts and the taskbar belong to [#11](https://github.com/Florian-Cullmann/runmybox/issues/11), moving and resizing to [#12](https://github.com/Florian-Cullmann/runmybox/issues/12).
+
+| Module | Focused check | Expected result |
+| --- | --- | --- |
+| [Notes](../../ui/src/apps/notes) | `npm test -- apps/notes` | Selecting text or discarding a note affects only the intended window. Cancelling a close keeps both notes. |
+| [Stopwatch](../../ui/src/apps/stopwatch) | `npm test -- apps/stopwatch` | Closing one running stopwatch releases its interval. The other keeps counting. |
+
+To add a module, create `ui/src/apps/<folder>/manifest.ts` following the [Notes manifest](../../ui/src/apps/notes/manifest.ts). Export a default window component from the module returned by `load()`. Keep its CSS Module, icon, English strings and tests in that folder. Run `npm test -- desktop` for discovery and shared lifecycle tests. Vitest uses a simulated DOM, so also try the workflow in Safari.
 
 ## Registration
 
@@ -36,7 +47,7 @@ The paths in each column are relative to its app folder under `ui/src/apps/`. On
 | App translations | `locales/en.json` and other app locales | `locales/en.json` and other app locales |
 | Tests | `tests/selection.test.ts`, `tests/recovery.test.ts` | `tests/navigation.test.ts`, `tests/recovery.test.ts` |
 
-Once the shared interfaces exist, each contributor can add their column, supply a test double for desktop services and test their app alone. Neither branch edits the registry, a global translation list or the other app. [CSS Modules](https://vite.dev/guide/features.html#css-modules) scope app classes. Keep global styles and shared design tokens with the desktop.
+Each contributor can add their column, supply a test double for desktop services and test their app alone. Neither branch edits the registry, a global translation list or the other app. [CSS Modules](https://vite.dev/guide/features.html#css-modules) scope app classes. Keep global styles and shared design tokens with the desktop.
 
 If both apps need a new shared command, define it and test its routing in a separate desktop change. Link that prerequisite in both pull requests. After it lands, either app can merge first. Apps may import public desktop interfaces and shared UI components. They must never import another app's private files.
 
@@ -44,7 +55,9 @@ If both apps need a new shared command, define it and test its routing in a sepa
 
 An `appId` selects code. A `windowId` selects one instance in a user's workspace. The desktop passes each component its own ID, initial context, focus state and a service object bound to that window. A call to change the title, for example, takes the new title. The desktop already knows which window to update.
 
-The window can set its title, request focus or closure, present a menu and publish recovery state. The desktop sends focus changes, selected actions and close requests back to that instance. These operations define the interface. Exact TypeScript signatures belong to #9.
+The [TypeScript interface](../../ui/src/desktop/app.ts) exposes `setTitle`, `requestFocus`, `requestClose`, `onBeforeClose`, `setMenu` and `publishState`. The [frame](../../ui/src/desktop/WindowFrame.tsx) supplies the current `focused` flag and runs the selected menu action. Register a synchronous close check in an effect and return its unsubscribe function. Returning `false` from the check cancels the close.
+
+The following table describes the full desktop contract. The preview uses a native action picker. Taskbar controls, minimize and desktop keyboard shortcuts are future work.
 
 | Interaction | Desktop responsibility | App responsibility |
 | --- | --- | --- |
@@ -54,6 +67,8 @@ The window can set its title, request focus or closure, present a menu and publi
 | Close | Ask the instance to resolve pending edits. On cancellation keep it open. On acceptance remove its menu, taskbar entry and open-window record, and ignore late callbacks. | Release only this window's timers, subscriptions and pending requests. Pair setup with [cleanup](https://react.dev/reference/react/useEffect) even when React repeats setup during development. |
 
 ## Session recovery
+
+**Preview limit.** The [window manager](../../ui/src/desktop/windows.ts) accepts optional initial state and keeps published snapshots in memory until the window closes or the page reloads. Window IDs are local to the preview. The rest of this section describes planned cross-device behavior.
 
 The desktop records the signed-in user's open windows by `windowId`, including `appId`, bounds, display state, stacking and focus. An app publishes a versioned, serializable description of its own work as it changes. The desktop stores this with the window without interpreting app fields. Keep callbacks, DOM nodes and credentials out of that description. [Page exit](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event) is unreliable as a final save opportunity.
 
@@ -65,7 +80,7 @@ The built-in browser owns its navigation controls. A third-party site owns its f
 
 ## Review walkthrough
 
-This is a design check using fictional records. The expected behavior still needs implementation tests.
+This walkthrough uses the planned file manager and browser. For the currently available checks, use the [local examples](#local-examples).
 
 1. Compare the two columns in [Parallel contributions](#parallel-contributions). Discover `file-manager` and `browser` separately, then together in either order. Expect two unique entries and no shared file edits. As a negative check, give both manifests the same ID. Neither should win.
 2. Open `file-manager` twice. In window `w1` select `Lake.jpg` in Photos. In `w2` select `Notes.txt` in Documents. Activate `w1` from the taskbar, open its menu and press Escape. Focus returns to its selection. The selection in `w2` stays unchanged.
