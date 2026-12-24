@@ -12,10 +12,17 @@ Select a shortcut to open a new instance. Use the magnifier or press `/` outside
 
 | Module | Focused check | Expected result |
 | --- | --- | --- |
+| [File Manager](../../ui/src/apps/file-manager) | `npm test -- apps/file-manager` | Open Photos in one tab and Documents in another. Check selection and [image preview](../images/files-preview.webp) after switching. |
 | [Notes](../../ui/src/apps/notes) | `npm test -- apps/notes` | Selecting text or discarding a note affects only the intended window. Cancelling a close keeps both notes. |
 | [Stopwatch](../../ui/src/apps/stopwatch) | `npm test -- apps/stopwatch` | Closing one running stopwatch releases its interval. The other keeps counting. |
 
 To add a module, create `ui/src/apps/<folder>/manifest.ts` following the [Notes manifest](../../ui/src/apps/notes/manifest.ts). Export a default window component from the module returned by `load()`. Keep its CSS Module, icon, English strings and tests in that folder. Run `npm test -- desktop` for discovery and shared lifecycle tests. Vitest uses a simulated DOM, so also try the workflow in Safari.
+
+## File manager sample
+
+The [file manager](../images/files-home.webp) gets a catalog of entries from the [sample adapter](../../ui/src/apps/file-manager/sample.ts). The view accepts a catalog so contributors can test it in isolation. Each tab owns its navigation history and per-folder selections. The filter applies only to the current folder. Click to select, then press Enter or double-click to open. **Preview** shows text or a local image.
+
+Choose **New tab** with the plus button. **Split view** opens a second pane in the current folder. Select a pane heading to send navigation to that side. The [two panes](../images/files-split.webp) have independent selections. Closing split view keeps the active pane. The folder button toggles the sidebar when space is limited. Empty and Restricted show different outcomes in the [sample workspace](sample-workspace.md).
 
 ## Registration
 
@@ -86,7 +93,7 @@ The built-in browser owns its navigation controls. A third-party site owns its f
 
 ## Review walkthrough
 
-This walkthrough uses the planned file manager and browser. For the currently available checks, use the [local examples](#local-examples).
+The [local examples](#local-examples) cover the file manager and desktop. Browser integration and cross-device recovery have separate checks.
 
 1. Compare the two columns in [Parallel contributions](#parallel-contributions). Discover `file-manager` and `browser` separately, then together in either order. Expect two unique entries and no shared file edits. As a negative check, give both manifests the same ID. Neither should win.
 2. Open `file-manager` twice. In window `w1` select `Lake.webp` in the [sample Photos folder](sample-workspace.md#starting-tree). In `w2` select `Notes.txt` in Documents. Activate `w1` from the taskbar, open its menu and press Escape. Focus returns to its selection. The selection in `w2` stays unchanged.

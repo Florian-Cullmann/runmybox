@@ -54,4 +54,4 @@ For a reset, discard only the disposable test instance and recreate the starting
 
 Open A and B in separate windows. Before looking at the table, trace a selection of both files in A to B. Identify which note would collide. Predict both listings after skipping the conflict on copy, cancelling a move and keeping both on a separate move. Then compare the predictions with the table. Include the first line of each note in the result so that a swapped source and destination cannot pass.
 
-The [issue evidence](https://github.com/Florian-Cullmann/runmybox/issues/4) distinguishes file-level checks from interaction tests. The browser fixture can show these folders without access to a host filesystem.
+The [issue evidence](https://github.com/Florian-Cullmann/runmybox/issues/4) distinguishes file-level checks from interaction tests. The [file manager](built-in-apps.md#file-manager-sample) shows Robin’s view without host filesystem access. The other roles describe future permission checks.
