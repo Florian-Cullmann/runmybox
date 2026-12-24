@@ -89,7 +89,7 @@ The built-in browser owns its navigation controls. A third-party site owns its f
 This walkthrough uses the planned file manager and browser. For the currently available checks, use the [local examples](#local-examples).
 
 1. Compare the two columns in [Parallel contributions](#parallel-contributions). Discover `file-manager` and `browser` separately, then together in either order. Expect two unique entries and no shared file edits. As a negative check, give both manifests the same ID. Neither should win.
-2. Open `file-manager` twice. In window `w1` select `Lake.jpg` in Photos. In `w2` select `Notes.txt` in Documents. Activate `w1` from the taskbar, open its menu and press Escape. Focus returns to its selection. The selection in `w2` stays unchanged.
+2. Open `file-manager` twice. In window `w1` select `Lake.webp` in the [sample Photos folder](sample-workspace.md#starting-tree). In `w2` select `Notes.txt` in Documents. Activate `w1` from the taskbar, open its menu and press Escape. Focus returns to its selection. The selection in `w2` stays unchanged.
 3. Close `w1`. Its handlers and saved window disappear. A late response for `w1` must never update `w2`. Leave `w2` open. The desktop records `file-manager`, `w2` and its layout. The app supplies version 1 of its context with folder ID `docs` and selected file ID `notes`.
 4. Resume on a smaller screen as the same user. Expect one file manager window, `w2`, open to Documents with `Notes.txt` selected if still accessible. Repeat after access is revoked and with another account. Neither case may reveal the previous selection.
 

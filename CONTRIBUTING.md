@@ -26,7 +26,7 @@ If port 5173 is busy, stop your previous preview before retrying. Vite will not 
 
 ## Find a small first contribution
 
-The [sample workspace issue](https://github.com/Florian-Cullmann/runmybox/issues/4) is a documentation task that can be reviewed independently. Before picking up another issue, check its prerequisites and confirm that the work is in scope.
+The [sample workspace walkthrough](docs/development/sample-workspace.md#independent-walkthrough) is a small documentation review you can do independently. Before picking up another issue, check its prerequisites and confirm that the work is in scope.
 
 - Read a [user scenario](docs/vision.md#a-day-on-the-desktop) and check whether the [requirements](docs/requirements.md) capture the outcome.
 - Find two plausible interpretations of a requirement and give a short example where the difference matters.
