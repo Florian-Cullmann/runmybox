@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"time"
 
 	"golang.org/x/sys/unix"
 )
@@ -27,25 +28,38 @@ type shareStore struct {
 	root      *os.File
 	viewerKey string
 	shares    []*share
+	dirs      []*share
 }
 
+// A subdirectory inherits its root share's policy. Only the server creates
+// directories in this review. Their opaque IDs never become disk paths.
 type share struct {
+	node           uint64
+	parent         *share
+	children       map[string]*share
+	name           string
+	inode          uint64
 	id, dir, owner string
 	group          string
 	files          map[string]*document
 }
 
 type document struct {
-	parent         *share
-	name, revision string
-	inode          uint64
-	writer         uint64
+	parent             *share
+	id, name, revision string
+	inode              uint64
+	writer             uint64
+	protected          bool // Only the original notes are fixed, regardless of other files’ names.
 }
 
 type fileInfo struct {
-	Name     string `json:"name"`
-	Revision string `json:"revision"`
-	Size     int64  `json:"size"`
+	ID        string    `json:"id"`
+	Directory bool      `json:"directory,omitempty"`
+	CanRename bool      `json:"canRename"`
+	Modified  time.Time `json:"modified"`
+	Name      string    `json:"name"`
+	Revision  string    `json:"revision"`
+	Size      int64     `json:"size"`
 }
 
 func newStore(app *service) (*shareStore, error) {
@@ -66,9 +80,12 @@ func newStore(app *service) (*shareStore, error) {
 		{id: "transfers", dir: transfers, group: group},
 	}}
 	for _, sh := range s.shares {
-		sh.files = make(map[string]*document)
+		if err := s.register(sh); err != nil {
+			root.Close()
+			return nil, err
+		}
 		if sh.dir != transfers {
-			doc := &document{parent: sh, name: noteName, revision: rand.Text()}
+			doc := &document{parent: sh, id: rand.Text(), name: noteName, revision: rand.Text(), protected: true}
 			f, stat, err := s.open(doc, unix.O_RDONLY)
 			if err != nil {
 				root.Close()
@@ -79,8 +96,73 @@ func newStore(app *service) (*shareStore, error) {
 			sh.files[noteName] = doc
 		}
 	}
+	for _, sh := range s.shares {
+		if sh.owner == "" {
+			continue
+		}
+		docs, err := s.subdir(sh, "Documents")
+		if err == nil {
+			_, err = s.subdir(docs, "Empty")
+		}
+		if err == nil {
+			_, err = s.create(docs, "Field log.txt", []byte("The trail is clear.\n"))
+		}
+		if err != nil {
+			root.Close()
+			return nil, err
+		}
+	}
 	d.readSharedNote = s.readNote
 	return s, nil
+}
+
+func (s *shareStore) register(sh *share) error {
+	stat, err := s.directoryStat(sh)
+	if err != nil {
+		return err
+	}
+	sh.inode = stat.Ino
+	sh.node = uint64(len(s.dirs) + 2)
+	sh.files = make(map[string]*document)
+	sh.children = make(map[string]*share)
+	s.dirs = append(s.dirs, sh)
+	return nil
+}
+
+func (s *shareStore) subdir(parent *share, name string) (*share, error) {
+	sh := &share{parent: parent, name: name, dir: parent.dir + "/" + name, id: rand.Text()}
+	if err := s.app.directory.data.Mkdir(sh.dir, 0700); err != nil {
+		return nil, err
+	}
+	if err := s.register(sh); err != nil {
+		return nil, err
+	}
+	parent.children[name] = sh
+	return sh, nil
+}
+
+func (s *shareStore) directoryStat(sh *share) (unix.Stat_t, error) {
+	var stat unix.Stat_t
+	fd, err := unix.Openat2(int(s.root.Fd()), sh.dir, &unix.OpenHow{
+		Flags: unix.O_DIRECTORY | unix.O_PATH | unix.O_CLOEXEC, Resolve: resolve})
+	if err != nil {
+		return stat, err
+	}
+	defer unix.Close(fd)
+	if err = unix.Fstat(fd, &stat); err != nil || sh.inode != 0 && sh.inode != stat.Ino {
+		return stat, syscall.ENOENT
+	}
+	return stat, nil
+}
+
+func modified(st unix.Stat_t) time.Time { return time.Unix(st.Mtim.Sec, st.Mtim.Nsec).UTC() }
+
+func (s *shareStore) directoryInfo(sh *share) (fileInfo, error) {
+	stat, err := s.directoryStat(sh)
+	if err != nil {
+		return fileInfo{}, err
+	}
+	return fileInfo{ID: sh.id, Name: sh.name, Directory: true, Modified: modified(stat)}, nil
 }
 
 // Settings also reads the shared notes. Keep the same link, mount and
@@ -106,6 +188,15 @@ func (s *shareStore) allowed(actor string, sh *share, write bool) bool {
 	if sh == nil {
 		return false
 	}
+	for {
+		if _, err := s.directoryStat(sh); err != nil {
+			return false
+		}
+		if sh.parent == nil {
+			break
+		}
+		sh = sh.parent
+	}
 	if actor == viewer {
 		return !write && sh.id == "inbox"
 	}
@@ -125,7 +216,7 @@ func (s *shareStore) allowed(actor string, sh *share, write bool) bool {
 	return false
 }
 
-// Only single, portable components are accepted by this flat review. No
+// Only single, portable components are accepted within a directory. No
 // client-controlled lookup ever discovers unregistered objects on disk.
 var component = regexp.MustCompile(`^[a-zA-Z0-9_][a-zA-Z0-9_. -]{0,119}$`)
 
@@ -158,7 +249,7 @@ func (s *shareStore) info(d *document) (fileInfo, error) {
 		return fileInfo{}, err
 	}
 	f.Close()
-	return fileInfo{d.name, d.revision, st.Size}, nil
+	return fileInfo{ID: d.id, Name: d.name, Revision: d.revision, Size: st.Size, Modified: modified(*st), CanRename: !d.protected}, nil
 }
 
 func (s *shareStore) read(d *document, buf []byte, off int64) (int, error) {
@@ -187,7 +278,7 @@ func (s *shareStore) create(sh *share, name string, data []byte) (*document, err
 	if len(sh.files) >= maxEntries {
 		return nil, syscall.ENOSPC
 	}
-	d := &document{parent: sh, name: name, revision: rand.Text()}
+	d := &document{parent: sh, id: rand.Text(), name: name, revision: rand.Text()}
 	f, stat, err := s.open(d, unix.O_RDWR|unix.O_CREAT|unix.O_EXCL)
 	if err != nil {
 		return nil, err
@@ -209,7 +300,7 @@ func (s *shareStore) rename(sh *share, d *document, name string) error {
 	if !validName(name) {
 		return syscall.EINVAL
 	}
-	if d.name == noteName {
+	if d.protected {
 		return syscall.EACCES
 	}
 	if d.writer != 0 {

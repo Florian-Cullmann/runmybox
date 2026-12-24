@@ -18,6 +18,7 @@ interface ListingProps {
   active: boolean
   split: boolean
   filtered: boolean
+  server?: { rename(item: Entry): void, refresh(): void }
   bridge: ReturnType<typeof useTransfer>
   copy(items: Entry[], mode: Transfer['mode']): void
   paste(destination: string, selection?: Transfer): void
@@ -42,7 +43,7 @@ function size(item: Entry, language: string) {
   return amount + ' ' + ['B', 'KiB', 'MiB'][unit]
 }
 
-export function Listing({ title, folder, entries, selected, active, split, filtered, activate, choose, open, bridge, copy, paste }: ListingProps) {
+export function Listing({ title, folder, entries, selected, active, split, filtered, activate, choose, open, bridge, copy, paste, server }: ListingProps) {
   const language = useContext(Language)
   const strings = messages.get(language)
   const [menu, setMenu] = useState<MenuOrigin & { item?: Entry }>()
@@ -64,9 +65,15 @@ export function Listing({ title, folder, entries, selected, active, split, filte
   }
 
   function keys(event: KeyboardEvent<HTMLDivElement>) {
-    if (folder.denied || event.defaultPrevented) return
+    if (event.defaultPrevented) return
+    if (server && event.key === 'F2' && picked.length === 1 && picked[0].server?.canRename) {
+      event.preventDefault()
+      server.rename(picked[0])
+      return
+    }
+    if (folder.denied || folder.problem) return
     const action = command(event)
-    if (action) {
+    if (action && (!server || action === 'a')) {
       event.preventDefault()
       if (action === 'a') all()
       else if (action === 'v') paste(folder.id)
@@ -99,11 +106,14 @@ export function Listing({ title, folder, entries, selected, active, split, filte
   return (
     <div role="group" aria-label={title} className={styles.pane} data-active={active}
       onFocus={activate} onPointerDown={activate} onKeyDown={keys}
-      ref={bridge.bind(selection => paste(folder.id, selection))}
+      ref={server ? undefined : bridge.bind(selection => paste(folder.id, selection))}
       onPointerMove={drag.move} onPointerUp={drag.finish}
       onLostPointerCapture={drag.clear} onPointerCancel={drag.clear}>
       {split && <button className={styles.paneLabel} onClick={activate}><FileIcon item={folder} />{folder.name}</button>}
-      {folder.denied ? <p className={styles.message} role="alert">{strings.denied}</p> : (
+      {folder.problem ? <div className={styles.state}>
+        <p role="alert">{strings[folder.problem]}</p>
+        <button onClick={server?.refresh}><Icon name="refresh" />{strings.refresh}</button>
+      </div> : folder.denied ? <p className={styles.message} role="alert">{strings.denied}</p> : (
         <div className={styles.list} tabIndex={0} onContextMenu={event => {
           event.preventDefault()
           const target = (event.target as Element).closest<HTMLElement>('[data-entry]') ?? event.currentTarget
@@ -125,8 +135,9 @@ export function Listing({ title, folder, entries, selected, active, split, filte
               <button key={item.id} role="option" aria-selected={selected.includes(item.id)} aria-label={item.name}
                 className={styles.row} title={item.name}
                 data-entry={item.id}
-                ref={item.kind === 'folder' ? bridge.bind(data => paste(item.id, data)) : undefined}
+                ref={!server && item.kind === 'folder' ? bridge.bind(data => paste(item.id, data)) : undefined}
                 onPointerDown={event => {
+                  if (server) return
                   const chosen = selected.includes(item.id) ? picked : [item]
                   drag.begin(event, payload(chosen, 'move'))
                 }}
@@ -144,7 +155,7 @@ export function Listing({ title, folder, entries, selected, active, split, filte
                   }
                 }}>
                 <span><FileIcon item={item} /><span>{item.name}</span></span>
-                <span>{date.format(new Date(item.modified))}</span>
+                <span>{item.modified ? date.format(new Date(item.modified)) : '–'}</span>
                 <span>{strings[item.kind]}</span>
                 <span>{size(item, language)}</span>
               </button>
@@ -158,15 +169,22 @@ export function Listing({ title, folder, entries, selected, active, split, filte
           top: Math.min(innerHeight - 42, drag.hint.y + 14) }}>
           {drag.hint.mode === 'copy' ? strings.copyHere : strings.moveHere}
         </span>, document.body)}
-      {menu && <ContextMenu origin={menu} close={() => setMenu(undefined)} actions={[
+      {menu && (!menu.item || rows.includes(menu.item)) && <ContextMenu origin={menu} close={() => setMenu(undefined)} actions={[
         { label: strings.open, icon: <Icon name="open" />, disabled: !menu.item,
           run: () => { if (menu.item) open(menu.item) } },
-        { label: strings.cut, icon: <Icon name="cut" />, shortcut: '⌘X', divider: true,
-          disabled: !picked.length, run: () => copy(picked, 'move') },
-        { label: strings.copy, icon: <Icon name="copy" />, shortcut: '⌘C',
-          disabled: !picked.length, run: () => copy(picked, 'copy') },
-        { label: strings.paste, icon: <Icon name="paste" />, shortcut: '⌘V',
-          disabled: !bridge.clipboard, run: () => paste(menu.item?.kind === 'folder' ? menu.item.id : folder.id) },
+        ...(server ? [
+          { label: strings.rename, icon: <Icon name="rename" />, shortcut: 'F2',
+            disabled: !menu.item?.server?.canRename || picked.length !== 1,
+            run: () => { if (menu.item) server.rename(menu.item) } },
+          { label: strings.refresh, icon: <Icon name="refresh" />, divider: true, run: server.refresh },
+        ] : [
+          { label: strings.cut, icon: <Icon name="cut" />, shortcut: '⌘X', divider: true,
+            disabled: !picked.length, run: () => copy(picked, 'move') },
+          { label: strings.copy, icon: <Icon name="copy" />, shortcut: '⌘C',
+            disabled: !picked.length, run: () => copy(picked, 'copy') },
+          { label: strings.paste, icon: <Icon name="paste" />, shortcut: '⌘V',
+            disabled: !bridge.clipboard, run: () => paste(menu.item?.kind === 'folder' ? menu.item.id : folder.id) },
+        ]),
         { label: strings.all, icon: <Icon name="select" />, shortcut: '⌘A', divider: true,
           disabled: !rows.length, run: all },
       ]} />}

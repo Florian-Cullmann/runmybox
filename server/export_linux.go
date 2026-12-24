@@ -12,8 +12,8 @@ import (
 )
 
 // Samba authenticates each client and uses its guest UID. The mount only
-// projects registered entries. No host paths, directories below a share,
-// links, device nodes or arbitrary file operations are passed through.
+// projects registered directories and files. No host paths, links, device
+// nodes or arbitrary file operations are passed through.
 type exportView struct {
 	fuse.RawFileSystem
 	*shareStore
@@ -28,10 +28,14 @@ type fileHandle struct {
 	node  uint64
 }
 
-func serveShares(app *service) error {
+func serveShares(app *service, smb bool) error {
 	s, err := newStore(app)
 	if err != nil {
 		return err
+	}
+	app.fileRoutes = s.routes
+	if !smb {
+		return nil
 	}
 	v := &exportView{RawFileSystem: fuse.NewDefaultRawFileSystem(), shareStore: s,
 		actors: map[uint32]string{}, handles: map[uint64]fileHandle{}}
@@ -56,7 +60,6 @@ func serveShares(app *service) error {
 	if err := server.WaitMount(); err != nil {
 		return err
 	}
-	app.fileRoutes = s.routes
 	fmt.Println("Viewer token:", s.viewerKey)
 	return nil
 }
@@ -66,8 +69,8 @@ func serveShares(app *service) error {
 const inodeBase = 100
 
 func (v *exportView) node(id uint64) (*share, *document) {
-	for i, sh := range v.shares {
-		if id == uint64(i+2) {
+	for _, sh := range v.dirs {
+		if id == sh.node {
 			return sh, nil
 		}
 		if id >= inodeBase {
@@ -121,14 +124,16 @@ func (v *exportView) Lookup(_ <-chan struct{}, h *fuse.InHeader, name string, ou
 	v.app.sessions.mu.Lock()
 	defer v.app.sessions.mu.Unlock()
 	if h.NodeId == 1 {
-		for i, sh := range v.shares {
+		for _, sh := range v.shares {
 			if sh.id == name {
-				out.NodeId = uint64(i + 2)
+				out.NodeId = sh.node
 				break
 			}
 		}
 	} else if sh, d := v.node(h.NodeId); sh != nil && d == nil && v.allowed(v.actor(h), sh, false) {
-		if child := sh.files[name]; child != nil {
+		if dir := sh.children[name]; dir != nil {
+			out.NodeId = dir.node
+		} else if child := sh.files[name]; child != nil {
 			out.NodeId = child.inode + inodeBase
 		}
 	}
@@ -184,6 +189,11 @@ func (v *exportView) ReadDir(_ <-chan struct{}, in *fuse.ReadIn, out *fuse.DirEn
 		return fuse.EACCES
 	}
 	names := []string{".", ".."}
+	for name, child := range sh.children {
+		if _, err := v.directoryInfo(child); err == nil {
+			names = append(names, name)
+		}
+	}
 	for name, file := range sh.files {
 		if _, err := v.info(file); err == nil {
 			names = append(names, name)
@@ -195,7 +205,9 @@ func (v *exportView) ReadDir(_ <-chan struct{}, in *fuse.ReadIn, out *fuse.DirEn
 			continue
 		}
 		entry := fuse.DirEntry{Name: name, Mode: syscall.S_IFDIR, Ino: in.NodeId}
-		if file := sh.files[name]; file != nil {
+		if dir := sh.children[name]; dir != nil {
+			entry.Ino = dir.node
+		} else if file := sh.files[name]; file != nil {
 			entry.Mode = syscall.S_IFREG
 			entry.Ino = file.inode + inodeBase
 		}

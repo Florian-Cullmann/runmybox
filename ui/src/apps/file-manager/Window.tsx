@@ -1,12 +1,16 @@
 import { useContext, useRef, useState } from 'react'
 import { Language } from '../../i18n'
+import { SessionToken } from '../../desktop/SessionToken'
+import { Rename } from './Rename'
+import { ServerPreview } from './ServerPreview'
+import { refreshFiles, useShares, type FileProblem } from './server'
 import { FileIcon, Icon } from './Icon'
 import { Listing } from './Listing'
 import { messages } from './messages'
 import { useTransfer, type Transfer } from '../../desktop/transfer'
 import { payload, useSample } from './transfer'
 import { Sidebar } from './Sidebar'
-import { location, navigate, newPane, select, type Catalog, type Entry, type Pane } from './workspace'
+import { location, navigate, newPane, reconcile, select, type Catalog, type Entry, type Pane } from './workspace'
 import styles from './Window.module.css'
 
 interface Tab {
@@ -28,12 +32,16 @@ function visible(catalog: Catalog, pane: Pane, language: string) {
 type Outcome = 'conflict' | 'blocked' | 'moved' | 'added'
 interface ManagerProps {
   catalog: Catalog
+  server?: { token: string, busy: boolean }
   transfer?(selection: Transfer, destination: string): Outcome
 }
 
-export function FileManager({ catalog, transfer }: ManagerProps) {
+export function FileManager({ catalog, transfer, server }: ManagerProps) {
   const bridge = useTransfer()
   const [notice, setNotice] = useState<Outcome | 'copied' | 'cutReady'>()
+  const [renaming, setRenaming] = useState<Entry>()
+  const [result, setResult] = useState<FileProblem | 'renamed'>()
+  const [previous, setPrevious] = useState(catalog)
   const language = useContext(Language)
   const strings = messages.get(language)
   const manager = useRef<HTMLDivElement>(null)
@@ -41,6 +49,17 @@ export function FileManager({ catalog, transfer }: ManagerProps) {
   const [tabs, setTabs] = useState([newTab(1, 'home')])
   const [active, setActive] = useState(1)
   const [toggleSidebar, setToggleSidebar] = useState(false)
+  if (previous !== catalog) {
+    setPrevious(catalog)
+    if (server) {
+      setTabs(tabs.map(item => ({ ...item, panes: item.panes.map(view => reconcile(view, catalog)) })))
+      if (renaming && catalog.get(renaming.id)?.server?.revision !== renaming.server?.revision) {
+        setRenaming(undefined)
+        setResult('missing')
+      }
+      return null
+    }
+  }
   const tab = tabs.find(item => item.id === active)!
   const pane = tab.panes[tab.active]
   const folder = catalog.get(location(pane))
@@ -48,6 +67,17 @@ export function FileManager({ catalog, transfer }: ManagerProps) {
   const items = visible(catalog, pane, language)
   const picked = items.filter(item => pane.selections[folder.id]?.includes(item.id))
   const selected = picked[0]
+
+  function refresh() {
+    setResult(undefined)
+    refreshFiles()
+  }
+
+  function startRename(item: Entry) {
+    if (!server || !item.server?.canRename) return
+    setResult(undefined)
+    setRenaming(item)
+  }
 
   function copy(entries: Entry[], mode: Transfer['mode']) {
     if (!entries.length) return
@@ -68,6 +98,7 @@ export function FileManager({ catalog, transfer }: ManagerProps) {
 
   function change(index: number, value: Pane) {
     setNotice(undefined)
+    setResult(undefined)
     update({ active: index, panes: tab.panes.map((item, i) => index === i ? value : item) })
   }
 
@@ -95,7 +126,7 @@ export function FileManager({ catalog, transfer }: ManagerProps) {
 
   return (
     <div ref={manager} className={styles.manager} data-sidebar={toggleSidebar}>
-      <div className={styles.navigation}>
+      <div className={styles.navigation} inert={!!renaming}>
         <button aria-label={strings.folders} title={strings.folders} onClick={() => setToggleSidebar(!toggleSidebar)}>
           <Icon name="sidebar" />
         </button>
@@ -112,13 +143,15 @@ export function FileManager({ catalog, transfer }: ManagerProps) {
             </button>
           ))}
         </div>
+        {server && <button aria-label={strings.refresh} title={strings.refresh} disabled={server.busy}
+          onClick={refresh}><Icon name="refresh" /></button>}
         <label className={styles.search}>
           <Icon name="search" />
           <input type="search" placeholder={strings.search} aria-label={strings.filter} value={pane.query}
             onChange={event => change(tab.active, { ...pane, query: event.target.value })} />
         </label>
       </div>
-      <div className={styles.tools}>
+      <div className={styles.tools} inert={!!renaming}>
         <div className={styles.tabs}>
           {tabs.map(item => {
             const current = catalog.get(location(item.panes[item.active]))
@@ -135,12 +168,17 @@ export function FileManager({ catalog, transfer }: ManagerProps) {
           })}
         </div>
         <button aria-label={strings.newTab} title={strings.newTab} onClick={addTab}><Icon name="plus" /></button>
-        <button aria-label={strings.cut} title={strings.cut} disabled={!picked.length}
-          onClick={() => copy(picked, 'move')}><Icon name="cut" /></button>
-        <button aria-label={strings.copy} title={strings.copy} disabled={!picked.length}
-          onClick={() => copy(picked, 'copy')}><Icon name="copy" /></button>
-        <button aria-label={strings.paste} title={strings.paste} disabled={!bridge.clipboard || folder.denied}
-          onClick={() => paste(folder.id)}><Icon name="paste" /></button>
+        {server ? <button aria-label={strings.rename} title={strings.rename + ' (F2)'}
+          disabled={picked.length !== 1 || !selected?.server?.canRename} onClick={() => startRename(selected)}>
+          <Icon name="rename" /><span>{strings.rename}</span>
+        </button> : <>
+          <button aria-label={strings.cut} title={strings.cut} disabled={!picked.length}
+            onClick={() => copy(picked, 'move')}><Icon name="cut" /></button>
+          <button aria-label={strings.copy} title={strings.copy} disabled={!picked.length}
+            onClick={() => copy(picked, 'copy')}><Icon name="copy" /></button>
+          <button aria-label={strings.paste} title={strings.paste} disabled={!bridge.clipboard || folder.denied}
+            onClick={() => paste(folder.id)}><Icon name="paste" /></button>
+        </>}
         <button aria-label={strings.split} title={strings.split} aria-pressed={split}
           onClick={() => update({ panes: split ? [pane] : [pane, newPane(folder.id)], active: 0 })}>
           <Icon name="split" /><span>{strings.split}</span>
@@ -150,7 +188,7 @@ export function FileManager({ catalog, transfer }: ManagerProps) {
           <Icon name="preview" /><span>{strings.preview}</span>
         </button>
       </div>
-      <div className={styles.body}>
+      <div className={styles.body} inert={!!renaming}>
         <Sidebar current={folder.id} catalog={catalog} go={id => {
           go(id)
           if (manager.current && manager.current.clientWidth <= 660) setToggleSidebar(false)
@@ -160,6 +198,7 @@ export function FileManager({ catalog, transfer }: ManagerProps) {
             <Listing filtered={!!view.query.trim()} key={`${active}-${index}`} title={index ? strings.secondary : strings.primary}
               folder={catalog.get(location(view))} active={index === tab.active} split={split}
               entries={visible(catalog, view, language)} selected={view.selections[location(view)] ?? []}
+              server={server && { rename: startRename, refresh }}
               bridge={bridge} copy={copy} paste={paste}
               activate={() => { if (index !== tab.active) update({ active: index }) }}
               choose={ids => change(index, select(view, ids))} open={item => open(index, item)} />
@@ -170,22 +209,57 @@ export function FileManager({ catalog, transfer }: ManagerProps) {
             {selected ? (
               <>
                 <strong>{selected.name}</strong>
-                {selected.image ? <img src={selected.image} alt={selected.name} /> :
+                {server ? <ServerPreview key={selected.id + selected.server?.revision} item={selected} token={server.token} /> :
+                  selected.image ? <img src={selected.image} alt={selected.name} /> :
                   <pre>{selected.text ?? strings.unavailable}</pre>}
               </>
             ) : strings.select}
           </aside>
         )}
       </div>
+      {server && renaming && <Rename item={renaming} token={server.token} finish={outcome => {
+        setRenaming(undefined)
+        setResult(outcome)
+        requestAnimationFrame(() => {
+          const pane = manager.current?.querySelector('[data-active=true]')
+          const target = pane?.querySelector<HTMLElement>('[aria-selected=true]') ?? pane?.querySelector('button')
+          target?.focus()
+        })
+      }} />}
+      {result && result !== 'renamed' && <div role="alert" className={styles.error}>
+        <span>{strings[result]}</span>
+        <button onClick={refresh}>{strings.refresh}</button>
+        <button aria-label={strings.dismiss} onClick={() => setResult(undefined)}><Icon name="close" /></button>
+      </div>}
       <footer>
-        {notice ? <span role="status">{strings[notice]}</span> : !folder.denied && <span>{strings.items} · {items.length} {picked.length > 0 && `  |  ${strings.selected} · ${picked.length}`}</span>}
-        <span>{strings.sample}</span>
+        {result === 'renamed' ? <span role="status">{strings.renamed}</span> :
+          notice ? <span role="status">{strings[notice]}</span> : !folder.denied && !folder.problem && <span>{strings.items} · {items.length} {picked.length > 0 && `  |  ${strings.selected} · ${picked.length}`}</span>}
+        <span>{server ? server.busy ? strings.loading : strings.server : strings.sample}</span>
       </footer>
     </div>
   )
 }
 
+function LiveFiles({ token }: { token: string }) {
+  const strings = messages.get(useContext(Language))
+  const { view, error, busy } = useShares(token, strings.shares)
+  if (!view) return <div className={styles.manager}>
+    <div className={styles.state}>
+      {error ? <>
+        <p role="alert">{strings[error]}</p>
+        <button disabled={busy} onClick={refreshFiles}><Icon name="refresh" />{strings.refresh}</button>
+      </> : <p role="status">{strings.loading}</p>}
+    </div>
+  </div>
+  return <FileManager catalog={view} server={{ token, busy }} />
+}
+
 export default function Window() {
+  const token = useContext(SessionToken)
+  return token ? <LiveFiles key={token} token={token} /> : <SampleFiles />
+}
+
+function SampleFiles() {
   const { view, transfer } = useSample()
   return <FileManager catalog={view} transfer={transfer} />
 }

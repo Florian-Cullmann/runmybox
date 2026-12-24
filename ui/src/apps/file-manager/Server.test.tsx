@@ -1,0 +1,157 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { SessionToken } from '../../desktop/SessionToken'
+import Window from './Window'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function desktop() {
+  const state = {
+    shares: ['robin', 'inbox'],
+    file: 'Field log.txt',
+    folderStatus: 200,
+    renameStatus: 200,
+  }
+  const writes: unknown[] = []
+  const reads: string[] = []
+  const meta = { size: 12, modified: '2026-01-03T02:01:00Z' }
+  const folder = { ...meta, name: 'Documents', id: 'docs-id', directory: true }
+  const request = vi.fn(async (path: string, init: RequestInit) => {
+    const fail = (status: number) => new Response('/private/path', { status })
+    if (init.method === 'POST') {
+      const body = JSON.parse(String(init.body))
+      writes.push({ path, body })
+      if (state.renameStatus !== 200) return fail(state.renameStatus)
+      state.file = body.newName
+      return Response.json({})
+    }
+    reads.push(path)
+    switch (path) {
+      case '/api/v1/shares': return Response.json(state.shares)
+      case '/api/v1/shares/robin/entries': return Response.json([folder])
+      case '/api/v1/shares/inbox/entries':
+        return Response.json([{ ...meta, name: 'Read me.txt', id: 'note', canRename: false }])
+      case '/api/v1/shares/robin/entries?folder=docs-id':
+        if (state.folderStatus !== 200) return fail(state.folderStatus)
+        return Response.json([
+          { ...folder, name: 'Empty', id: 'empty-id' },
+          ...(state.file ? [{ ...meta, name: state.file, id: 'file', revision: 'v1', canRename: true }] : []),
+        ])
+      case '/api/v1/shares/robin/entries?folder=empty-id': return Response.json([])
+      case '/api/v1/shares/robin/entries/Field%20log.txt/content?folder=docs-id&revision=v1':
+        return new Response('Signed-in preview')
+      default: return fail(404)
+    }
+  })
+  vi.stubGlobal('fetch', request)
+  const ui = render(<SessionToken value="bound"><Window /></SessionToken>)
+  const view = within(ui.container)
+  const open = async (name: string) => fireEvent.doubleClick(await view.findByRole('option', { name }))
+  const click = (name: string) => fireEvent.click(view.getByRole('button', { name }))
+  const documents = async () => { await open('robin'); await open('Documents') }
+  return { state, reads, writes, request, view, open, click, documents }
+}
+
+function submit(name: string) {
+  const dialog = screen.getByRole('dialog', { name: 'Rename file' })
+  fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: name } })
+  fireEvent.submit(dialog)
+}
+
+it('loads only authenticated metadata, then requests the selected revision for preview', async () => {
+  const { documents, open, view, reads, request, click } = desktop()
+  await documents()
+  expect(view.queryByText('Sample data')).toBeNull()
+  expect(view.queryByRole('button', { name: 'Paste' })).toBeNull()
+  expect(reads.some(path => path.includes('/content'))).toBe(false)
+  await open('Field log.txt')
+  await view.findByText('Signed-in preview')
+  await open('Empty')
+  expect(view.getByText('This folder is empty.')).toBeTruthy()
+  expect(view.queryByText('Signed-in preview')).toBeNull()
+  click('Back')
+  expect(view.getByRole('option', { name: 'Field log.txt', selected: false })).toBeTruthy()
+  for (const [, init] of request.mock.calls) {
+    expect(new Headers(init.headers).get('X-CSRF-Token')).toBe('bound')
+    expect(init.cache).toBe('no-store')
+  }
+})
+
+it('renames once and refreshes two windows while preserving independent panes and tabs', async () => {
+  const first = desktop()
+  render(<SessionToken value="bound"><div data-testid="second"><Window /></div></SessionToken>)
+  const second = within(screen.getByTestId('second'))
+  await first.documents()
+  fireEvent.click(await second.findByTitle('Documents'))
+  first.click('New tab')
+  first.click('Split view')
+  const right = within(first.view.getByRole('group', { name: 'Second pane' }))
+  fireEvent.doubleClick(right.getByRole('option', { name: 'Empty' }))
+  const file = first.view.getByRole('option', { name: 'Field log.txt' })
+  fireEvent.click(file)
+  fireEvent.keyDown(file, { key: 'F2' })
+  expect((screen.getByRole('textbox') as HTMLInputElement).selectionEnd).toBe(9)
+  submit('New.txt')
+  await second.findByRole('option', { name: 'New.txt' })
+  await first.view.findByRole('option', { name: 'New.txt', selected: true })
+  expect(right.getByText('This folder is empty.')).toBeTruthy()
+  expect(first.writes).toEqual([{ path: '/api/v1/files/rename?folder=docs-id',
+    body: { share: 'robin', revision: 'v1', name: 'Field log.txt', newName: 'New.txt' } }])
+  fireEvent.click(first.view.getByRole('button', { name: 'Documents', pressed: false }))
+  expect(first.view.getByRole('option', { name: 'New.txt', selected: false })).toBeTruthy()
+})
+
+it('validates names and cancels without writing, including from the context menu', async () => {
+  const { documents, view, writes, click } = desktop()
+  await documents()
+  fireEvent.contextMenu(view.getByRole('option', { name: 'Field log.txt' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: /Rename/ }))
+  submit('../invalid')
+  expect(view.getByRole('alert').textContent).toMatch(/120/)
+  fireEvent.keyDown(view.getByRole('textbox'), { key: 'Escape' })
+  expect(view.queryByRole('dialog')).toBeNull()
+  click('Up')
+  click('Up')
+  fireEvent.doubleClick(view.getByRole('option', { name: 'inbox' }))
+  fireEvent.click(view.getByRole('option', { name: 'Read me.txt' }))
+  expect((view.getByRole('button', { name: 'Rename' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(writes).toHaveLength(0)
+})
+
+it.each([[403, /permission/], [404, /no longer/], [409, /name is taken/], [503, /confirm/]] as const)(
+  'explains a %i without showing a path or replaying writes', async (status, message) => {
+    const { state, documents, view, click, writes } = desktop()
+    await documents()
+    fireEvent.click(view.getByRole('option', { name: state.file }))
+    click('Rename')
+    state.renameStatus = status
+    state.file = ''
+    submit('New.txt')
+    expect((await view.findByRole('alert')).textContent).toMatch(message)
+    await waitFor(() => expect(view.queryByRole('option', { name: 'Field log.txt' })).toBeNull())
+    expect(document.body.textContent).not.toContain('/private/path')
+    click('Up')
+    expect(view.getByRole('option', { name: 'Documents' })).toBeTruthy()
+    expect(writes).toHaveLength(1)
+  },
+)
+
+it('distinguishes denial from empty folders and drops withdrawn shares and previews on refresh', async () => {
+  const { state, documents, open, view, click } = desktop()
+  await documents()
+  await open(state.file)
+  await view.findByText('Signed-in preview')
+  state.folderStatus = 403
+  click('Refresh')
+  expect((await view.findByRole('alert')).textContent).toMatch(/permission/)
+  expect(view.queryByText('Signed-in preview')).toBeNull()
+  expect(view.queryByText('This folder is empty.')).toBeNull()
+  state.shares = ['inbox']
+  fireEvent.focus(window)
+  await view.findByRole('option', { name: 'inbox' })
+  expect(view.queryByText('Documents')).toBeNull()
+  expect(view.queryByText('robin')).toBeNull()
+})

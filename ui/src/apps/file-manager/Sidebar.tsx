@@ -45,8 +45,10 @@ export function Sidebar({ catalog, current, go }: SidebarProps) {
 
   return (
     <nav className={styles.sidebar} aria-label={strings.folders}>
-      <h3>{strings.favorites}</h3>
-      {['docs', 'photos'].map(id => link(catalog.get(id)))}
+      {catalog.has('docs') && <>
+        <h3>{strings.favorites}</h3>
+        {['docs', 'photos'].map(id => link(catalog.get(id)))}
+      </>}
       <h3>{strings.places}</h3>
       <ul>{catalog.children().map(root => branch(root, 0))}</ul>
     </nav>

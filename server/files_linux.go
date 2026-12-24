@@ -111,16 +111,39 @@ func (s *shareStore) operation(r *http.Request, create createFile, rename rename
 			break
 		}
 	}
+	if folder := r.URL.Query().Get("folder"); folder != "" {
+		root := sh
+		sh = nil
+		for _, dir := range s.dirs {
+			if dir.id != folder || dir.parent == nil {
+				continue
+			}
+			top := dir.parent
+			for top.parent != nil {
+				top = top.parent
+			}
+			if top == root {
+				sh = dir
+			}
+			break
+		}
+	}
 	if !s.allowed(actor, sh, r.Method == http.MethodPost) {
 		return nil, 404
 	}
 	if name == "" && r.Method != http.MethodPost {
 		files := []fileInfo{}
+		for _, child := range sh.children {
+			if info, err := s.directoryInfo(child); err == nil {
+				files = append(files, info)
+			}
+		}
 		for _, doc := range sh.files {
 			if doc.writer != 0 {
 				continue
 			}
 			if info, err := s.info(doc); err == nil {
+				info.CanRename = info.CanRename && actor != viewer
 				files = append(files, info)
 			}
 		}
@@ -139,6 +162,9 @@ func (s *shareStore) operation(r *http.Request, create createFile, rename rename
 			return nil, 404
 		}
 		if doc.writer != 0 {
+			return nil, 409
+		}
+		if expected := r.URL.Query().Get("revision"); expected != "" && expected != doc.revision {
 			return nil, 409
 		}
 		if r.URL.Path == renameURL {
@@ -173,5 +199,6 @@ func (s *shareStore) operation(r *http.Request, create createFile, rename rename
 		}
 		return data, 200
 	}
+	info.CanRename = info.CanRename && actor != viewer
 	return info, 200
 }
