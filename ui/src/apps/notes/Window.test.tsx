@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Preview } from '../../Preview'
 import { registry } from '../../desktop/registry'
@@ -23,6 +23,9 @@ it('preserves the other note through edits, a cancelled close and a confirmed cl
   expect((second as HTMLTextAreaElement).value).toBe('')
   fireEvent.change(second, { target: { value: 'Mountain' } })
   expect(screen.getByDisplayValue('Lake')).toBe(first)
+  const firstMenu = screen.getByRole('combobox', { name: 'Actions for Notes 1' })
+  act(() => firstMenu.focus())
+  expect(document.activeElement).toBe(firstMenu)
   fireEvent.change(other.getByRole('combobox'), { target: { value: 'select-all' } })
   expect((second as HTMLTextAreaElement).selectionEnd).toBe(8)
   const close = screen.getByRole('button', { name: 'Close Notes 1' })

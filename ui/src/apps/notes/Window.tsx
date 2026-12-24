@@ -10,7 +10,8 @@ export default function Notes({ initialState, services, focused }: AppWindowProp
   const editor = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
-    if (focused) editor.current?.focus()
+    // Only take focus from the frame, never from a title bar control.
+    if (focused && document.activeElement?.contains(editor.current)) editor.current?.focus()
   }, [focused])
 
   useEffect(() => {
