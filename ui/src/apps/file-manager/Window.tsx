@@ -3,7 +3,8 @@ import { Language } from '../../i18n'
 import { FileIcon, Icon } from './Icon'
 import { Listing } from './Listing'
 import { messages } from './messages'
-import { sample } from './sample'
+import { useTransfer, type Transfer } from '../../desktop/transfer'
+import { payload, useSample } from './transfer'
 import { Sidebar } from './Sidebar'
 import { location, navigate, newPane, select, type Catalog, type Entry, type Pane } from './workspace'
 import styles from './Window.module.css'
@@ -24,7 +25,15 @@ function visible(catalog: Catalog, pane: Pane, language: string) {
   return catalog.children(location(pane)).filter(entry => entry.name.toLocaleLowerCase(language).includes(term))
 }
 
-export function FileManager({ catalog }: { catalog: Catalog }) {
+type Outcome = 'conflict' | 'blocked' | 'moved' | 'added'
+interface ManagerProps {
+  catalog: Catalog
+  transfer?(selection: Transfer, destination: string): Outcome
+}
+
+export function FileManager({ catalog, transfer }: ManagerProps) {
+  const bridge = useTransfer()
+  const [notice, setNotice] = useState<Outcome | 'copied' | 'cutReady'>()
   const language = useContext(Language)
   const strings = messages.get(language)
   const manager = useRef<HTMLDivElement>(null)
@@ -40,11 +49,25 @@ export function FileManager({ catalog }: { catalog: Catalog }) {
   const picked = items.filter(item => pane.selections[folder.id]?.includes(item.id))
   const selected = picked[0]
 
+  function copy(entries: Entry[], mode: Transfer['mode']) {
+    if (!entries.length) return
+    bridge.copy(payload(entries, mode))
+    setNotice(mode === 'copy' ? 'copied' : 'cutReady')
+  }
+
+  function paste(destination: string, selection = bridge.clipboard) {
+    if (!selection || !transfer) return
+    const result = transfer(selection, destination)
+    setNotice(result)
+    if (result === 'moved' && selection === bridge.clipboard) bridge.copy(undefined)
+  }
+
   function update(patch: Partial<Tab>) {
     setTabs(current => current.map(item => item.id === active ? { ...item, ...patch } : item))
   }
 
   function change(index: number, value: Pane) {
+    setNotice(undefined)
     update({ active: index, panes: tab.panes.map((item, i) => index === i ? value : item) })
   }
 
@@ -112,6 +135,12 @@ export function FileManager({ catalog }: { catalog: Catalog }) {
           })}
         </div>
         <button aria-label={strings.newTab} title={strings.newTab} onClick={addTab}><Icon name="plus" /></button>
+        <button aria-label={strings.cut} title={strings.cut} disabled={!picked.length}
+          onClick={() => copy(picked, 'move')}><Icon name="cut" /></button>
+        <button aria-label={strings.copy} title={strings.copy} disabled={!picked.length}
+          onClick={() => copy(picked, 'copy')}><Icon name="copy" /></button>
+        <button aria-label={strings.paste} title={strings.paste} disabled={!bridge.clipboard || folder.denied}
+          onClick={() => paste(folder.id)}><Icon name="paste" /></button>
         <button aria-label={strings.split} title={strings.split} aria-pressed={split}
           onClick={() => update({ panes: split ? [pane] : [pane, newPane(folder.id)], active: 0 })}>
           <Icon name="split" /><span>{strings.split}</span>
@@ -131,6 +160,7 @@ export function FileManager({ catalog }: { catalog: Catalog }) {
             <Listing filtered={!!view.query.trim()} key={`${active}-${index}`} title={index ? strings.secondary : strings.primary}
               folder={catalog.get(location(view))} active={index === tab.active} split={split}
               entries={visible(catalog, view, language)} selected={view.selections[location(view)] ?? []}
+              bridge={bridge} copy={copy} paste={paste}
               activate={() => { if (index !== tab.active) update({ active: index }) }}
               choose={ids => change(index, select(view, ids))} open={item => open(index, item)} />
           ))}
@@ -148,7 +178,7 @@ export function FileManager({ catalog }: { catalog: Catalog }) {
         )}
       </div>
       <footer>
-        {!folder.denied && <span>{strings.items} · {items.length} {picked.length > 0 && `  |  ${strings.selected} · ${picked.length}`}</span>}
+        {notice ? <span role="status">{strings[notice]}</span> : !folder.denied && <span>{strings.items} · {items.length} {picked.length > 0 && `  |  ${strings.selected} · ${picked.length}`}</span>}
         <span>{strings.sample}</span>
       </footer>
     </div>
@@ -156,5 +186,6 @@ export function FileManager({ catalog }: { catalog: Catalog }) {
 }
 
 export default function Window() {
-  return <FileManager catalog={sample} />
+  const { view, transfer } = useSample()
+  return <FileManager catalog={view} transfer={transfer} />
 }

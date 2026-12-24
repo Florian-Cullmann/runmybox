@@ -24,6 +24,22 @@ The [file manager](../images/files-home.webp) gets a catalog of entries from the
 
 Choose **New tab** with the plus button. **Split view** opens a second pane in the current folder. Select a pane heading to send navigation to that side. The [two panes](../images/files-split.webp) have independent selections. Closing split view keeps the active pane. The folder button toggles the sidebar when space is limited. Empty and Restricted show different outcomes in the [sample workspace](sample-workspace.md).
 
+## File interactions
+
+Open the [sample workspace](sample-workspace.md) in two File Manager windows. Snap them side by side. Open Documents in one and Empty in the other. Reload between scenarios to reset all sample changes. Reloading also clears unsaved notes.
+
+| Action | Safari 27.2 result and alternatives |
+| --- | --- |
+| Click a row, then Shift-click the last row | Both files were selected. Use Command-click or Control-click to toggle individual items. The [context menu](../images/files-menu.webp) offers Select all. Escape returned focus to the invoking row. |
+| Copy, then paste in the other window | Both copies appeared and both sources remained. The buttons and context menu work without the system clipboard. Command or Control with A, C, X or V applies to the focused listing. Synthetic Command-key events exercised selection, copy and paste. Browser-reserved keys can stay with Safari. |
+| Drag a selection into the other pane or window | [The target](../images/files-drag.webp) indicated a move. Escape cancelled before release. A second drop [moved the file](../images/files-drop.webp). Hold Option or Control to copy instead. Cut and Paste provide a pointer-free alternative. |
+| Restore the left window and drag two text files onto Notes | [A new note](../images/files-note.webp) contained both texts. Originals remained. Alternatively copy the files and use **Paste copied text files** in the Notes action menu. |
+| Drop an external file | A synthetic file drop showed that uploads need a server. No data entered the sample drive. Real uploads belong to #21. |
+
+These checks used generated data with the page's clipboard read and write methods replaced by rejecting stubs. The desktop made no calls to them. SafariDriver sent drag start without a native drop in the initial check. Internal transfers now use captured pointer events and registered drop targets. The desktop clipboard lives in memory and never reads the operating system clipboard. Native text editing remains with the browser.
+
+The [transfer interface](../../ui/src/desktop/transfer.ts) supplies selected IDs and optional plain text. An app can opt into text drops with `fromText` in its manifest. The app supplies a fresh window snapshot. The file manager rechecks source, destination, cycles and conflicts before changing the shared sample view. Conflicting batches stop without overwriting files. The [conflict walkthrough](sample-workspace.md#repeat-a-case) also describes future choices outside the preview.
+
 ## Registration
 
 | Approach | Benefit | Cost |
@@ -41,6 +57,7 @@ Each manifest exports a default descriptor. Importing it must leave the desktop 
 | `appId` | Stable, unique identifier such as `file-manager`. Keep it independent of the display name and locale. Never reuse a retired ID for a different app. |
 | `nameKey`, `englishName`, `icon` | A label key scoped by app ID, its fallback from the app's English translations and a bundled icon. The launcher can show the app before a window loads. |
 | `localizedName(language)` | Optional. Read the name from the [app's own language pack](localization.md). The launcher and default window title use the English name when the translation is missing. |
+| `fromText(text)` | Optional. Convert a plain text drop on the shortcut into state for a new window. |
 | `initialSize` | Optional starting width and height in CSS pixels. The desktop fits them to its usable area. |
 | `load()` | A deferred [local import](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import) returning the window component and the app's recovery logic. Multiple opens may reuse the loaded code. |
 

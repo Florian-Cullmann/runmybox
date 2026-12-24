@@ -33,5 +33,18 @@
   "favorites": "Favorites",
   "expand": "Expand {name}",
   "collapse": "Collapse {name}",
-  "sort": "Sort by {name}"
+  "sort": "Sort by {name}",
+  "copy": "Copy",
+  "cut": "Cut",
+  "paste": "Paste",
+  "all": "Select all",
+  "open": "Open",
+  "copied": "Copied to the desktop clipboard",
+  "cutReady": "Ready to move",
+  "added": "Copied to this folder",
+  "moved": "Moved to this folder",
+  "conflict": "A name already exists here. Choose another folder.",
+  "blocked": "The destination or selection is unavailable. Choose another folder.",
+  "moveHere": "Move here",
+  "copyHere": "Copy here"
 }

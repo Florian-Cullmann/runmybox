@@ -2,6 +2,11 @@ import folder from './folder.svg'
 import type { Entry } from './workspace'
 
 const paths = {
+  open: 'M12 5H4v15h16v-8M14 3h7v7M21 3 10 14',
+  copy: 'M9 8h11v13H9zM15 5V3H4v13h2',
+  cut: 'M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm0 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8 8l12 12M8 16 20 4',
+  paste: 'M8 5H5v16h14V5h-3M8 3h8v4H8zM9 12h6m-6 4h6',
+  select: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6m5-3 3 3 6-7',
   back: 'M20 12H4m7-7-7 7 7 7',
   forward: 'M4 12h16m-7-7 7 7-7 7',
   up: 'M12 20V4m-7 7 7-7 7 7',

@@ -19,5 +19,8 @@
   "noResults": "No matching apps",
   "minimize": "Minimize {name}",
   "maximize": "Maximize {name}",
-  "restore": "Restore {name}"
+  "restore": "Restore {name}",
+  "externalDrop": "Uploads need a server. Use sample files in this preview.",
+  "incompatible": "This app cannot open that selection. Try a text file in Notes.",
+  "dismiss": "Dismiss"
 }

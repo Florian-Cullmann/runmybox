@@ -1,4 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { ContextMenu, type MenuOrigin } from './desktop/ContextMenu'
+import { asText, Transfers, useDesktopTransfer } from './desktop/transfer'
 import { ErrorNotice } from './desktop/ErrorNotice'
 import { messages, withName } from './desktop/messages'
 import { appName, type RegisteredApp } from './desktop/registry'
@@ -15,6 +17,9 @@ interface PreviewProps {
 
 export function Preview({ apps, simulateDenied }: PreviewProps) {
   const [language, setLanguage] = useState('en')
+  const transfer = useDesktopTransfer()
+  const [notice, setNotice] = useState<'externalDrop' | 'incompatible'>()
+  const [menu, setMenu] = useState<{ origin: MenuOrigin, app: RegisteredApp }>()
   const strings = messages.get(language)
   const { windows, stack, focusedId, open, dispatch } = useWindows()
   const workspace = useRef<HTMLDivElement>(null)
@@ -49,30 +54,57 @@ export function Preview({ apps, simulateDenied }: PreviewProps) {
   }, [windows])
 
   return (
-    <Language value={language}>
-      <main className={styles.desktop}>
-        <div ref={workspace} className={styles.workspace}>
-          <div className={styles.shortcuts} role="group" aria-label={strings.shortcuts}>
-            {apps.map(app => {
-              const name = appName(app, language)
-              return (
-                <button key={app.appId} aria-label={withName(strings.openApp, name)}
-                  onClick={event => launch(app, event.currentTarget)}>
-                  <img src={app.icon} alt="" width="40" height="40" draggable={false} />
-                  {name}
-                </button>
-              )
-            })}
+    <Transfers value={transfer}>
+      <Language value={language}>
+        <main className={styles.desktop} onDragOver={event => event.preventDefault()} onDrop={event => {
+          if (event.defaultPrevented) return
+          event.preventDefault()
+          setNotice('externalDrop')
+        }}>
+          <div ref={workspace} className={styles.workspace}>
+            <div className={styles.shortcuts} role="group" aria-label={strings.shortcuts}>
+              {apps.map(app => {
+                const name = appName(app, language)
+                return (
+                  <button key={app.appId} aria-label={withName(strings.openApp, name)}
+                    onContextMenu={event => {
+                      event.preventDefault()
+                      setMenu({ app, origin: { x: event.clientX, y: event.clientY, target: event.currentTarget } })
+                    }}
+                    data-import=""
+                    ref={transfer.bind<HTMLButtonElement>((data, button) => {
+                      const text = asText(data)
+                      if (text === undefined || !app.fromText) {
+                        setNotice('incompatible')
+                        return
+                      }
+                      launchers.current.set(open(app, app.fromText(text)), button)
+                      setNotice(undefined)
+                    })}
+                    onClick={event => launch(app, event.currentTarget)}>
+                    <img src={app.icon} alt="" width="40" height="40" draggable={false} />
+                    {name}
+                  </button>
+                )
+              })}
+            </div>
+            {windows.map(instance => (
+              <WindowFrame key={instance.id} instance={instance} area={area}
+                layer={stack.indexOf(instance.id) + 1} focused={focusedId === instance.id} dispatch={dispatch} />
+            ))}
+            {simulateDenied && <div className={styles.demo}><ErrorNotice kind="accessDenied" simulated /></div>}
           </div>
-          {windows.map(instance => (
-            <WindowFrame key={instance.id} instance={instance} area={area}
-              layer={stack.indexOf(instance.id) + 1} focused={focusedId === instance.id} dispatch={dispatch} />
-          ))}
-          {simulateDenied && <div className={styles.demo}><ErrorNotice kind="accessDenied" simulated /></div>}
-        </div>
-        <Taskbar apps={apps} windows={windows} focusedId={focusedId} launch={launch}
-          activate={id => dispatch({ type: 'activate', id })} setLanguage={setLanguage} />
-      </main>
-    </Language>
+          <Taskbar apps={apps} windows={windows} focusedId={focusedId} launch={launch}
+            activate={id => dispatch({ type: 'activate', id })} setLanguage={setLanguage} />
+          {menu && <ContextMenu origin={menu.origin} close={() => setMenu(undefined)}
+            actions={[{ label: withName(strings.openApp, appName(menu.app, language)),
+              icon: <img alt="" src={menu.app.icon} width="18" height="18" />,
+              run: () => launch(menu.app, menu.origin.target as HTMLButtonElement) }]} />}
+          {notice && <div role="alert" className={styles.notice}>{strings[notice]}
+            <button aria-label={strings.dismiss} onClick={() => setNotice(undefined)}>×</button>
+          </div>}
+        </main>
+      </Language>
+    </Transfers>
   )
 }

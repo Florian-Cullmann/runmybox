@@ -24,7 +24,7 @@ export function catalog(entries: readonly Entry[]) {
     while (chain[0].parent) chain.unshift(get(chain[0].parent))
     return chain
   }
-  return { get, children, path }
+  return { entries, get, children, path }
 }
 
 export type Catalog = ReturnType<typeof catalog>
