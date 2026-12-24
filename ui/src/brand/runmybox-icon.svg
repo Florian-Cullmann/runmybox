@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 250">
+  <title>RunMyBox</title>
+  <rect width="250" height="250" rx="62.5" fill="#95f65e"/>
+  <g fill="#093527">
+    <path d="M61 86H54C41 86 31 95 29 108L19 182C17 195 26 205 39 205H154C167 205 178 196 179 183L180 178H82C64 178 51 164 53 146Z"/>
+    <path d="M100 47H212C225 47 234 57 232 70L222 144C220 157 210 166 197 166H85C72 166 63 156 65 143L75 69C77 56 87 47 100 47Z"/>
+  </g>
+  <path d="M105 81L132 105L103 131M149 131H188" fill="none" stroke="#95f65e" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

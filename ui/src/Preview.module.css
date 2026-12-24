@@ -18,10 +18,14 @@ body {
 }
 
 .preview h1 {
-  margin: 0.75rem 0 0.5rem;
-  font-size: clamp(2rem, 5vw, 2.75rem);
-  font-weight: 650;
-  letter-spacing: -0.045em;
+  width: min(100%, 26rem);
+  margin: 0 0 1.5rem;
+}
+
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .status {
@@ -38,6 +42,6 @@ body {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background: #6affc3;
-  box-shadow: 0 0 0 4px #6affc322;
+  background: #95f65e;
+  box-shadow: 0 0 0 4px #95f65e22;
 }

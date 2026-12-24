@@ -1,4 +1,9 @@
-# RunMyBox
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="ui/src/brand/runmybox-on-dark.svg">
+    <img alt="RunMyBox" src="ui/src/brand/runmybox-on-light.svg" width="360">
+  </picture>
+</h1>
 
 RunMyBox aims to bring network-attached storage (NAS), self-hosted apps and virtual machines together on a personal desktop in the browser. The goal is a free, open-source server operating system for homelabs, developers and small businesses.
 
