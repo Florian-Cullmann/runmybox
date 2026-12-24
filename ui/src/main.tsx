@@ -10,7 +10,7 @@ createRoot(document.getElementById('root')!, {
 }).render(
   <StrictMode>
     {import.meta.env.DEV
-      ? <Preview apps={registry.apps} simulateDenied={new URLSearchParams(location.search).get('example') === 'denied'} />
+      ? <Preview apps={registry.apps.filter(app => !app.requiresSession)} simulateDenied={new URLSearchParams(location.search).get('example') === 'denied'} />
       : <ServerDesktop apps={registry.apps} />}
   </StrictMode>,
 )

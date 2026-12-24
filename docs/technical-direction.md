@@ -40,7 +40,7 @@ An icon for a running Docker service opens its web interface. Closing the window
 
 ## Backend
 
-**Go service · Q-29.** The [local session review](development/local-sessions.md) serves the desktop and authenticates a temporary account in Debian. The [backend comparison](technical-feasibility.md#backend) explains the trade-offs with Rust. The [server access model](development/server-access.md) proposes common file access rules for the desktop, SMB and apps, and separate authorization for administrative operations. Those checks still need implementation and testing. The storage architecture remains open.
+**Go service · Q-29.** The [local session review](development/local-sessions.md) serves the desktop and authenticates temporary accounts in Debian. The [access review](development/folder-access.md) exercises group membership and server-side authorization on generated notes. The [backend comparison](technical-feasibility.md#backend) explains the trade-offs with Rust. The [server access model](development/server-access.md) proposes common file access rules for the desktop, SMB and apps, and separate authorization for administrative operations. Those checks still need implementation and testing. The storage architecture remains open.
 
 ## App store
 

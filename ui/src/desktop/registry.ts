@@ -11,7 +11,8 @@ export function appName(app: RegisteredApp, language: string) {
 
 function isManifest(value: unknown): value is AppManifest {
   if (!value || typeof value !== 'object') return false
-  const { appId, nameKey, englishName, localizedName, icon, fromText, initialSize, load } = value as Partial<AppManifest>
+  const { appId, nameKey, englishName, localizedName, icon, fromText, initialSize, load, requiresSession } = value as Partial<AppManifest>
+  if (requiresSession !== undefined && typeof requiresSession !== 'boolean') return false
   if (fromText !== undefined && typeof fromText !== 'function') return false
   if (initialSize !== undefined && ![initialSize?.width, initialSize?.height].every(n => Number.isFinite(n) && n > 0)) return false
   return [appId, nameKey, englishName, icon].every(
@@ -45,8 +46,8 @@ export function createRegistry(entries: Record<string, unknown>) {
       errors.push(`Invalid app manifest at ${sources[0]}`)
       continue
     }
-    const { appId, nameKey, englishName, localizedName, icon, fromText, initialSize, load } = entry
-    apps.push({ appId, nameKey, englishName, localizedName, icon, fromText, initialSize, Window: lazy(load) })
+    const { appId, nameKey, englishName, localizedName, icon, fromText, initialSize, load, requiresSession } = entry
+    apps.push({ appId, nameKey, englishName, localizedName, icon, fromText, initialSize, requiresSession, Window: lazy(load) })
   }
   return { apps, errors }
 }

@@ -1,6 +1,6 @@
 # Server access model
 
-**Proposed design for [#3](https://github.com/Florian-Cullmann/runmybox/issues/3).** The [Go service](../technical-direction.md#backend), SMB and apps must enforce one access policy on the same files. Each path authenticates its own caller. Only a separate, authorized operation can change server configuration. The local UI preview uses fictional data. The [Debian session review](local-sessions.md) implements sign-in and desktop access checks. File, SMB and administration controls remain proposals.
+**Proposed design for [#3](https://github.com/Florian-Cullmann/runmybox/issues/3).** The [Go service](../technical-direction.md#backend), SMB and apps must enforce one access policy on the same files. Each path authenticates its own caller. Only a separate, authorized operation can change server configuration. The local UI preview uses fictional data. The [Debian session review](local-sessions.md) implements sign-in and desktop access checks. The [Settings review](folder-access.md) also enforces access to generated folders. The full file API, SMB and privileged administration paths remain proposals.
 
 The design covers [CORE-05](../requirements.md#project-principles-and-operating-context), [FILE-01](../requirements.md#files-and-collaboration), [ACCESS-01, ACCESS-02 and ACCESS-04](../requirements.md#access-and-sharing) and [REVIEW-04](../requirements.md#contribution-and-development).
 
@@ -124,6 +124,6 @@ Use a fresh [starting tree](sample-workspace.md#starting-tree) for each row. The
 
 ## Open risks
 
-- The [offline checks for #16](local-sessions.md#proof-of-done) use a disposable account, a self-signed certificate and provisional timeouts. First-run setup and trust for deployed systems remain open. [#23](https://github.com/Florian-Cullmann/runmybox/issues/23) covers guest credentials and link expiry.
-- [#17](https://github.com/Florian-Cullmann/runmybox/issues/17) and [#18](https://github.com/Florian-Cullmann/runmybox/issues/18) must verify identity mapping, group changes, existing handles, filesystem isolation and concurrent SMB edits. Denying irreversible deletes may affect clients that save by replacing files. Test that workflow explicitly.
+- The [offline checks for #16](local-sessions.md#proof-of-done) use disposable accounts, a self-signed certificate and provisional timeouts. First-run setup and trust for deployed systems remain open. [#23](https://github.com/Florian-Cullmann/runmybox/issues/23) covers guest credentials and link expiry.
+- The [#17 checks](folder-access.md#proof-of-done) verify membership changes through the local service. [#18](https://github.com/Florian-Cullmann/runmybox/issues/18) must verify identity mapping, existing handles, filesystem isolation and concurrent SMB edits. Denying irreversible deletes may affect clients that save by replacing files. Test that workflow explicitly.
 - [#31](https://github.com/Florian-Cullmann/runmybox/issues/31) must assess package permissions and device access. An app with an independent grant can redistribute what it reads. Its own authentication and data handling need review.

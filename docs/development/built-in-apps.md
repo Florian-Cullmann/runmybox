@@ -15,9 +15,16 @@ Select a shortcut to open a new instance. Use the magnifier or press `/` outside
 | [Browser](../../ui/src/apps/browser) | `npm test -- apps/browser` | Two windows have independent request history and a separate-tab option. |
 | [File Manager](../../ui/src/apps/file-manager) | `npm test -- apps/file-manager` | Open Photos in one tab and Documents in another. Check selection and [image preview](../images/files-preview.webp) after switching. |
 | [Notes](../../ui/src/apps/notes) | `npm test -- apps/notes` | Selecting text or discarding a note affects only the intended window. Cancelling a close keeps both notes. |
+| [Settings](../../ui/src/apps/settings) | `npm test -- apps/settings` | [Debian only](folder-access.md). Search for a setting and open it. Only administrators see account management. |
 | [Stopwatch](../../ui/src/apps/stopwatch) | `npm test -- apps/stopwatch` | Closing one running stopwatch releases its interval. The other keeps counting. |
 
 To add a module, create `ui/src/apps/<folder>/manifest.ts` following the [Notes manifest](../../ui/src/apps/notes/manifest.ts). Export a default window component from the module returned by `load()`. Keep its CSS Module, icon, English strings and tests in that folder. Run `npm test -- desktop` for discovery and shared lifecycle tests. Vitest uses a simulated DOM, so also try the workflow in Safari.
+
+## Settings sections
+
+[Settings](../../ui/src/apps/settings/Window.tsx) is one signed-in desktop app. The window discovers `modules/*/module.ts` inside the app. Each section owns its panel, localized strings, tests and service calls. To add a section, follow the [Accounts module](../../ui/src/apps/settings/modules/accounts/module.ts) and export a `SettingsModule` with a localized title, an icon path and a panel. No desktop manifest or shared list edit is needed for a section.
+
+Render the [shared layout](../../ui/src/apps/settings/Layout.tsx) with the navigation props, a way back to the section overview and links for the current user. The search covers section titles and the active section’s visible links in English and the current language. Use translated labels and search terms. Keep names, passwords and other user data out of the index. Lock navigation during a pending review. Each window keeps its own selection and search. Authorization remains the server’s responsibility.
 
 ## File manager sample
 
@@ -74,6 +81,7 @@ Each manifest exports a default descriptor. Importing it must leave the desktop 
 | `localizedName(language)` | Optional. Read the name from the [app's own language pack](localization.md). The launcher and default window title use the English name when the translation is missing. |
 | `fromText(text)` | Optional. Convert a plain text drop on the shortcut into state for a new window. |
 | `initialSize` | Optional starting width and height in CSS pixels. The desktop fits them to its usable area. |
+| `requiresSession` | Optional boolean. The Vite preview omits apps that require a signed-in session. The server independently checks authorization. Trusted built-ins use the [request token](../../ui/src/desktop/SessionToken.ts) in memory only. |
 | `load()` | A deferred [local import](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import) returning the window component and the app's recovery logic. Multiple opens may reuse the loaded code. |
 
 Validate descriptors before exposing them. Report missing fields and duplicate IDs with their source paths during development. Reject conflicting entries together so discovery order cannot select a winner. A failed window load must leave other windows usable.

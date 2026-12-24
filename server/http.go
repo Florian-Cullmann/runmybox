@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"mime"
 	"net/http"
+	"os"
 	"path"
 	"strings"
 	"time"
@@ -19,19 +20,23 @@ const (
 )
 
 type service struct {
-	origin   string
-	account  account
-	sessions *sessions
-	site     fs.FS
-	index    string
+	origin    string
+	directory *directory
+	sessions  *sessions
+	site      fs.FS
+	index     string
 }
 
-func newService(site fs.FS, origin string, a account) (*service, error) {
+func newService(site fs.FS, origin string, data *os.Root, robin, morgan string) (*service, error) {
 	index, err := fs.ReadFile(site, "index.html")
 	if err != nil {
 		return nil, err
 	}
-	return &service{origin: origin, account: a, sessions: newSessions(), site: site, index: string(index)}, nil
+	dir, err := newDirectory(data, robin, morgan)
+	if err != nil {
+		return nil, err
+	}
+	return &service{origin: origin, directory: dir, sessions: newSessions(), site: site, index: string(index)}, nil
 }
 
 func problem(w http.ResponseWriter, status int, code string) {
@@ -61,6 +66,7 @@ func setCookie(w http.ResponseWriter, name, handle string) {
 
 func (app *service) handler() http.Handler {
 	mux := http.NewServeMux()
+	app.accessRoutes(mux)
 	mux.HandleFunc("GET /login", app.loginPage)
 	mux.HandleFunc("GET /assets/{file}", app.asset)
 	mux.HandleFunc("POST /api/v1/session", app.login)
@@ -123,16 +129,20 @@ func (app *service) loginPage(w http.ResponseWriter, r *http.Request) {
 	io.WriteString(w, strings.Replace(app.index, "</head>", meta+"</head>", 1))
 }
 
-func (app *service) login(w http.ResponseWriter, r *http.Request) {
-	var input credentials
+func decodeInput(w http.ResponseWriter, r *http.Request, input any) bool {
 	content, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 	d.DisallowUnknownFields()
-	if content != "application/json" || d.Decode(&input) != nil || d.Decode(&struct{}{}) != io.EOF || input.Username == "" || input.Password == "" {
+	return content == "application/json" && d.Decode(input) == nil && d.Decode(&struct{}{}) == io.EOF
+}
+
+func (app *service) login(w http.ResponseWriter, r *http.Request) {
+	var input credentials
+	if !decodeInput(w, r, &input) || input.Username == "" || input.Password == "" {
 		problem(w, 400, "INVALID_REQUEST")
 		return
 	}
-	handle, entry, code := app.sessions.signIn(cookie(r, loginCookie), r.Header.Get(csrfHeader), cookie(r, authCookie), input, app.account)
+	handle, entry, code := app.sessions.signIn(cookie(r, loginCookie), r.Header.Get(csrfHeader), cookie(r, authCookie), input, app.directory.users)
 	switch code {
 	case "INVALID_REQUEST_TOKEN":
 		problem(w, 403, code)
@@ -158,25 +168,34 @@ func (app *service) sessionDetails(w http.ResponseWriter, entry session) {
 	})
 }
 
-// Keep authorization and changes atomic without holding the store lock during I/O.
-func (app *service) authorize(r *http.Request, handle string) (session, string) {
+// Callers hold sessions.mu through the authorized operation. Only the
+// session routes implement logout and renew the idle deadline.
+func (app *service) authenticateLocked(r *http.Request, handle string) (session, string) {
 	store := app.sessions
-	store.mu.Lock()
-	defer store.mu.Unlock()
 	entry, ok := store.lookup(handle)
-	if !ok || entry.user == "" || entry.user != app.account.name {
+	if !ok || entry.user == "" || app.directory.users[entry.user] == nil {
 		return session{}, "SIGN_IN_REQUIRED"
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead && !validToken(entry, r.Header.Get(csrfHeader)) {
 		return session{}, "INVALID_REQUEST_TOKEN"
 	}
-	// A user who lost the desktop grant can still end a valid session.
+	if r.Method != http.MethodDelete && !app.directory.users[entry.user].desktop {
+		return session{}, "ACCESS_DENIED"
+	}
+	return entry, ""
+}
+
+func (app *service) authorize(r *http.Request, handle string) (session, string) {
+	store := app.sessions
+	store.mu.Lock()
+	defer store.mu.Unlock()
+	entry, code := app.authenticateLocked(r, handle)
+	if code != "" {
+		return session{}, code
+	}
 	if r.Method == http.MethodDelete {
 		delete(store.active, handle)
 		return session{}, ""
-	}
-	if !app.account.desktop {
-		return session{}, "ACCESS_DENIED"
 	}
 	if r.Method == http.MethodPost {
 		entry.idle = store.now().Add(idleTTL)

@@ -100,7 +100,7 @@ Downtime, loss after a hardware fault, the age of an earlier document version an
 
 | ID | Required outcome |
 | --- | --- |
-| OPS-01 | Provide system administration through the browser desktop, including management of storage, users, apps and backups. |
+| OPS-01 | Provide system administration through the browser desktop, including management of storage, users, apps and backups. Organize settings in a single searchable Settings app with independently maintained sections, starting with users and groups. |
 | OPS-02 | Monitor the system and warn operators about problems. |
 | OPS-03 | Make a terminal and a process viewer available as built-in tools. |
 

@@ -11,7 +11,7 @@ import (
 )
 
 func main() {
-	review := flag.Bool("review", false, "create an ephemeral local account for a disposable guest")
+	review := flag.Bool("review", false, "create temporary accounts for a disposable guest")
 	flag.Parse()
 	if !*review || os.Geteuid() == 0 {
 		log.Fatal("Use the unprivileged Debian review launcher.")
@@ -21,12 +21,23 @@ func main() {
 		log.Fatal("Build the desktop before starting the service.")
 	}
 	defer root.Close()
-	password := rand.Text()
-	app, err := newService(root.FS(), localOrigin, reviewAccount(password))
+	// Never attach fresh policy to an existing set of directories.
+	if err := os.Mkdir("folders", 0700); err != nil {
+		log.Fatal("Start a fresh disposable guest for the account review.")
+	}
+	data, err := os.OpenRoot("folders")
+	if err != nil {
+		log.Fatal("The review folders are unavailable.")
+	}
+	defer data.Close()
+	robin, morgan := rand.Text(), rand.Text()
+	app, err := newService(root.FS(), localOrigin, data, robin, morgan)
 	if err != nil {
 		log.Fatal("The desktop build is unavailable.")
 	}
-	fmt.Printf("Open %s in Safari.\nReview user: robin\nTemporary password: %s\n", localOrigin, password)
+	fmt.Printf("Open %s in Safari.\n", localOrigin)
+	fmt.Printf("Administrator robin · Temporary password: %s\n", robin)
+	fmt.Printf("User morgan · Temporary password: %s\n", morgan)
 	fmt.Println("Press Enter to discard this guest and its sessions.")
 	server := httpServer(app)
 	go func() {

@@ -33,7 +33,12 @@ func setup(t *testing.T) *review {
 	if dir := os.Getenv("RUNMYBOX_TEST_SITE"); dir != "" {
 		site = os.DirFS(dir)
 	}
-	app, err := newService(site, localOrigin, reviewAccount("review-test-only"))
+	data, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { data.Close() })
+	app, err := newService(site, localOrigin, data, "review-test-only", "morgan-test-only")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,12 +203,12 @@ func TestSessionIntegrityAndGrant(t *testing.T) {
 	r.check(request("GET", "/key.pem", auth, ""), 404)
 	r.check(request("GET", "/assets/..%2findex.html", auth, ""), 404)
 	r.check(request("GET", "/api/v1/shares", auth, ""), 404)
-	r.app.account.desktop = false
+	r.app.directory.users["robin"].desktop = false
 	r.check(request("GET", api, auth, ""), 403)
 	r.check(request("GET", "/", auth, ""), 403)
 	r.check(request("POST", api+"/activity", auth, ""), 403)
 	r.check(request("DELETE", api, auth, ""), 204)
-	r.app.account.desktop = true
+	r.app.directory.users["robin"].desktop = true
 	r.check(request("GET", api, auth, ""), 401)
 	auth = r.signIn()
 	r.app.sessions = newSessions()
