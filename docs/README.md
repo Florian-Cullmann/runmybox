@@ -10,6 +10,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Understand who will use RunMyBox and what a session should feel like | [Product vision](vision.md) |
 | Find a starting issue, milestone outcome or dependency between tasks | [Development plan](development/plan.md) |
 | See the intended layout, file manager and visual style | [Desktop reference](vision.md#desktop-reference) |
+| Reproduce folder, permission and transfer examples | [Sample workspace](development/sample-workspace.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
 | Translate the interface, review a language pack or write a safe error message | [Localization guide](development/localization.md) |
 | Check what RunMyBox restores for built-in apps and Docker web interfaces | [App boundaries](technical-direction.md#app-boundaries) |
