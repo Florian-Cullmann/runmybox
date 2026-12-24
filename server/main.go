@@ -12,6 +12,7 @@ import (
 
 func main() {
 	review := flag.Bool("review", false, "create temporary accounts for a disposable guest")
+	shares := flag.Bool("shares", false, "serve the guest's pre-mounted SMB view")
 	flag.Parse()
 	if !*review || os.Geteuid() == 0 {
 		log.Fatal("Use the unprivileged Debian review launcher.")
@@ -34,6 +35,11 @@ func main() {
 	app, err := newService(root.FS(), localOrigin, data, robin, morgan)
 	if err != nil {
 		log.Fatal("The desktop build is unavailable.")
+	}
+	if *shares {
+		if err := serveShares(app); err != nil {
+			log.Fatal("Cannot start the isolated file review: ", err)
+		}
 	}
 	fmt.Printf("Open %s in Safari.\n", localOrigin)
 	fmt.Printf("Administrator robin · Temporary password: %s\n", robin)

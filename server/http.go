@@ -20,11 +20,12 @@ const (
 )
 
 type service struct {
-	origin    string
-	directory *directory
-	sessions  *sessions
-	site      fs.FS
-	index     string
+	origin     string
+	directory  *directory
+	sessions   *sessions
+	fileRoutes func(*http.ServeMux)
+	site       fs.FS
+	index      string
 }
 
 func newService(site fs.FS, origin string, data *os.Root, robin, morgan string) (*service, error) {
@@ -67,6 +68,9 @@ func setCookie(w http.ResponseWriter, name, handle string) {
 func (app *service) handler() http.Handler {
 	mux := http.NewServeMux()
 	app.accessRoutes(mux)
+	if app.fileRoutes != nil {
+		app.fileRoutes(mux)
+	}
 	mux.HandleFunc("GET /login", app.loginPage)
 	mux.HandleFunc("GET /assets/{file}", app.asset)
 	mux.HandleFunc("POST /api/v1/session", app.login)
@@ -130,8 +134,12 @@ func (app *service) loginPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func decodeInput(w http.ResponseWriter, r *http.Request, input any) bool {
+	return decodeLimited(w, r, input, 4096)
+}
+
+func decodeLimited(w http.ResponseWriter, r *http.Request, input any, limit int64) bool {
 	content, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	d.DisallowUnknownFields()
 	return content == "application/json" && d.Decode(input) == nil && d.Decode(&struct{}{}) == io.EOF
 }

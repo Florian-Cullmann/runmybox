@@ -17,6 +17,7 @@ type account struct {
 	verifier       []byte
 	desktop, admin bool
 	home           folder
+	grantEpoch     uint64 // Never revive an open file handle after revocation.
 }
 
 func newAccount(name, password string, home folder) *account {

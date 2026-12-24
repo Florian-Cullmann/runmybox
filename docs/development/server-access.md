@@ -1,6 +1,6 @@
 # Server access model
 
-**Proposed design for [#3](https://github.com/Florian-Cullmann/runmybox/issues/3).** The [Go service](../technical-direction.md#backend), SMB and apps must enforce one access policy on the same files. Each path authenticates its own caller. Only a separate, authorized operation can change server configuration. The local UI preview uses fictional data. The [Debian session review](local-sessions.md) implements sign-in and desktop access checks. The [Settings review](folder-access.md) also enforces access to generated folders. The full file API, SMB and privileged administration paths remain proposals.
+**Proposed design for [#3](https://github.com/Florian-Cullmann/runmybox/issues/3).** The [Go service](../technical-direction.md#backend), SMB and apps must enforce one access policy on the same files. Each path authenticates its own caller. Only a separate, authorized operation can change server configuration. The local UI preview uses fictional data. The [Debian session review](local-sessions.md) implements sign-in and desktop access checks. The [Settings review](folder-access.md) also enforces access to generated folders. The [shared file review](smb.md) exercises SMB and a limited file API against one generated tree. General file operations and privileged administration remain proposals.
 
 The design covers [CORE-05](../requirements.md#project-principles-and-operating-context), [FILE-01](../requirements.md#files-and-collaboration), [ACCESS-01, ACCESS-02 and ACCESS-04](../requirements.md#access-and-sharing) and [REVIEW-04](../requirements.md#contribution-and-development).
 
@@ -46,7 +46,7 @@ Keep one local record of accounts, memberships, grants and their revisions. Map 
 
 Serve the desktop and API together over local HTTPS without a cloud dependency. Keep untrusted web content off the desktop host. A [different port alone](https://www.rfc-editor.org/rfc/rfc6265.html#section-8.5) cannot isolate cookies. Built-in UI code may hide unavailable actions for clarity. The service [authorizes every request](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
 
-The [session endpoints](local-sessions.md#what-is-protected) under `/api/v1` are available in the guest. The remaining operations are proposed. IDs identify resources and never grant access.
+The [session endpoints](local-sessions.md#what-is-protected) under `/api/v1` are available in the guest. The [review endpoints](smb.md#file-api) implement a subset of the file operations with flat names. This table describes the longer-term proposal. IDs identify resources and never grant access.
 
 | Request | Inputs and successful result |
 | --- | --- |
@@ -110,7 +110,7 @@ Stop affected transfers and workers, disconnect affected SMB clients and remove 
 
 ## Review walkthrough
 
-Use a fresh [starting tree](sample-workspace.md#starting-tree) for each row. These are paper checks against the design. Repeat them with real clients in the isolated guest before claiming enforcement.
+Use a fresh [starting tree](sample-workspace.md#starting-tree) for each row. These are design scenarios. See the [paired client results](smb.md#proof-of-done) for the subset tested in the guest.
 
 | Case | Expected observation |
 | --- | --- |
@@ -125,5 +125,5 @@ Use a fresh [starting tree](sample-workspace.md#starting-tree) for each row. The
 ## Open risks
 
 - The [offline checks for #16](local-sessions.md#proof-of-done) use disposable accounts, a self-signed certificate and provisional timeouts. First-run setup and trust for deployed systems remain open. [#23](https://github.com/Florian-Cullmann/runmybox/issues/23) covers guest credentials and link expiry.
-- The [#17 checks](folder-access.md#proof-of-done) verify membership changes through the local service. [#18](https://github.com/Florian-Cullmann/runmybox/issues/18) must verify identity mapping, existing handles, filesystem isolation and concurrent SMB edits. Denying irreversible deletes may affect clients that save by replacing files. Test that workflow explicitly.
-- [#31](https://github.com/Florian-Cullmann/runmybox/issues/31) must assess package permissions and device access. An app with an independent grant can redistribute what it reads. Its own authentication and data handling need review.
+- The [#17 checks](folder-access.md#proof-of-done) verify membership changes through the local service. The [#18 checks](smb.md#proof-of-done) cover fixed identities, existing handles, filesystem isolation and conflicting changes. In-place edits remain open. Denying irreversible deletes may affect clients that save by replacing files. Test that workflow explicitly.
+- The [package trust policy](package-trust.md) covers package permissions and device access. An app with an independent grant can redistribute what it reads. Its own authentication and data handling need review.

@@ -33,7 +33,21 @@ fi
     -keyout key.pem -out cert.pem
   openssl x509 -in cert.pem -noout -fingerprint -sha256
 '
+command='sudo -n setpriv --reuid=runmybox --regid=runmybox --init-groups --no-new-privs sh -ec "cd /srv/desktop && exec ./runmybox -review"'
+if [[ "$2" == smb || "$2" == smb-check ]]; then
+  "${guest[@]}" useradd --system --no-create-home --shell /usr/sbin/nologin inboxviewer
+  "${guest[@]}" install -d -m 755 /run/runmybox /run/samba /srv/exports
+  COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C scripts/guest smb.conf smb-review.py smb-check.py |
+    "${guest[@]}" tar --no-same-owner -xf - -C /run/runmybox
+  "${guest[@]}" chmod 644 /run/runmybox/{smb.conf,smb-review.py,smb-check.py}
+  "${guest[@]}" install -m 644 /srv/desktop/cert.pem /run/runmybox/cert.pem
+  if [[ "$2" == smb-check ]]; then
+    "${guest[@]}" python3 /run/runmybox/smb-review.py smb-check
+    exit
+  fi
+  command='sudo -n python3 /run/runmybox/smb-review.py smb'
+fi
+
 # SSH reaches the VM socket without bringing the virtual NIC back up.
 ssh -F "$LIMA_HOME/review/ssh.config" -T -o ControlPath=none -o ExitOnForwardFailure=yes \
-  -L 127.0.0.1:8443:127.0.0.1:8443 lima-review \
-  'sudo -n setpriv --reuid=runmybox --regid=runmybox --init-groups --no-new-privs sh -ec "cd /srv/desktop && exec ./runmybox -review"'
+  -L 127.0.0.1:8443:127.0.0.1:8443 lima-review "$command"

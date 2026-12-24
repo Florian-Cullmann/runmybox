@@ -124,6 +124,9 @@ func (app *service) accessOperation(r *http.Request, input any) (any, string) {
 			return nil, "REVIEW_EXPIRED"
 		}
 		d.apply(pending.change)
+		for _, name := range pending.Lose {
+			d.users[name].grantEpoch++
+		}
 		for id, other := range s.active {
 			if slices.Contains(pending.Lose, other.user) {
 				delete(s.active, id)

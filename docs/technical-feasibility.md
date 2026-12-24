@@ -36,7 +36,7 @@ Compare Go and Rust for the same workload. The service must deliver a local desk
 - **Service to files.** Resolve a share identifier to an authorized directory on the server. Use the caller's effective rights. [Go's directory roots](https://pkg.go.dev/os#Root) can cross mounts. An administrative mount inside a permitted directory would defeat a path-only policy.
 - **Service to administration.** Run the network-facing service without administrative privileges. Evaluate narrow, separately authorized operations for disk and container management. Keep arbitrary shell execution and the [Docker daemon socket](https://docs.docker.com/engine/security/) out of the web service. Evaluate [systemd isolation](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html) on Debian.
 
-**Evidence still needed.** With disposable data, exercise the same private and group folders as two users and one app. Compare allowed and denied reads, moves and search results over SMB and the API. Repeat after access is revoked and with a link crossing the share boundary. Any unauthorized access rules out the tested design.
+**Evidence and limits.** The [shared file review](development/smb.md#proof-of-done) covers two users, a read-only app identity, SMB and API file access, blocked links and mounts, and revocation. Repeat with cross-share moves, search results and deployed apps. Any unauthorized access rules out the tested design.
 
 ## Development on a Mac
 
