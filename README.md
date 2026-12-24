@@ -11,9 +11,9 @@ RunMyBox aims to bring network-attached storage (NAS), self-hosted apps and virt
 
 The planned system uses Debian, a Go backend and a browser desktop built with React, TypeScript, Vite and CSS Modules. The storage architecture remains open.
 
-![RunMyBox desktop concept with a file manager, an open context menu and a bottom taskbar against a mountain lake](docs/images/desktop-reference.png)
+![RunMyBox in Safari with the Photos folder selected, its context menu open and the taskbar below](docs/images/review-reference.webp)
 
-*Design reference for the [browser desktop](docs/vision.md#desktop-reference). The concept uses German labels. The preview starts in English.*
+*Local preview in Safari with sample files. See the [desktop review](docs/development/desktop-review.md) and [original design](docs/vision.md#desktop-reference).*
 
 ## Start the local UI
 

@@ -10,7 +10,7 @@ The [development plan](development/plan.md) assigns open questions and unverifie
 
 | What the task should demonstrate | What needs clarification |
 | --- | --- |
-| Open two file manager windows, move and resize them and switch focus from the taskbar | Choose the target device and browser for this check (Q-06). The [desktop reference](vision.md#desktop-reference) and generated folder listings are enough to evaluate the interaction. |
+| Open two file manager windows, move and resize them and switch focus from the taskbar | The [first Safari review](development/desktop-review.md) covers two desktop sizes. The supported devices and phone tasks remain open (Q-06). |
 | Move generated files between folders and verify the result on disk | Define the permitted test directories, the copy or move behavior and the conflict policy (Q-09, Q-12). Choose an isolated test environment and decide how the backend enforces access (Q-25, Q-29). |
 | Review changes from parallel sessions | Identify the repository, task ownership, review checks and dependencies (Q-26, Q-28). Leave worktrees intact while cleanup evidence is uncertain (Q-27). |
 

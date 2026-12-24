@@ -114,7 +114,7 @@ export function FileManager({ catalog, transfer }: ManagerProps) {
         </div>
         <label className={styles.search}>
           <Icon name="search" />
-          <input type="search" placeholder={strings.filter} aria-label={strings.filter} value={pane.query}
+          <input type="search" placeholder={strings.search} aria-label={strings.filter} value={pane.query}
             onChange={event => change(tab.active, { ...pane, query: event.target.value })} />
         </label>
       </div>
