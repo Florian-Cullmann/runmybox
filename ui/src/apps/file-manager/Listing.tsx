@@ -7,6 +7,7 @@ import { command, selection } from './commands'
 import { canPick, canReceive, dropMode, payload } from './transfer'
 import { Language } from '../../i18n'
 import { FileIcon, Icon } from './Icon'
+import { searchMessages } from './search/ContentSearch'
 import { label, messages } from './messages'
 import type { Entry } from './workspace'
 import { Uploads, type UploadControls } from './Uploads'
@@ -20,6 +21,7 @@ interface ListingProps {
   active: boolean
   split: boolean
   filtered: boolean
+  searchMessage?: 'prompt' | 'searching' | 'failed'
   server?: { token: string, rename(item: Entry): void, refresh(): void }
   bridge: ReturnType<typeof useTransfer>
   copy(items: Entry[], mode: Transfer['mode']): void
@@ -47,7 +49,7 @@ function size(item: Entry, language: string) {
   return amount + ' ' + ['B', 'KiB', 'MiB'][unit]
 }
 
-export function Listing({ title, folder, entries, selected, active, split, filtered, activate, choose, open, bridge,
+export function Listing({ title, folder, entries, selected, active, split, filtered, searchMessage, activate, choose, open, bridge,
                           copy, paste, pasteLabel, transferring, server }: ListingProps) {
   const language = useContext(Language)
   const phone = useContext(PhoneView)
@@ -187,7 +189,9 @@ export function Listing({ title, folder, entries, selected, active, split, filte
               </button>
             ))}
           </div>
-          {!rows.length && <p className={styles.message}>{filtered ? strings.noMatch : strings.empty}</p>}
+          {searchMessage ? <p className={styles.message} role={searchMessage === 'failed' ? 'alert' : 'status'}>
+            {searchMessages.get(language)[searchMessage]}
+          </p> : !rows.length && <p className={styles.message}>{filtered ? strings.noMatch : strings.empty}</p>}
         </div>
       )}
       {drag.hint && createPortal(

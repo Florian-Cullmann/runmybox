@@ -184,6 +184,30 @@ assert home.loadfile(r"Documents\Renamed.txt") == payload
 denied(lambda: home.loadfile(r"Documents\Proof.txt"))
 print("SMB nested file -> HTTPS rename -> identical SMB bytes and empty sibling directory")
 
+term = b"buoy-428"
+home.savefile("Personal.txt", term)
+robin.savefile("Shared.txt", term)
+robin.savefile("Depth.csv", b"station,depth\n" + term + b",4\n")
+
+
+def search(account, share="inbox", fmt="", status=200):
+    return account.call("files/search", {"share": share, "query": term.decode(), "format": fmt}, status)
+
+
+def match(share, name):
+    row = admin.call(f"shares/{share}/entries/{name}")
+    return {"id": row["id"], "revision": row["revision"]}
+
+
+assert search(admin, "robin") == [match("robin", "Personal.txt")]
+search(user, "robin", status=404)
+for account in (admin, user):
+    assert search(account) == [match("inbox", "Depth.csv"), match("inbox", "Shared.txt")]
+    assert search(account, fmt="csv") == [match("inbox", "Depth.csv")]
+morgan.rename("Shared.txt", "Beacon.txt")
+assert search(admin) == search(user) == [match("inbox", "Beacon.txt"), match("inbox", "Depth.csv")]
+print("Content search isolated the private match, filtered CSV and followed an SMB rename")
+
 destination = client("morgan", "transfers")
 robin.savefile("transfer.txt", b"source" + payload)
 item = admin.call("shares/inbox/entries/transfer.txt")
@@ -267,6 +291,8 @@ assert morgan.read(held, 0, 3) == payload[:3]
 held_write = morgan.create("draft.txt", DesiredAccess=2, ShareAccess=7, CreateDisposition=smb.FILE_CREATE)
 morgan.write(held_write, b"before", 0)
 membership(["robin"])
+search(user, status=401)
+assert search(admin, fmt="txt") == [match("inbox", "Beacon.txt")]
 user.read("inbox", "log.txt", 401)
 denied(lambda: morgan.read(held, 3, 5))
 denied(lambda: morgan.write(held_write, b"after", 6))
@@ -277,6 +303,7 @@ denied(lambda: morgan.savefile("lost.txt", payload))
 denied(lambda: client("morgan", "inbox").loadfile("log.txt"))
 denied(lambda: client("morgan", "transfers").loadfile("transfer.txt"))
 user = API("morgan")
+search(user, status=404)
 user.read("inbox", "log.txt", 404)
 user.create("inbox", "lost.txt", payload, 404)
 user.call("files/transfer", transfer, 404)

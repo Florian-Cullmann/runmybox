@@ -31,11 +31,17 @@ export function catalog(entries: readonly Entry[]) {
 
 export type Catalog = ReturnType<typeof catalog>
 
+export interface ContentFilter {
+  term: string
+  format: string
+}
+
 export interface Pane {
   history: string[]
   cursor: number
   selections: Record<string, string[]>
   query: string
+  content?: ContentFilter
 }
 
 export const newPane = (folder: string): Pane => ({
@@ -49,11 +55,11 @@ export function location(pane: Pane) {
 export function navigate(pane: Pane, destination: string | number): Pane {
   if (typeof destination === 'number') {
     const cursor = pane.cursor + destination
-    return cursor < 0 || cursor >= pane.history.length ? pane : { ...pane, cursor, query: '' }
+    return cursor < 0 || cursor >= pane.history.length ? pane : { ...pane, cursor, query: '', content: undefined }
   }
-  if (location(pane) === destination) return { ...pane, query: '' }
+  if (location(pane) === destination) return { ...pane, query: '', content: undefined }
   const history = [...pane.history.slice(0, pane.cursor + 1), destination]
-  return { ...pane, history, cursor: history.length - 1, query: '' }
+  return { ...pane, history, cursor: history.length - 1, query: '', content: undefined }
 }
 
 export function select(pane: Pane, ids: string[]): Pane {
@@ -72,5 +78,6 @@ export function reconcile(pane: Pane, catalog: Catalog): Pane {
   }
   const cursor = valid.slice(0, pane.cursor + 1).filter(Boolean).length - 1
   if (cursor < 0) return newPane('home')
-  return { history, cursor, selections, query: valid[pane.cursor] ? pane.query : '' }
+  return { history, cursor, selections, query: valid[pane.cursor] ? pane.query : '',
+    content: valid[pane.cursor] ? pane.content : undefined }
 }
