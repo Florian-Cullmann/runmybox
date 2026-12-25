@@ -20,6 +20,11 @@ type createFile struct {
 }
 type renameFile struct{ Share, Name, Revision, NewName string }
 
+type directoryListing struct {
+	files []fileInfo
+	drive string
+}
+
 func (s *shareStore) routes(mux *http.ServeMux) {
 	s.editorRoutes(mux)
 	for _, pattern := range []string{"GET " + sharesURL, "GET " + sharesURL + "/{share}/entries",
@@ -57,6 +62,10 @@ func (s *shareStore) files(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Disposition", "attachment")
 		w.Write(data)
 		return
+	}
+	if listing, ok := result.(directoryListing); ok {
+		w.Header().Set("X-RunMyBox-Drive", listing.drive)
+		result = listing.files
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(result)
@@ -131,7 +140,11 @@ func (s *shareStore) operation(r *http.Request, create createFile, rename rename
 			}
 		}
 		slices.SortFunc(files, func(a, b fileInfo) int { return strings.Compare(a.Name, b.Name) })
-		return files, 200
+		drive := "primary"
+		if s.volumeFor(sh) != s.root {
+			drive = "transfers"
+		}
+		return directoryListing{files: files, drive: drive}, 200
 	}
 	if !validName(name) {
 		return nil, 400

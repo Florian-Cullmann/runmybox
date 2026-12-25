@@ -4,7 +4,7 @@ import { PhoneView } from '../../desktop/phone/view'
 import { createPortal } from 'react-dom'
 import { useDrag, type Transfer, type useTransfer } from '../../desktop/transfer'
 import { command, selection } from './commands'
-import { canPick, canReceive, payload } from './transfer'
+import { canPick, canReceive, dropMode, payload } from './transfer'
 import { Language } from '../../i18n'
 import { FileIcon, Icon } from './Icon'
 import { label, messages } from './messages'
@@ -52,7 +52,7 @@ export function Listing({ title, folder, entries, selected, active, split, filte
   const phone = useContext(PhoneView)
   const strings = messages.get(language)
   const [menu, setMenu] = useState<MenuOrigin & { item?: Entry }>()
-  const drag = useDrag(bridge)
+  const drag = useDrag(bridge, dropMode)
   const anchor = useRef<string>(undefined)
   const [sort, setSort] = useState<SortKey>('fileName')
   const [ascending, setAscending] = useState(true)
@@ -111,7 +111,7 @@ export function Listing({ title, folder, entries, selected, active, split, filte
   }
 
   return (
-    <div role="group" aria-label={title} className={styles.pane} data-active={active}
+    <div role="group" aria-label={title} className={styles.pane} data-active={active} data-drive={folder.server?.drive}
       onFocus={activate} onPointerDown={activate} onKeyDown={keys}
       ref={!server || canReceive(folder, true) ? bridge.bind(selection => paste(folder.id, selection)) : undefined}
       onPointerMove={drag.move} onPointerUp={drag.finish}
@@ -142,7 +142,7 @@ export function Listing({ title, folder, entries, selected, active, split, filte
             {rows.map(item => (
               <button key={item.id} role="option" aria-selected={selected.includes(item.id)} aria-label={item.name}
                 className={styles.row} title={item.name}
-                data-entry={item.id}
+                data-entry={item.id} data-drive={item.kind === 'folder' ? item.server?.drive : undefined}
                 ref={item.kind === 'folder' ? bridge.bind(data => paste(item.id, data)) : undefined}
                 onPointerDown={event => {
                   if (phone || transferring) return

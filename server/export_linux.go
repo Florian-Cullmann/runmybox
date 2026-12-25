@@ -1,7 +1,9 @@
 package main
 
 import (
+	"crypto/rand"
 	"fmt"
+	"os"
 	"os/user"
 	"slices"
 	"strconv"
@@ -28,8 +30,8 @@ type fileHandle struct {
 	node  uint64
 }
 
-func serveShares(app *service, smb bool) error {
-	s, err := newStore(app)
+func serveShares(app *service, smb bool, volume *os.File) error {
+	s, err := newStore(app, volume)
 	if err != nil {
 		return err
 	}
@@ -290,6 +292,8 @@ func (v *exportView) Release(_ <-chan struct{}, in *fuse.ReleaseIn) {
 	_, d := v.node(in.NodeId)
 	if d != nil && d.writer == in.Fh {
 		d.writer = 0
+		d.revision = rand.Text()
+		d.parent.changed()
 	}
 	delete(v.handles, in.Fh)
 }
@@ -310,9 +314,12 @@ func (v *exportView) Rename(_ <-chan struct{}, in *fuse.RenameIn, oldName, newNa
 	return fuse.ToStatus(v.rename(sh, source, newName))
 }
 
-func (v *exportView) StatFs(_ <-chan struct{}, _ *fuse.InHeader, out *fuse.StatfsOut) fuse.Status {
+func (v *exportView) StatFs(_ <-chan struct{}, in *fuse.InHeader, out *fuse.StatfsOut) fuse.Status {
+	v.app.sessions.mu.Lock()
+	defer v.app.sessions.mu.Unlock()
+	sh, _ := v.node(in.NodeId)
 	var st syscall.Statfs_t
-	if syscall.Fstatfs(int(v.root.Fd()), &st) != nil {
+	if syscall.Fstatfs(int(v.volumeFor(sh).Fd()), &st) != nil {
 		return fuse.EIO
 	}
 	out.FromStatfsT(&st)

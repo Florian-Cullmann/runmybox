@@ -9,9 +9,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function desktop(phone = false) {
+function desktop(phone = false, mounted = false) {
   const state = {
-    shares: ['robin', 'inbox'],
+    shares: mounted ? ['robin', 'inbox', 'transfers'] : ['robin', 'inbox'],
     file: 'Field log.txt',
     canRename: true,
     folderStatus: 200,
@@ -22,7 +22,7 @@ function desktop(phone = false) {
   const writes: unknown[] = []
   const reads: string[] = []
   const meta = { size: 12, modified: '2026-01-03T02:01:00Z' }
-  const folder = { ...meta, name: 'Documents', id: 'docs-id', directory: true }
+  const folder = { ...meta, name: 'Documents', id: 'docs-id', directory: true, revision: 'dir-v1' }
   const request = vi.fn(async (path: string, init: RequestInit) => {
     const fail = (status: number) => new Response('/private/path', { status })
     if (init.method === 'POST') {
@@ -40,7 +40,8 @@ function desktop(phone = false) {
     reads.push(path)
     switch (path) {
       case '/api/v1/shares': return Response.json(state.shares)
-      case '/api/v1/shares/robin/entries': return Response.json([folder])
+      case '/api/v1/shares/robin/entries': return Response.json([folder], { headers: { 'X-RunMyBox-Drive': 'primary' } })
+      case '/api/v1/shares/transfers/entries': return Response.json([], { headers: { 'X-RunMyBox-Drive': 'transfers' } })
       case '/api/v1/shares/inbox/entries':
         return Response.json([{ ...meta, name: 'Read me.txt', id: 'note', canRename: false }])
       case '/api/v1/shares/robin/entries?folder=docs-id':
@@ -85,7 +86,7 @@ it('resolves each duplicate in a keyboard copy pasted through the context menu',
   const dialog = within(await view.findByRole('dialog', { name: 'File names already in use' }))
   fireEvent.change(dialog.getByRole('combobox', { name: 'Report.txt' }), { target: { value: 'skip' } })
   fireEvent.click(dialog.getByRole('button', { name: 'Copy here' }))
-  await view.findByText('Files copied.')
+  await view.findByText('Items copied.')
   expect(writes).toEqual([
     { path: '/api/v1/files/transfer', body: {
       mode: 'copy', source: { share: 'robin', folder: 'docs-id' }, destination: { share: 'robin', folder: 'empty-id' },
@@ -110,7 +111,7 @@ it('uses the displayed drag action and the selected file revision for a server m
     fireEvent.pointerMove(file, { ...pointer, clientX: 90 })
     expect(screen.getByText('Move here')).toBeTruthy()
     fireEvent.pointerUp(file, { ...pointer, clientX: 90 })
-    await view.findByText('Files moved.')
+    await view.findByText('Items moved.')
     expect(writes).toEqual([{ path: '/api/v1/files/transfer', body: {
       mode: 'move', source: { share: 'robin', folder: 'docs-id' }, destination: { share: 'robin', folder: 'empty-id' },
       items: [{ name: 'Field log.txt', revision: 'v1', keepBoth: false }],
@@ -118,6 +119,39 @@ it('uses the displayed drag action and the selected file revision for a server m
   } finally {
     hit.mockRestore()
   }
+})
+
+it('copies a folder by dragging across drives and moves it with explicit cut and paste', async () => {
+  const { open, click, view, writes } = desktop(false, true)
+  await open('robin')
+  click('Split view')
+  const left = within(view.getByRole('group', { name: 'First pane' }))
+  const rightPane = view.getByRole('group', { name: 'Second pane' })
+  const right = within(rightPane)
+  fireEvent.click(right.getByRole('button', { name: 'robin' }))
+  click('Up')
+  await open('transfers')
+
+  const folder = left.getByRole('option', { name: 'Documents' })
+  const hit = vi.spyOn(document, 'elementFromPoint').mockReturnValue(rightPane)
+  try {
+    const pointer = { pointerId: 7, button: 0, isPrimary: true, clientX: 30, clientY: 40 }
+    fireEvent.pointerDown(folder, pointer)
+    fireEvent.pointerMove(folder, { ...pointer, clientX: 90 })
+    expect(screen.getByText('Copy here')).toBeTruthy()
+    fireEvent.pointerUp(folder, { ...pointer, clientX: 90 })
+    await view.findByText('Items copied.')
+  } finally {
+    hit.mockRestore()
+  }
+  fireEvent.click(folder)
+  fireEvent.keyDown(folder, { key: 'x', metaKey: true })
+  fireEvent.keyDown(rightPane, { key: 'v', metaKey: true })
+  await view.findByText('Items moved.')
+  expect(writes).toEqual(['copy', 'move'].map(mode => ({ path: '/api/v1/files/transfer', body: {
+    mode, source: { share: 'robin' }, destination: { share: 'transfers' },
+    items: [{ name: 'Documents', revision: 'dir-v1', keepBoth: false }],
+  } })))
 })
 
 function submit(name: string) {

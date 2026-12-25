@@ -39,22 +39,25 @@ The [desktop adapter](../../ui/src/apps/file-manager/server.ts) reads metadata f
 
 ## File transfers
 
-The first part of [#20](https://github.com/Florian-Cullmann/runmybox/issues/20) copies or moves selected files between registered folders on the guest’s single backing filesystem. Each share still checks its own access rules. Folder transfers and moves across mounted filesystems remain open.
+The [#20](https://github.com/Florian-Cullmann/runmybox/issues/20) review copies or moves selections of files and folders between registered directories. Each explicitly registered Linux mount acts as one drive. A bind mount can share a device ID with the guest disk and still be a separate drive. The guest normally registers **transfers** on a dedicated temporary filesystem. The other shares stay on the guest disk, and each share checks its own access rules.
 
 1. Start the signed-in desktop and open **robin → Documents** in File Manager. Copy **Field log.txt**, open **Empty** in a second window or pane, and paste. Verify the file appears in both folders with the same contents.
 2. Select the original and choose **Cut**, then paste in **Empty**. In the name conflict dialog choose **Keep both**. **Field log - 2.txt** should appear beside **Field log.txt** in **Empty**, and the source should disappear. Choose **Skip** to leave that source and its occupied target alone. **Cancel** leaves the whole selection untouched.
-3. Use the context menu, Command or Control with C, X and V, or drag between panes. The drag hint shows the action. Hold Option or Control to copy. Dragging a selection that includes a fixed sample note defaults to copy.
+3. Open **robin** and **transfers** in two panes. Drag **Documents** to **transfers**. The hint says **Copy here**. Verify that both folders contain **Empty** and the fixture files. Select **Documents** in **robin**, choose **Cut** and paste into **transfers**. Choose **Keep both** and confirm that **Documents - 2** contains the moved tree.
+4. On one mount, dragging movable items defaults to move. Hold Option or Control to copy. Dragging across mounts or dragging a selection with a fixed sample note defaults to copy. Use the context menu or Command or Control with C, X and V to issue the same explicit copy or move with the keyboard.
 
 | Situation | Expected result |
 | --- | --- |
-| Occupied name, including a different letter case | Review each conflict before any file in the selection is changed. Keep both adds a numbered name. |
-| Source renamed since selection or still open for writing in SMB | Reject the selection. Refresh and select the source again once it is ready. |
+| Occupied name, including a different letter case | Review each conflict before the selection is changed. Keep both adds a numbered name. Skip leaves that item at its source. |
+| Source or a descendant changed since selection or is open for writing in SMB | Reject the selection. Refresh and select the source again once it is ready. |
+| Folder dropped into itself or a descendant | Reject the selection without changing the tree. |
 | Source or destination access was lost | Reject the selection before changing either folder. |
-| Copy cannot finish writing | Discard staged data before publishing any destination files. |
+| Destination filesystem fills while staging a move | Discard staged copies. The original paths and occupied destinations keep their bytes. |
+| Destination becomes occupied before publication | Restore reserved originals and retract outputs already published by the selection. |
 
-The [`files/transfer` route](../../server/transfer_linux.go) checks the source revisions and both permissions under the lock shared with SMB. It stages copies on the destination filesystem and publishes with exclusive names. Moves preserve the file identity and issue a new revision. The standalone preview and account-specific desktop use the same keyboard and pointer controls.
+The [`files/transfer` route](../../server/transfer_linux.go) checks revisions, registered descendants and both permissions under the lock shared with SMB. Copying stages a new tree on the destination mount before publication. Moving within one mount uses exclusive renames. A move across mounts stages the destination first and reserves the originals on their own mount until publication succeeds. Moves preserve editor and SMB identities and issue new revisions. Copies get new identities. The disposable review keeps transaction state in memory. Recovery after a service or power loss still needs a persistent storage design.
 
-In the disposable guest, `auth-check` covered conflicts, access, stale revisions, a full directory and rollback after a publish failure. `smb-check` compared the original and copied bytes through SMB, verified the renamed destination after a move and rejected a stale request after an SMB rename.
+`auth-check` uses a 2 MiB guest-only mount. Its tests fill the filesystem during a batch, compare the surviving source and destination bytes and simulate a late publication conflict. A separate bind mount verifies that a move works across mounts with the same device ID. The signed-in desktop and `smb-check` use a 16 MiB mount. The SMB test compares files and a nested folder across both mounts and rejects stale selections after SMB renames.
 
 ## Identities and paths
 
@@ -88,7 +91,7 @@ For a nested listing, read, create or rename, append `?folder={id}` using a dire
 
 An invalid session returns 401. A disallowed mutation returns 403. Hidden or missing resources return 404. A stale revision, a busy writer or an existing destination returns 409. Refresh before deciding whether to retry. Names are case-sensitive and use up to 120 ASCII letters, digits, spaces, dots, underscores or hyphens. Start with a letter, digit or underscore and avoid trailing spaces or dots.
 
-**Scope.** These disposable shares allow creation, reading and same-directory file renaming. Only the creating SMB handle may write a new file. The API withholds it until close. Bytes accepted before interruption can remain after close. The original notes cannot be renamed. No in-place overwrite, deletion, directory creation by clients or persistent indexing is provided. The review bounds each file at 1 MiB and each directory at 128 files to keep tests small. These are fixture limits. The production storage design remains open.
+**Scope.** The disposable shares support file creation, reading and same-directory renaming. File Manager can also [transfer files and folders](#file-transfers). Only the creating SMB handle may write a new file. The API withholds it until close. Bytes accepted before interruption can remain after close. The original notes stay fixed. The review caps files at 1 MiB and checks a 128-entry limit in each transfer destination. The production storage design remains open.
 
 ## Proof of Done
 

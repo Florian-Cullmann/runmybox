@@ -43,7 +43,8 @@ export function useTransfer() {
   return shared ?? standalone
 }
 
-export function useDrag(bridge: ReturnType<typeof useTransfer>) {
+export function useDrag(bridge: ReturnType<typeof useTransfer>,
+                        resolveMode: (data: Transfer, target: Element) => Transfer['mode'] = data => data.mode) {
   const start = useRef<{ id: number, x: number, y: number, data: Transfer }>(null)
   const hover = useRef<Element>(null)
   const [hint, setHint] = useState<{ x: number, y: number, mode: Transfer['mode'] }>()
@@ -76,6 +77,10 @@ export function useDrag(bridge: ReturnType<typeof useTransfer>) {
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
+  function modeFor(event: PointerEvent, target: Element, data: Transfer) {
+    return event.altKey || event.ctrlKey || target.hasAttribute('data-import') ? 'copy' : resolveMode(data, target)
+  }
+
   function move(event: PointerEvent) {
     const from = start.current
     if (!from || event.pointerId !== from.id) return
@@ -88,8 +93,7 @@ export function useDrag(bridge: ReturnType<typeof useTransfer>) {
       target?.setAttribute('data-drop-target', '')
       hover.current = target
     }
-    const mode = event.altKey || event.ctrlKey || target?.hasAttribute('data-import') ? 'copy' : from.data.mode
-    setHint(target ? { x, y, mode } : undefined)
+    setHint(target ? { x, y, mode: modeFor(event, target, from.data) } : undefined)
   }
 
   function finish(event: PointerEvent) {
@@ -97,8 +101,7 @@ export function useDrag(bridge: ReturnType<typeof useTransfer>) {
     if (!from || event.pointerId !== from.id) return
     const target = hover.current
     if (target && target === bridge.find(event.clientX, event.clientY)) {
-      const mode = event.altKey || event.ctrlKey || target.hasAttribute('data-import') ? 'copy' : from.data.mode
-      bridge.send(target, { ...from.data, mode })
+      bridge.send(target, { ...from.data, mode: modeFor(event, target, from.data) })
     }
     clear()
   }

@@ -72,18 +72,20 @@ export async function loadShares(token: string, signal: AbortSignal, rootName: s
     const { share, folder } = root.server!
     const url = 'shares/' + encodeURIComponent(share) + '/entries' + query(folder)
     try {
-      const rows: Metadata[] = await (await request(url, token, signal)).json()
+      const response = await request(url, token, signal)
+      const drive = response.headers.get('X-RunMyBox-Drive') ?? root.server?.drive
+      const rows: Metadata[] = await response.json()
       const branches = await Promise.all(rows.map(row => {
         const entry: Entry = {
           id: row.id, name: row.name, parent: root.id, modified: row.modified,
           kind: row.directory ? 'folder' : kind(row.name),
           size: row.directory ? undefined : row.size,
-          server: row.directory ? { share, folder: row.id } :
-            { share, folder, revision: row.revision, canRename: row.canRename },
+          server: row.directory ? { share, folder: row.id, revision: row.revision, drive } :
+            { share, folder, revision: row.revision, canRename: row.canRename, drive },
         }
         return row.directory ? visit(entry) : [entry]
       }))
-      return [root, ...branches.flat()]
+      return [{ ...root, server: { ...root.server!, drive } }, ...branches.flat()]
     } catch (error) {
       if (signal.aborted || problem(error) === 'expired') throw error
       const reason = problem(error)

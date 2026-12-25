@@ -208,6 +208,21 @@ denied(lambda: robin.loadfile("transfer.txt"))
 app.call("files/transfer", transfer, 403)
 print("HTTPS copy and move visible over SMB, conflicts and stale revisions preserve source and target bytes")
 
+documents = next(item for item in admin.call("shares/robin/entries") if item["name"] == "Documents")
+folder_move = {"mode": "move", "source": {"share": "robin"}, "destination": {"share": "transfers"},
+               "items": [{"name": documents["name"], "revision": documents["revision"]}]}
+home.rename(r"Documents\Renamed.txt", r"Documents\Changed.txt")
+admin.call("files/transfer", folder_move, 409)
+assert home.loadfile(r"Documents\Changed.txt") == payload
+assert not any(item["name"] == "Documents" for item in destination.list(""))
+documents = next(item for item in admin.call("shares/robin/entries") if item["name"] == "Documents")
+folder_move["items"][0]["revision"] = documents["revision"]
+admin.call("files/transfer", folder_move, 204)
+assert destination.loadfile(r"Documents\Changed.txt") == payload
+assert not destination.list(r"Documents\Empty")
+denied(lambda: home.loadfile(r"Documents\Changed.txt"))
+print("SMB sees the moved folder, nested bytes and empty subdirectory across filesystems")
+
 held = morgan.create("log.txt", DesiredAccess=1, ShareAccess=7, CreateDisposition=smb.FILE_OPEN)
 assert morgan.read(held, 0, 3) == payload[:3]
 held_write = morgan.create("draft.txt", DesiredAccess=2, ShareAccess=7, CreateDisposition=smb.FILE_CREATE)
