@@ -1,9 +1,9 @@
 #!/bin/bash
 # Host only. Share the review reservation, never an existing instance.
 set -euo pipefail
-if [[ $# -gt 1 || ! ${1-} =~ ^(--larger(-loss-b)?)?$ || $(uname -sm) != 'Darwin arm64' ]] ||
+if [[ $# -gt 1 || ! ${1-} =~ ^(--larger(-loss-b)?|--loss-b-1144|--live-loss)?$ || $(uname -sm) != 'Darwin arm64' ]] ||
     ! command -v limactl >/dev/null; then
-  echo 'Run bash scripts/guest/storage.sh [--larger|--larger-loss-b] on Apple silicon with Lima 2.3+.' >&2
+  echo 'Run bash scripts/guest/storage.sh [--larger|--larger-loss-b|--loss-b-1144|--live-loss] on Apple silicon with Lima 2.3+.' >&2
   exit 2
 fi
 unset SSH SSH_AUTH_SOCK
@@ -40,7 +40,7 @@ guest=(limactl shell --workdir / review sudo -n)
   test "$(lsblk -dnro NAME,RO)" = "$(printf "vda 0\nvdb 1")"
   test "$(df -Pk /var/tmp | awk "END {print \$4}")" -gt 12582912
   apt-get -qq -o Acquire::Languages=none -o Acquire::Retries=2 update --error-on=any
-  apt-get -y --no-install-recommends --download-only install btrfs-progs mdadm
+  apt-get -y --no-install-recommends --download-only install btrfs-progs mdadm dmsetup
 ' | tail -1
 "${guest[@]}" bash -se < scripts/guest/isolate.sh
 # Extract Debian binaries without enabling daemons or automatic array assembly.

@@ -93,9 +93,9 @@ Use the full ID when discussing a requirement. Keep IDs stable when editing or m
 
 | ID | Required outcome or constraint |
 | --- | --- |
-| DISK-01 | Combine drives of different capacities in the same storage system. |
-| DISK-02 | Expand storage one drive at a time without requiring existing data to be moved out of the system first. Prefer growth without redistributing existing data. The longer-term goal is configurable placement on as few drives as protection allows so empty drives can stay in standby until needed. |
-| DISK-03 | Make routine storage management simple and offer an optional expert mode. |
+| DISK-01 | Combine drives of different capacities in the same storage system. Maximize usable capacity protected against one drive failure. No fixed minimum percentage applies. |
+| DISK-02 | Expand storage one drive at a time without requiring existing data to be moved out of the system first. Minimize redistribution of existing data and avoid it where possible. The longer-term goal is configurable placement on as few drives as protection allows so empty drives can stay in standby until needed. |
+| DISK-03 | Make routine storage management simple. Offer an optional expert mode that shows storage reserve, health and operation progress. |
 | DISK-04 | Lose no acknowledged writes when one data drive fails. Restore service within 48 hours of a replacement drive becoming available. |
 | BACKUP-01 | Restore overwritten files or folders individually. Keep hourly versions for 48 hours, then daily versions for 30 days by default. Allow changes per folder or customer. |
 | BACKUP-02 | Offer automated backups. Let each operator choose whether to back up, where, on what schedule and for how long. Support multiple destinations and allow apps to add further destinations. Show whether a backup would survive loss of all server storage. |
