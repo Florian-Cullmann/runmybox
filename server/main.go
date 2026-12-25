@@ -19,9 +19,11 @@ func main() {
 	shares := flag.Bool("shares", false, "serve the guest's pre-mounted SMB view")
 	mountedTransfers := flag.Bool("mounted-transfers", false, "use the guest's dedicated transfer filesystem")
 	helperFD := flag.Uint("containers-fd", 0, "private channel to the disposable container helper")
+	storageFD := flag.Uint("storage-fd", 0, "private channel to the disposable storage helper")
 	flag.Parse()
 	if os.Geteuid() == 0 || flag.NArg() != 0 || (*state == "" && (!*review || *initialize)) ||
-		(*state != "" && (*shares || *mountedTransfers || *helperFD != 0)) {
+		(*state != "" && (*shares || *mountedTransfers || *helperFD != 0)) ||
+		(*storageFD != 0 && (*state != "" || *shares || *mountedTransfers || *helperFD != 0 || *storageFD < 3)) {
 		log.Fatal("Use an unprivileged account and select one desktop mode.")
 	}
 	root, err := os.OpenRoot("ui/dist")
@@ -53,6 +55,12 @@ func main() {
 		app.containerCall, err = containers.Connect(uintptr(*helperFD))
 		if err != nil {
 			log.Fatal("The container helper is unavailable.")
+		}
+	}
+	if *storageFD != 0 {
+		app.storageCall, err = storageChannel(uintptr(*storageFD))
+		if err != nil {
+			log.Fatal("The storage helper is unavailable.")
 		}
 	}
 	var transferVolume *os.File

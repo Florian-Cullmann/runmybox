@@ -2,15 +2,29 @@
 # Host launcher. Every checkout reserves the same private Lima home for one run.
 set -euo pipefail
 mode=${1:-shell}
-if [[ $# -gt 1 || ! "$mode" =~ ^(shell|check|measure|desktop|accounts|auth-check|smb|smb-check|containers|containers-check)$ ]]; then
-  echo 'Usage: npm run dev -- --server [check|measure|desktop|accounts|auth-check|smb|smb-check|containers|containers-check]' >&2
+usage() {
+  echo 'Usage: npm run dev -- --server [check|measure|desktop|accounts|auth-check|smb|smb-check|containers|containers-check|storage|storage-check]' >&2
   exit 2
-fi
+}
+if [[ $# -gt 1 ]]; then usage; fi
+case "$mode" in
+  shell|check|measure) desktop=false; download=false ;;
+  desktop|accounts|auth-check) desktop=true; download=false ;;
+  smb|smb-check|containers|containers-check|storage|storage-check) desktop=true; download=true ;;
+  *) usage ;;
+esac
 if [[ $(uname -sm) != 'Darwin arm64' ]] || ! command -v limactl >/dev/null; then
   echo 'Use an Apple silicon Mac with Lima 2.3 or later (brew install lima).' >&2
   exit 1
 fi
 
+if [[ "$mode" == storage* ]]; then
+  free=$(df -Pk "$HOME" | awk 'END {print $4}')
+  if [[ ! $free =~ ^[0-9]+$ ]] || (( free < 24 * 1024 * 1024 )); then
+    echo 'Keep at least 24 GiB free before starting the storage review.' >&2
+    exit 1
+  fi
+fi
 unset SSH SSH_AUTH_SOCK
 export LIMA_HOME="$HOME/.runmybox-lima"
 if ! mkdir -m 700 "$LIMA_HOME"; then
@@ -41,7 +55,7 @@ measure() {
 }
 
 if [[ "$mode" == measure ]]; then measure stopped; fi
-if [[ "$mode" =~ ^(desktop|accounts|auth-check|smb|smb-check|containers|containers-check)$ ]]; then
+if "$desktop"; then
   command -v go >/dev/null || { echo 'Install Go 1.25 or newer to build the service.' >&2; exit 1; }
   node scripts/ensure-dependencies.mjs
   node node_modules/vite/bin/vite.js build
@@ -60,24 +74,24 @@ fi
 echo 'Starting disposable Debian. Changes disappear when this command exits.'
 limactl start --log-level=warn -y --name=review --timeout=3m scripts/guest/debian.yaml
 guest=(limactl shell --workdir / review sudo -n)
-# Only explicit SMB and container modes fetch packages before isolation,
-# install offline, and never expose either service during network setup.
+# Fetch packages before isolation. Install or extract offline before launching services.
 packages() {
   "${guest[@]}" bash -s -- "$1" "${mode%-check}" < scripts/guest/packages.sh | tail -1
 }
-if [[ "$mode" == smb* || "$mode" == containers* ]]; then
+if "$download"; then
   echo "Downloading ${mode%-check} packages from the Debian repositories…"
   packages fetch
 fi
 "${guest[@]}" bash -se < scripts/guest/isolate.sh
-if [[ "$mode" == smb* || "$mode" == containers* ]]; then packages install; fi
+if "$download"; then packages install; fi
 "${guest[@]}" unshare --net -- bash -ec "$(cat scripts/guest/fixtures.sh)" < ui/src/desktop/lake.webp
 
 robin=("${guest[@]}" unshare --net -- runuser -u robin --)
+if "$desktop"; then
+  bash scripts/guest/desktop.sh "$binary" "$mode"
+  exit
+fi
 case "$mode" in
-  desktop|accounts|auth-check|smb|smb-check|containers|containers-check)
-    bash scripts/guest/desktop.sh "$binary" "$mode"
-    ;;
   shell)
     echo 'Reviewing /srv/review as robin. Type exit to stop and discard the guest.'
     "${robin[@]}" bash -c 'cd /srv/review && umask 0007 && exec bash -i'

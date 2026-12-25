@@ -9,7 +9,7 @@ RunMyBox aims to bring network-attached storage (NAS), self-hosted apps and virt
 
 **Status — Early development.** The [local preview](#start-the-local-ui) has a desktop, app search, a file manager with sample data, Notes, Stopwatch and a [sandboxed browser](docs/development/built-in-apps.md#browser-sample). In a disposable Debian guest, [sign in locally](docs/development/local-sessions.md) and [manage users, groups and folder access in Settings](docs/development/folder-access.md). In [File Manager](docs/development/smb.md#file-manager), browse authorized folders, preview files, rename them and [transfer files and folders across the guest’s registered mounts](docs/development/smb.md#file-transfers). [Upload local files](docs/development/smb.md#local-file-uploads) into writable folders. An optional SMB client sees the same files. A separate [offline setup](docs/development/persistent-accounts.md) keeps accounts, permissions and preferences across service restarts in the guest. A boot image and LAN shares are still planned. Follow the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51) for progress.
 
-The planned system uses Debian, a Go backend and a browser desktop built with React, TypeScript, Vite and CSS Modules. The storage architecture remains open.
+The planned system uses Debian, a Go backend and a browser desktop built with React, TypeScript, Vite and CSS Modules. In a separate [storage review](docs/development/storage-expansion.md), Settings can expand a test pool across four virtual drives. The storage architecture remains open.
 
 ![RunMyBox in Safari with the Photos folder selected, its context menu open and the taskbar below](docs/images/review-reference.webp)
 

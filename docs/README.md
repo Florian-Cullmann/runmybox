@@ -43,6 +43,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Check the technology choices, planning assumptions and open design questions | [Technical direction](technical-direction.md) |
 | Compare Go and Rust, assess desktop and worktree limits, or see what was tested locally | [Technical feasibility](technical-feasibility.md) |
 | Compare mixed-drive expansion, single-drive recovery and backup objectives | [Storage comparison](development/storage-comparison.md) |
+| Add a virtual drive in Settings and verify capacity, data and permissions | [Guided storage expansion](development/storage-expansion.md) |
 | Find an unresolved choice or a claim that needs evidence | [Open questions](open-questions.md) |
 | See which decisions matter for a particular development task | [Development scope](open-questions.md#development-scope) |
 | Check the RunMyBox license and its implications for distribution | [AGPLv3](../LICENSE) and [licensing examples](open-questions.md#licensing-trade-off) |

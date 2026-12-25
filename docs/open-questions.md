@@ -103,17 +103,17 @@ The [storage and recovery requirements](requirements.md#storage-and-recovery) re
 
 | ID | Situation | Decision needed |
 | --- | --- | --- |
-| Q-14 | Add a drive | When gaining protected capacity requires redistribution, how much movement is worthwhile? Which limits on workspace, growth time and slowdown are acceptable? How should placement account for metadata, reserves, background work and future standby? |
+| Q-14 | Add a drive | Beyond the [first MD RAID5 and ext4 trial](development/storage-expansion.md), when gaining protected capacity requires redistribution, how much movement is worthwhile? Which limits on workspace, growth time and slowdown are acceptable? How should placement account for metadata, reserves, background work and future standby? |
 | Q-15 | Lose a data drive | Under DISK-04, where does each client receive a durable acknowledgement? Which hardware, sizes, loads and checks should qualify service restoration within the 48-hour limit? |
 | Q-16 | Overwrite a document | With the BACKUP-01 defaults, how should folder overrides, missed versions, retention transitions and restore conflicts work? |
 | Q-17 | Restore a backup | How should the system verify and show independence from all server storage, including keys and indexes? Which destinations and app-specific consistency checks should be supported first? |
-| Q-18 | Manage storage | How should expert mode measure and display reserve, health and progress? Which distribution details, load limits or maintenance windows should it offer? How should operators validate changes while preserving protection and confirmation requirements? |
+| Q-18 | Manage storage | The [test pool](development/storage-expansion.md#what-the-numbers-mean) distinguishes data offsets and unused capacity. How should expert mode measure and display a safe reserve, health and progress across designs? Which distribution details, load limits or maintenance windows should it offer? How should operators validate changes while preserving protection and confirmation requirements? |
 
 **Unverified assumptions**
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
-| A-07 | Drives of unequal capacity can be combined and added one at a time without first moving existing data off the system. | The [guest comparison](development/storage-comparison.md#measurements) covers one layout. Repeat at scale, measure redistribution and test placement and actual standby on hardware. |
+| A-07 | Drives of unequal capacity can be combined and added one at a time without first moving existing data off the system. | The [guest comparison](development/storage-comparison.md#measurements) and [Settings review](development/storage-expansion.md) cover one layout. Repeat at scale, measure redistribution and test placement and actual standby on hardware. |
 | A-08 | Recovery can meet the chosen objectives for each type of loss. | The [guest tests](development/storage-comparison.md#single-drive-loss) cover offline loss and a live member fault during local writes. Verify acknowledgements on each client path under load and time full service recovery. Separately test version age and retention, then restore files, settings and consistent app data without the original storage. |
 
 ## Operations

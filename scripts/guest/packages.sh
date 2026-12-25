@@ -4,6 +4,7 @@ set -euo pipefail
 test "$(hostname)" = lima-review
 test "$(uname -m)" = aarch64
 case "$2" in
+  storage) packages=(mdadm) ;;
   smb) packages=(samba smbclient python3-samba) ;;
   containers) packages=(docker.io) ;;
   *) exit 2 ;;
@@ -19,6 +20,14 @@ case "$1" in
   install)
     test -z "$(ip route)"
     test -z "$(ip -6 route)"
+    if [[ "$2" == storage ]]; then
+      # No post-install scripts, assembly hooks or daemons in a storage review.
+      mkdir -m 700 /var/tmp/storage-tools
+      for archive in /var/cache/apt/archives/*.deb; do
+        dpkg-deb -x "$archive" /var/tmp/storage-tools
+      done
+      exit
+    fi
     test ! -e /usr/sbin/policy-rc.d
     printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
     chmod 755 /usr/sbin/policy-rc.d

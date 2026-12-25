@@ -4,6 +4,8 @@
 
 **The storage architecture remains open.** Both designs recovered every locally acknowledged file after one member failed during writes. Btrfs avoided moving existing file blocks during growth but failed to replace B at two fill levels. MD completed each rebuild but redistributed the entire starting payload. Neither demonstrated standby or production service recovery.
 
+For the first [guided expansion on disposable drives](storage-expansion.md), the owner selected Linux MD RAID5 with ext4. This trial leaves the final choice open.
+
 ## Owner decisions
 
 | Decision · 25 December 2026 | Acceptance and remaining evidence |
