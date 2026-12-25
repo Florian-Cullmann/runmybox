@@ -68,7 +68,7 @@ it('projects saved windows full screen without changing their normal bounds or m
   ] }
   const save = vi.fn(capture)
   const preferences = { clock: { left: 200, top: 90 }, pins: ['notes'] }
-  const layout = { workspace: restore(saved, apps).workspace, preferences, save, flush: () => undefined }
+  const layout = { workspace: restore(saved, apps).workspace, canMonitor: false, preferences, save, flush: () => undefined }
   render(<Preview apps={apps} layout={layout} />)
   const note = await screen.findByLabelText('Note text')
   const frame = screen.getByRole('region', { name: 'Notes 1' })

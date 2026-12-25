@@ -6,7 +6,8 @@ import { ErrorNotice } from './desktop/ErrorNotice'
 import { ContextMenu, type MenuOrigin } from './desktop/ContextMenu'
 import { messages } from './desktop/messages'
 import type { RegisteredApp } from './desktop/registry'
-import { useNotifications } from './desktop/notifications'
+import { Health, useHealth } from './desktop/health'
+import { noticeText, useNotifications } from './desktop/notifications'
 import { Apps } from './desktop/phone/Apps'
 import { PhoneView, usePhoneView } from './desktop/phone/view'
 import { Taskbar } from './desktop/Taskbar'
@@ -47,7 +48,8 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
     },
   }), [preferences])
   const transfer = useDesktopTransfer()
-  const { notice, setNotice, center } = useNotifications(layoutIssue)
+  const health = useHealth(layout?.canMonitor)
+  const { notice, setNotice, center } = useNotifications(layoutIssue, preferences?.muteHealth ? undefined : health.view)
   const strings = messages.get(language)
   const [background, setBackground] = useState<MenuOrigin>()
   const workspace = useRef<HTMLDivElement>(null)
@@ -135,12 +137,14 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
                 appearance.updatePreferences({ clock: undefined })
               }} />}
             </>}
-            <PhoneView value={phone}>
-              {windows.map(instance => (
-                <WindowFrame key={instance.id} instance={instance} area={area} showApps={phone ? showApps : undefined}
-                  layer={stack.indexOf(instance.id) + 1} focused={!switching && focusedId === instance.id} dispatch={dispatch} />
-              ))}
-            </PhoneView>
+            <Health value={health}>
+              <PhoneView value={phone}>
+                {windows.map(instance => (
+                  <WindowFrame key={instance.id} instance={instance} area={area} showApps={phone ? showApps : undefined}
+                    layer={stack.indexOf(instance.id) + 1} focused={!switching && focusedId === instance.id} dispatch={dispatch} />
+                ))}
+              </PhoneView>
+            </Health>
             {simulateDenied && <div className={styles.demo}><ErrorNotice kind="accessDenied" simulated /></div>}
           </div>
           {!phone && <Taskbar account={account} notifications={center} apps={apps} windows={windows} focusedId={focusedId} launch={launch}
@@ -152,7 +156,7 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
                 strokeWidth="1.5" aria-hidden="true"><circle cx="10" cy="10" r="8" /><path d="M10 5v5l4 2" /></svg>,
               run: () => appearance.updatePreferences({ clock: preferences?.clock ? undefined : initialClock(area) }),
             }]} />}
-          {notice && <div role="alert" className={styles.notice}>{strings[notice]}
+          {notice && <div role="alert" className={styles.notice}>{noticeText(language, notice).banner}
             <button aria-label={strings.dismiss} onClick={() => setNotice(undefined)}>×</button>
           </div>}
         </main>

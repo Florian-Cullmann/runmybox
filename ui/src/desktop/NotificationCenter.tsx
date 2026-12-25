@@ -1,7 +1,7 @@
 import { useCallback, useContext, useId, useLayoutEffect, useRef } from 'react'
 import { Language } from '../i18n'
 import { messages, withName } from './messages'
-import type { useNotifications } from './notifications'
+import { noticeText, type useNotifications } from './notifications'
 import styles from './NotificationCenter.module.css'
 
 export type NotificationCenterProps = ReturnType<typeof useNotifications>['center']
@@ -18,6 +18,7 @@ function Bell({ size = 20 }: { size?: number }) {
 const icons = {
   fileUpload: 'M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
   openSelection: 'M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9l-6-6Zm0 0v6h6M9 13h6m-6 4h4',
+  health: 'M2 12h5l3-8 4 16 3-8h5',
   desktopLayout: 'M3 5h18v14H3zM3 10h18M10 10v9',
 }
 
@@ -83,22 +84,22 @@ export function NotificationCenter({ open, setOpen, entries, dismiss }: Notifica
             ? <div className={styles.empty} role="status"><Bell size={30} />{strings.noNotifications}</div>
             : <ul ref={list} aria-live="polite">
               {entries.map(({ kind, time }, index) => {
-                const subject = kind === 'externalDrop' ? 'fileUpload' : kind === 'incompatible' ? 'openSelection' : 'desktopLayout'
-                const remove = withName(strings.dismissNotification, strings[subject])
+                const { subject, body, icon } = noticeText(language, kind)
+                const remove = withName(strings.dismissNotification, subject)
                 return (
-                  <li key={kind}>
+                  <li key={typeof kind === 'string' ? kind : kind.resource}>
                     <svg className={styles.icon} width="18" height="18" viewBox="0 0 24 24" fill="none"
                       stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d={icons[subject]} />
+                      <path d={icons[icon]} />
                     </svg>
                     <div>
                       <div className={styles.subject}>
-                        <strong>{strings[subject]}</strong>
+                        <strong>{subject}</strong>
                         <time dateTime={time.toISOString()} title={time.toLocaleString(language)}>
                           {time.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
                         </time>
                       </div>
-                      <p>{strings[kind]}</p>
+                      <p>{body}</p>
                     </div>
                     <button type="button" title={remove} aria-label={remove} onClick={() => {
                       const buttons = list.current!.querySelectorAll('button')

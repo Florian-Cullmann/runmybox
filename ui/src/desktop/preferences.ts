@@ -13,6 +13,7 @@ export interface ShortcutPosition {
 }
 
 export interface DesktopPreferences {
+  muteHealth?: boolean
   wallpaper?: Wallpaper
   theme?: Theme
   clock?: Position

@@ -14,10 +14,11 @@ type widgetPosition struct {
 }
 
 type desktopPreferences struct {
-	Theme     string             `json:"theme,omitempty"`
-	Clock     *widgetPosition    `json:"clock,omitempty"`
-	Wallpaper string             `json:"wallpaper,omitempty"`
-	Shortcuts []shortcutPosition `json:"shortcuts,omitempty"`
+	MuteHealth bool               `json:"muteHealth,omitempty"`
+	Theme      string             `json:"theme,omitempty"`
+	Clock      *widgetPosition    `json:"clock,omitempty"`
+	Wallpaper  string             `json:"wallpaper,omitempty"`
+	Shortcuts  []shortcutPosition `json:"shortcuts,omitempty"`
 	// Omit nil for the registry defaults, but preserve an explicit empty list.
 	Pins []string `json:"pins,omitzero"`
 }
@@ -153,32 +154,39 @@ func (app *service) layout(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Only advertise monitoring to operators. This capability never enters a saved layout.
+type layoutReply struct {
+	desktopLayout
+	CanMonitor bool `json:"canMonitor,omitempty"`
+}
+
 // Layouts belong to accounts, not session handles. Replace an immutable
 // snapshot under the policy lock, without extending the idle deadline.
-func (app *service) layoutOperation(r *http.Request, next desktopLayout) (desktopLayout, string) {
+func (app *service) layoutOperation(r *http.Request, next desktopLayout) (layoutReply, string) {
 	app.sessions.mu.Lock()
 	defer app.sessions.mu.Unlock()
 	entry, code := app.authenticateLocked(r, cookie(r, authCookie))
 	if code != "" {
-		return desktopLayout{}, code
+		return layoutReply{}, code
 	}
 	// A tab can retain an old token while its cookie now belongs to another user.
 	if !validToken(entry, r.Header.Get(csrfHeader)) {
-		return desktopLayout{}, "INVALID_REQUEST_TOKEN"
+		return layoutReply{}, "INVALID_REQUEST_TOKEN"
 	}
 	user := app.directory.users[entry.user]
 	if r.Method == http.MethodPut {
 		if next.Revision != user.layout.Revision {
-			return desktopLayout{}, "LAYOUT_CHANGED"
+			return layoutReply{}, "LAYOUT_CHANGED"
 		}
 		next.Revision++
 		user.layout = next
 		if code := app.directory.persist(); code != "" {
-			return desktopLayout{}, code
+			return layoutReply{}, code
 		}
 	}
-	if user.layout.Version == 0 {
-		return desktopLayout{Version: 1, Windows: []layoutWindow{}}, ""
+	layout := user.layout
+	if layout.Version == 0 {
+		layout = desktopLayout{Version: 1, Windows: []layoutWindow{}}
 	}
-	return user.layout, ""
+	return layoutReply{layout, user.admin}, ""
 }
