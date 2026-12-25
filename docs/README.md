@@ -39,6 +39,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Check the RunMyBox license and its implications for distribution | [AGPLv3](../LICENSE) and [licensing examples](open-questions.md#licensing-trade-off) |
 | Make a first contribution or use AI responsibly | [Contributing](../CONTRIBUTING.md) |
 | Coordinate parallel work, review changes or check cleanup conditions | [Development workflow](development/workflow.md) |
+| Replay a dependent review and resolve overlapping edits on generated files | [Parallel review exercise](development/parallel-reviews.md) |
 | Start an AI-assisted task in this repository | [Agent instructions](../AGENTS.md) |
 
 ## How to read the documents

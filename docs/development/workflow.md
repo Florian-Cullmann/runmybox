@@ -20,6 +20,8 @@ For each pull request, make the following clear to reviewers.
 
 For example, a file preview change and a change to selection behavior might both touch the file manager. If each works independently, reviewers can check them in either order. If the preview relies on the new selection behavior, identify that prerequisite and test the combination before recommending integration.
 
+The [parallel review exercise](parallel-reviews.md) shows a redacted task map, a missing prerequisite and a combined check after resolving a conflict.
+
 ### Review built-in apps independently
 
 For APP-07 and DEV-05, follow the [two-window walkthrough](built-in-apps.md#review-walkthrough). Compare the changed paths with the [ownership table](built-in-apps.md#parallel-contributions). Each app should be testable on its own. If both need the same desktop change, document the interface and its consumers so that prerequisite can be reviewed separately.
