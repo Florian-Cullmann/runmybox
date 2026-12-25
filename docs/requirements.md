@@ -49,6 +49,15 @@ Use the full ID when discussing a requirement. Keep IDs stable when editing or m
 | DESK-06 | Restore built-in RunMyBox apps across devices, including window position, size and work in progress. For editing tasks, recover the user's place in the document and input they have yet to save manually. |
 | DESK-07 | Provide a dedicated mobile view for smartphones. |
 | DESK-08 | Let users reopen a Docker app's web interface in their preferred mode. For embedded interfaces, restore the RunMyBox window's position and size across devices. The app itself manages its internal state, including unsaved input. |
+| DESK-09 | Let each user choose light or dark mode across the desktop and built-in apps. Keep controls, selections and focus readable in both modes. |
+| DESK-10 | Let each user change the desktop wallpaper offline and restore the default background. |
+| DESK-11 | Let users pin, unpin and reorder taskbar apps while keeping running windows accessible. |
+| DESK-12 | Let users position desktop shortcuts freely and keep them reachable when the screen size changes. |
+| DESK-13 | Provide a Start menu for browsing, finding and launching available apps by keyboard or pointer. |
+| DESK-14 | Collect authorized desktop notifications in a center where users can review and dismiss them. |
+| DESK-15 | Let users add, arrange and remove optional desktop widgets. Respect the user's access to the underlying data. |
+| DESK-16 | Make window transitions and focus changes easy to follow. Respect reduced-motion preferences and keep controls responsive. |
+| DESK-17 | Let users lock the desktop and require authentication before resuming the authorized workspace. Keep private content hidden while locked. |
 
 [Open desktop and session questions](open-questions.md#desktop-and-sessions)
 

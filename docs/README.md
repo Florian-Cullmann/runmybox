@@ -10,6 +10,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Understand who will use RunMyBox and what a session should feel like | [Product vision](vision.md) |
 | Find a starting issue, milestone outcome or dependency between tasks | [Development plan](development/plan.md) |
 | See the intended layout, file manager and visual style | [Desktop reference](vision.md#desktop-reference) |
+| Find planned changes to appearance, shortcuts, widgets and locking | [Desktop Experience & Personalization](development/plan.md#m8-desktop-experience--personalization) |
 | Compare the preview with the reference at two window sizes | [First Safari review](development/desktop-review.md) |
 | Reproduce folder, permission and transfer examples | [Sample workspace](development/sample-workspace.md) |
 | Test real files on Apple silicon and compare host resource use | [Disposable Debian guest](development/debian-guest.md) |
