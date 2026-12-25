@@ -82,6 +82,8 @@ Related [file requirements](requirements.md#files-and-collaboration) and [access
 - **Q-12** The [access matrix](development/server-access.md#access-matrix) proposes how user, group and app grants interact. The [guest review](development/smb.md#proof-of-done) checks rename conflicts and revocation on existing SMB handles. How should the service reconcile in-place edits, directory moves and deletions? How can it verify [revocation](development/server-access.md#revocation) across cached network clients and running apps?
 - **Q-13** Review the proposed [session rules](development/server-access.md#desktop-service-contract) and [confirmation policy](development/server-access.md#administration-and-confirmation). Which session lifetimes and recovery steps should apply in production? The [local review](development/local-sessions.md#what-is-protected) uses provisional limits. How should SMB and apps handle irreversible changes without an interactive prompt? How should public links and guest uploads be protected?
 
+**Q-10 · Archive and undo review.** On writable guest shares, [File Manager actions](development/file-actions.md#supported-actions) support ZIP and one reversible rename or move per session. Permanent file deletion requires separate confirmation. The production scope remains open.
+
 **Unverified assumptions**
 
 | ID | Assumption | Evidence needed |
