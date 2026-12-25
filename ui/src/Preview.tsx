@@ -13,7 +13,8 @@ import { initialClock, visibleClockBounds } from './desktop/widgets/placement'
 import { WindowFrame } from './desktop/WindowFrame'
 import { useWindows } from './desktop/windows'
 import type { LayoutIssue, LayoutSession } from './session/layout'
-import { Preferences, wallpaperName, type DesktopPreferences } from './desktop/preferences'
+import { Preferences, themeName, wallpaperName, type DesktopPreferences } from './desktop/preferences'
+import './desktop/theme.css'
 import backgrounds from './desktop/Wallpaper.module.css'
 import { Language } from './i18n'
 import styles from './Preview.module.css'
@@ -30,6 +31,13 @@ interface PreviewProps {
 export function Preview({ apps, simulateDenied, account, initialLanguage, layout, layoutIssue }: PreviewProps) {
   const [language, setLanguage] = useState(initialLanguage ?? 'en')
   const [preferences, setPreferences] = useState(layout?.preferences)
+  // Context menus render into document.body, outside the desktop element.
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    root.dataset.theme = themeName(preferences?.theme)
+    return () => { delete root.dataset.theme }
+  }, [preferences?.theme])
+
   const appearance = useMemo(() => ({
     preferences: preferences ?? {},
     updatePreferences(patch: Partial<DesktopPreferences>) {

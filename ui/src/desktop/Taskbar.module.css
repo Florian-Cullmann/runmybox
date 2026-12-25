@@ -120,3 +120,8 @@
   .account { padding-inline: 0.375rem; }
   .center { gap: 0.125rem; }
 }
+
+html[data-theme="dark"] .bar {
+  background: linear-gradient(#0b1521ee, #080f19fa);
+  border-top-color: #9dc9f442;
+}

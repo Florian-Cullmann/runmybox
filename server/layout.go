@@ -14,6 +14,7 @@ type widgetPosition struct {
 }
 
 type desktopPreferences struct {
+	Theme     string             `json:"theme,omitempty"`
 	Clock     *widgetPosition    `json:"clock,omitempty"`
 	Wallpaper string             `json:"wallpaper,omitempty"`
 	Shortcuts []shortcutPosition `json:"shortcuts,omitempty"`
@@ -30,6 +31,9 @@ type shortcutPosition struct {
 func (p *desktopPreferences) valid() bool {
 	if p == nil {
 		return true
+	}
+	if p.Theme != "" && p.Theme != "light" && p.Theme != "dark" {
+		return false
 	}
 	pinned := make(map[string]bool, len(p.Pins))
 	for _, id := range p.Pins {

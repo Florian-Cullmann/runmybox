@@ -13,7 +13,12 @@ Run `npm test -- session/ desktop/` and `go test ./server -run Layout` locally. 
 
 ## Personalization
 
-In the signed-in desktop, open **Settings → Personalization** or search Settings for `wallpaper`. Select a [background](../images/wallpaper-tide.webp), [resize the desktop](../images/wallpaper-compact.webp) and reload. Another account retains its own choice. **Restore default** brings back the original lake. The sign-in screen stays independent.
+Open **Settings → Personalization** on the signed-in desktop. Both choices follow the account while the service runs. The sign-in screen stays independent.
+
+- **Theme** — Select a row in File Manager. Use the arrow keys in **Theme** to switch between [Light](../images/theme-light.webp) and [Dark](../images/theme-dark.webp). The selection and keyboard focus should remain visible. Inspect the [context menu](../images/theme-dark-menu.webp) and try a slash in a [new file name](../images/theme-dark-error.webp). Press Escape to cancel. Reload, then sign in with a fresh account. The first account keeps its choice and the new account starts in Light.
+- **Desktop wallpaper** — Select a [background](../images/wallpaper-tide.webp), [resize the desktop](../images/wallpaper-compact.webp) and reload. **Restore default** brings back the original lake without changing the theme.
+
+The desktop and built-in controls share a [color palette](../../ui/src/desktop/theme.css). Images and embedded pages keep their own colors. Layouts without a theme use Light. The theme screenshots use Safari 27.2 with generated file listings on a local Go HTTPS test server.
 
 The [personalization panel](../../ui/src/apps/settings/modules/personalization) and desktop use the same local artwork. Only the selected identifier travels with the account layout. The [server](../../server/layout.go) rejects external URLs. A missing or unrecognized choice falls back to the lake. Changes in a second session follow the same revision checks as window changes.
 
@@ -61,5 +66,7 @@ Safari 27.2 used the compiled UI and the Go HTTPS test server with generated acc
 | [Morgan's desktop](../images/layout-morgan-notes.webp) | Morgan saw no stopwatches. Robin saw no Notes window. Morgan's next login restored an empty Notes window. |
 
 After removing the clock, reloading kept the [desktop clear with Start open in German](../images/start-de.webp). The widget test also checks the unavailable state with an invalid date.
+
+In the [combined desktop](../images/desktop-dark.webp), Start and Settings both use Dark. The integration check saved the theme, wallpaper, clock, shortcut positions and taskbar pins together. A reload restored all five choices. The second account kept the defaults. SafariDriver reported a hidden tab, so the test simulated a return to the foreground and finished pending transitions for the screenshot.
 
 The service tests also cover expired, revoked and switched sessions, stale revisions and invalid records. The UI tests cover unavailable modules, duplicate instances, unsafe context, delayed responses and sign-out during a save. Running stopwatches use device wall clocks for the handoff, so clock skew can affect elapsed time. [Editor drafts](https://github.com/Florian-Cullmann/runmybox/issues/25), retention and simultaneous editing remain open under [Q-07 and Q-08](../open-questions.md#desktop-and-sessions).

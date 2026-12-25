@@ -39,6 +39,6 @@ export function FileIcon({ item }: { item: Entry }) {
   if (!item.parent || item.server && item.parent === 'home') return <Icon name="drive" />
   if (item.kind === 'folder') return <img src={folder} width="18" height="18" alt="" draggable={false} />
   if (item.image) return <img src={item.image} width="18" height="14" alt="" draggable={false} />
-  if (item.kind === 'csv') return <span style={{ color: '#0a8550' }}><Icon name="sheet" /></span>
+  if (item.kind === 'csv') return <span style={{ color: 'var(--success)' }}><Icon name="sheet" /></span>
   return <Icon name="file" />
 }

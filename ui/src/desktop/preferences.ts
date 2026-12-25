@@ -3,6 +3,8 @@ import type { Position } from './widgets/placement'
 
 export const wallpapers = ['lake', 'tide', 'dusk', 'iris'] as const
 export type Wallpaper = typeof wallpapers[number]
+export const themes = ['light', 'dark'] as const
+export type Theme = typeof themes[number]
 
 export interface ShortcutPosition {
   appId: string
@@ -12,6 +14,7 @@ export interface ShortcutPosition {
 
 export interface DesktopPreferences {
   wallpaper?: Wallpaper
+  theme?: Theme
   clock?: Position
   shortcuts?: ShortcutPosition[]
   pins?: string[]
@@ -28,4 +31,8 @@ export function useDesktopPreferences() {
 
 export function wallpaperName(choice?: Wallpaper) {
   return choice && wallpapers.includes(choice) ? choice : 'lake'
+}
+
+export function themeName(choice?: Theme) {
+  return choice === 'dark' ? 'dark' : 'light'
 }

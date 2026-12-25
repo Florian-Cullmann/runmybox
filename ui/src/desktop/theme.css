@@ -1,0 +1,66 @@
+/* Shared by desktop windows and menus rendered directly in the document. */
+:root {
+  --text: #172f49;
+  --secondary: #395673;
+  --muted: #506780;
+  --disabled: #5f7085;
+  --surface: #f9fbff;
+  --raised: #fff;
+  --subtle: #f0f5fb;
+  --field: #fff;
+  --toolbar: linear-gradient(#fdfefe, #eef5fe);
+  --line: #dbe5f0;
+  --border: #c1d3e6;
+  --control-border: #adc6df;
+  --accent: #096ac1;
+  --focus: #0663bb;
+  --hover: #dcecff;
+  --selected: #c6e4ff;
+  --selected-text: #07457d;
+  --selected-border: #79b4ed;
+  --primary: #0867c4;
+  --primary-hover: #0056a5;
+  --on-primary: white;
+  --danger: #a82932;
+  --success: #06724e;
+  --warning: #704111;
+  --warning-surface: #fff3da;
+  --warning-border: #f1dab0;
+  --active-title: linear-gradient(115deg, #d6ebff, #bfddfa);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --text: #edf4fe;
+  --secondary: #cbd9ea;
+  --muted: #adbed2;
+  --disabled: #8a9db3;
+  --surface: #15202e;
+  --raised: #203042;
+  --subtle: #1a2838;
+  --field: #101c29;
+  --toolbar: linear-gradient(#233346, #1d2c3d);
+  --line: #304155;
+  --border: #3c5169;
+  --control-border: #536e88;
+  --accent: #86caff;
+  --focus: #8edaff;
+  --hover: #2a435e;
+  --selected: #224f79;
+  --selected-text: #e3f4ff;
+  --selected-border: #549ad8;
+  --primary: #88ccff;
+  --primary-hover: #acdfff;
+  --on-primary: #082540;
+  --danger: #ff9e9e;
+  --success: #77e3b6;
+  --warning: #ffdb9d;
+  --warning-surface: #422f1d;
+  --warning-border: #765432;
+  --active-title: linear-gradient(115deg, #294969, #23405e);
+}
+
+html[data-theme] ::selection {
+  color: var(--selected-text);
+  background: var(--selected);
+}
