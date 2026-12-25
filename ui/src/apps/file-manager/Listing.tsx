@@ -4,7 +4,7 @@ import { PhoneView } from '../../desktop/phone/view'
 import { createPortal } from 'react-dom'
 import { useDrag, type Transfer, type useTransfer } from '../../desktop/transfer'
 import { command, selection } from './commands'
-import { payload } from './transfer'
+import { canPick, canReceive, payload } from './transfer'
 import { Language } from '../../i18n'
 import { FileIcon, Icon } from './Icon'
 import { label, messages } from './messages'
@@ -23,6 +23,8 @@ interface ListingProps {
   bridge: ReturnType<typeof useTransfer>
   copy(items: Entry[], mode: Transfer['mode']): void
   paste(destination: string, selection?: Transfer): void
+  pasteLabel: string
+  transferring: boolean
   activate(): void
   choose(ids: string[]): void
   open(item: Entry): void
@@ -44,7 +46,8 @@ function size(item: Entry, language: string) {
   return amount + ' ' + ['B', 'KiB', 'MiB'][unit]
 }
 
-export function Listing({ title, folder, entries, selected, active, split, filtered, activate, choose, open, bridge, copy, paste, server }: ListingProps) {
+export function Listing({ title, folder, entries, selected, active, split, filtered, activate, choose, open, bridge,
+                          copy, paste, pasteLabel, transferring, server }: ListingProps) {
   const language = useContext(Language)
   const phone = useContext(PhoneView)
   const strings = messages.get(language)
@@ -75,10 +78,12 @@ export function Listing({ title, folder, entries, selected, active, split, filte
     }
     if (folder.denied || folder.problem) return
     const action = command(event)
-    if (action && (!server || action === 'a')) {
+    if (action) {
       event.preventDefault()
       if (action === 'a') all()
-      else if (action === 'v') paste(folder.id)
+      else if (action === 'v') {
+        if (!server || canReceive(folder, true)) paste(folder.id)
+      }
       else copy(picked, action === 'x' ? 'move' : 'copy')
       return
     }
@@ -108,7 +113,7 @@ export function Listing({ title, folder, entries, selected, active, split, filte
   return (
     <div role="group" aria-label={title} className={styles.pane} data-active={active}
       onFocus={activate} onPointerDown={activate} onKeyDown={keys}
-      ref={server ? undefined : bridge.bind(selection => paste(folder.id, selection))}
+      ref={!server || canReceive(folder, true) ? bridge.bind(selection => paste(folder.id, selection)) : undefined}
       onPointerMove={drag.move} onPointerUp={drag.finish}
       onLostPointerCapture={drag.clear} onPointerCancel={drag.clear}>
       {split && <button className={styles.paneLabel} onClick={activate}><FileIcon item={folder} />{folder.name}</button>}
@@ -138,11 +143,13 @@ export function Listing({ title, folder, entries, selected, active, split, filte
               <button key={item.id} role="option" aria-selected={selected.includes(item.id)} aria-label={item.name}
                 className={styles.row} title={item.name}
                 data-entry={item.id}
-                ref={!server && item.kind === 'folder' ? bridge.bind(data => paste(item.id, data)) : undefined}
+                ref={item.kind === 'folder' ? bridge.bind(data => paste(item.id, data)) : undefined}
                 onPointerDown={event => {
-                  if (server || phone) return
+                  if (phone || transferring) return
                   const chosen = selected.includes(item.id) ? picked : [item]
-                  drag.begin(event, payload(chosen, 'move'))
+                  if (canPick(chosen, 'copy', !!server)) {
+                    drag.begin(event, payload(chosen, canPick(chosen, 'move', !!server) ? 'move' : 'copy'))
+                  }
                 }}
                 onClick={event => {
                   if (phone) return open(item)
@@ -181,14 +188,14 @@ export function Listing({ title, folder, entries, selected, active, split, filte
             disabled: !menu.item?.server?.canRename || picked.length !== 1,
             run: () => { if (menu.item) server.rename(menu.item) } },
           { label: strings.refresh, icon: <Icon name="refresh" />, divider: true, run: server.refresh },
-        ] : [
-          { label: strings.cut, icon: <Icon name="cut" />, shortcut: '⌘X', divider: true,
-            disabled: !picked.length, run: () => copy(picked, 'move') },
-          { label: strings.copy, icon: <Icon name="copy" />, shortcut: '⌘C',
-            disabled: !picked.length, run: () => copy(picked, 'copy') },
-          { label: strings.paste, icon: <Icon name="paste" />, shortcut: '⌘V',
-            disabled: !bridge.clipboard, run: () => paste(menu.item?.kind === 'folder' ? menu.item.id : folder.id) },
-        ]),
+        ] : []),
+        { label: strings.cut, icon: <Icon name="cut" />, shortcut: '⌘X', divider: true,
+          disabled: !canPick(picked, 'move', !!server), run: () => copy(picked, 'move') },
+        { label: strings.copy, icon: <Icon name="copy" />, shortcut: '⌘C',
+          disabled: !canPick(picked, 'copy', !!server), run: () => copy(picked, 'copy') },
+        { label: pasteLabel, icon: <Icon name="paste" />, shortcut: '⌘V',
+          disabled: transferring || !bridge.clipboard || (!!server && !canReceive(menu.item?.kind === 'folder' ? menu.item : folder, true)),
+          run: () => paste(menu.item?.kind === 'folder' ? menu.item.id : folder.id) },
         { label: strings.all, icon: <Icon name="select" />, shortcut: '⌘A', divider: true,
           disabled: !rows.length, run: all },
       ]} />}

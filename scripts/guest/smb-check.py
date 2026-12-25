@@ -66,6 +66,8 @@ class API:
             response = error
         with response:
             assert response.status == status, (path, response.status, status)
+            if status == 204:
+                return None
             if path.endswith("/content") and status == 200:
                 return response.read()
             return json.load(response)
@@ -182,6 +184,30 @@ assert home.loadfile(r"Documents\Renamed.txt") == payload
 denied(lambda: home.loadfile(r"Documents\Proof.txt"))
 print("SMB nested file -> HTTPS rename -> identical SMB bytes and empty sibling directory")
 
+destination = client("morgan", "transfers")
+robin.savefile("transfer.txt", b"source" + payload)
+item = admin.call("shares/inbox/entries/transfer.txt")
+transfer = {"mode": "copy", "source": {"share": "inbox"}, "destination": {"share": "transfers"},
+            "items": [{"name": item["name"], "revision": item["revision"]}]}
+assert admin.call("files/transfer", transfer, 409) == {"conflicts": ["transfer.txt"]}
+assert destination.loadfile("transfer.txt") == payload
+assert robin.loadfile("transfer.txt") == b"source" + payload
+transfer["items"][0]["keepBoth"] = True
+admin.call("files/transfer", transfer, 204)
+assert destination.loadfile("transfer - 2.txt") == robin.loadfile("transfer.txt") == b"source" + payload
+transfer["mode"] = "move"
+morgan.rename("transfer.txt", "Intervening.txt")
+morgan.rename("Intervening.txt", "transfer.txt")
+admin.call("files/transfer", transfer, 409)
+item = admin.call("shares/inbox/entries/transfer.txt")
+transfer["items"][0]["revision"] = item["revision"]
+admin.call("files/transfer", transfer, 204)
+assert destination.loadfile("transfer - 3.txt") == b"source" + payload
+assert destination.loadfile("transfer.txt") == payload
+denied(lambda: robin.loadfile("transfer.txt"))
+app.call("files/transfer", transfer, 403)
+print("HTTPS copy and move visible over SMB, conflicts and stale revisions preserve source and target bytes")
+
 held = morgan.create("log.txt", DesiredAccess=1, ShareAccess=7, CreateDisposition=smb.FILE_OPEN)
 assert morgan.read(held, 0, 3) == payload[:3]
 held_write = morgan.create("draft.txt", DesiredAccess=2, ShareAccess=7, CreateDisposition=smb.FILE_CREATE)
@@ -199,6 +225,7 @@ denied(lambda: client("morgan", "transfers").loadfile("transfer.txt"))
 user = API("morgan")
 user.read("inbox", "log.txt", 404)
 user.create("inbox", "lost.txt", payload, 404)
+user.call("files/transfer", transfer, 404)
 assert user.read("morgan", "private.txt") == client("morgan", "morgan").loadfile("private.txt") == payload
 assert viewer.loadfile("log.txt") == robin.loadfile("log.txt") == payload
 membership(["morgan", "robin"])

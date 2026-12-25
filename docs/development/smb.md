@@ -35,7 +35,26 @@ put /tmp/field-review.txt "Pending.txt"
 2. Open **Rename** on **Pending.txt**. From SMB, run `rename "Pending.txt" "Received.txt"`. Return to Safari and submit if the dialog is still open. Expect a changed or unavailable item. Use **Refresh** and verify that **Received.txt** appears. Renaming it to **Survey.txt** should leave both files intact.
 3. For an actual removal from disk, run the separate `auth-check` in step 1 above after stopping this guest. [TestShareDirectories](../../server/files_linux_test.go) removes a generated file and checks that a stale read and rename return 404. SMB deletion is disabled.
 
-The [desktop adapter](../../ui/src/apps/file-manager/server.ts) reads metadata for the small registered tree. It fetches file content only for a requested preview of text, CSV or a supported raster image. A rename triggers a refresh in open views. Other browser windows receive a refresh signal without file data. Return to the browser or select **Refresh** to pick up SMB changes. The [standalone preview](built-in-apps.md#file-manager-sample) keeps its fixtures and simulated transfers. Server copy and move are tracked in [#20](https://github.com/Florian-Cullmann/runmybox/issues/20).
+The [desktop adapter](../../ui/src/apps/file-manager/server.ts) reads metadata for the small registered tree. It fetches file content only for a requested preview of text, CSV or a supported raster image. Mutations refresh open views. Other browser windows receive a refresh signal without file data. Return to the browser or select **Refresh** to pick up SMB changes. The [standalone preview](built-in-apps.md#file-manager-sample) keeps its fixtures and simulated transfers.
+
+## File transfers
+
+The first part of [#20](https://github.com/Florian-Cullmann/runmybox/issues/20) copies or moves selected files between registered folders on the guest’s single backing filesystem. Each share still checks its own access rules. Folder transfers and moves across mounted filesystems remain open.
+
+1. Start the signed-in desktop and open **robin → Documents** in File Manager. Copy **Field log.txt**, open **Empty** in a second window or pane, and paste. Verify the file appears in both folders with the same contents.
+2. Select the original and choose **Cut**, then paste in **Empty**. In the name conflict dialog choose **Keep both**. **Field log - 2.txt** should appear beside **Field log.txt** in **Empty**, and the source should disappear. Choose **Skip** to leave that source and its occupied target alone. **Cancel** leaves the whole selection untouched.
+3. Use the context menu, Command or Control with C, X and V, or drag between panes. The drag hint shows the action. Hold Option or Control to copy. Dragging a selection that includes a fixed sample note defaults to copy.
+
+| Situation | Expected result |
+| --- | --- |
+| Occupied name, including a different letter case | Review each conflict before any file in the selection is changed. Keep both adds a numbered name. |
+| Source renamed since selection or still open for writing in SMB | Reject the selection. Refresh and select the source again once it is ready. |
+| Source or destination access was lost | Reject the selection before changing either folder. |
+| Copy cannot finish writing | Discard staged data before publishing any destination files. |
+
+The [`files/transfer` route](../../server/transfer_linux.go) checks the source revisions and both permissions under the lock shared with SMB. It stages copies on the destination filesystem and publishes with exclusive names. Moves preserve the file identity and issue a new revision. The standalone preview and account-specific desktop use the same keyboard and pointer controls.
+
+In the disposable guest, `auth-check` covered conflicts, access, stale revisions, a full directory and rollback after a publish failure. `smb-check` compared the original and copied bytes through SMB, verified the renamed destination after a move and rejected a stale request after an SMB rename.
 
 ## Identities and paths
 
@@ -50,7 +69,7 @@ The two protocols have independent credentials. The app token cannot start a des
 
 Each [Samba share](../../scripts/guest/smb.conf) points at a registered tree under `/srv/exports`. The [FUSE view](../../server/export_linux.go) checks the calling UID for file operations. There is no common forced Samba user. The unprivileged Go process owns the private backing tree and also checks the HTTP session or app identity. Both paths use [one store](../../server/store_linux.go) and the [same membership policy](../../server/directory.go). The private notes and Inbox note are the ones in Settings. Transfers starts empty. The separate Linux shell fixtures under `/srv/review` are never exported.
 
-Only registered directories and regular files are visible. Each private share includes **Documents** with **Field log.txt** and an **Empty** folder. Subdirectories inherit the root share’s access rules. The store accepts single names, opens files relative to the private root with [openat2](https://man7.org/linux/man-pages/man2/openat2.2.html) and rejects links, mount crossings, multiple hard links and unexpected inodes. The store is the sole writer. Under the policy lock, a rename checks the source, opens the parent and uses [RENAME_NOREPLACE](https://man7.org/linux/man-pages/man2/rename.2.html). No rename crosses shares or replaces a destination.
+Only registered directories and regular files are visible. Each private share includes **Documents** with **Field log.txt** and an **Empty** folder. Subdirectories inherit the root share’s access rules. The store accepts single names, opens files relative to the private root with [openat2](https://man7.org/linux/man-pages/man2/openat2.2.html) and rejects links, mount crossings, multiple hard links and unexpected inodes. The store is the sole writer. Under the policy lock, a rename checks the source, opens the parent and uses [RENAME_NOREPLACE](https://man7.org/linux/man-pages/man2/rename.2.html). The rename command operates within one directory.
 
 ## File API
 

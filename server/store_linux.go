@@ -144,6 +144,45 @@ func (s *shareStore) subdir(parent *share, name string) (*share, error) {
 	return sh, nil
 }
 
+func (s *shareStore) findDirectory(shareID, folderID string) *share {
+	if folderID == "" {
+		for _, sh := range s.shares {
+			if sh.id == shareID {
+				return sh
+			}
+		}
+		return nil
+	}
+	for _, dir := range s.dirs {
+		if dir.id != folderID || dir.parent == nil {
+			continue
+		}
+		root := dir.parent
+		for root.parent != nil {
+			root = root.parent
+		}
+		if root.id == shareID {
+			return dir
+		}
+		break
+	}
+	return nil
+}
+
+func (s *shareStore) openDirectory(sh *share) (*os.File, error) {
+	fd, err := unix.Openat2(int(s.root.Fd()), sh.dir, &unix.OpenHow{
+		Flags: unix.O_DIRECTORY | unix.O_RDONLY | unix.O_CLOEXEC, Resolve: resolve})
+	if err != nil {
+		return nil, err
+	}
+	var stat unix.Stat_t
+	if err := unix.Fstat(fd, &stat); err != nil || sh.inode != stat.Ino {
+		unix.Close(fd)
+		return nil, syscall.ENOENT
+	}
+	return os.NewFile(uintptr(fd), "share directory"), nil
+}
+
 func (s *shareStore) directoryStat(sh *share) (unix.Stat_t, error) {
 	var stat unix.Stat_t
 	fd, err := unix.Openat2(int(s.root.Fd()), sh.dir, &unix.OpenHow{
@@ -318,12 +357,12 @@ func (s *shareStore) rename(sh *share, d *document, name string) error {
 	if _, err := s.info(d); err != nil {
 		return err
 	}
-	fd, err := unix.Openat2(int(s.root.Fd()), sh.dir, &unix.OpenHow{
-		Flags: unix.O_DIRECTORY | unix.O_RDONLY | unix.O_CLOEXEC, Resolve: resolve})
+	dir, err := s.openDirectory(sh)
 	if err != nil {
 		return err
 	}
-	defer unix.Close(fd)
+	defer dir.Close()
+	fd := int(dir.Fd())
 	if err = unix.Renameat2(fd, d.name, fd, name, unix.RENAME_NOREPLACE); err != nil {
 		return err
 	}

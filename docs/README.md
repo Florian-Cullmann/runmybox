@@ -20,7 +20,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Move and reset icons with a pointer or keyboard | [Desktop shortcuts](development/desktop-layout.md#desktop-shortcuts) |
 | Recover an unsaved text draft across sessions | [Text Editor](development/editor-drafts.md) |
 | Create local accounts and review who gains or loses folder access | [Settings → Accounts](development/folder-access.md) |
-| Browse and rename files in [File Manager](development/smb.md#file-manager) and compare SMB and HTTPS results | [Shared file review](development/smb.md) |
+| Browse, rename and transfer files and compare SMB and HTTPS results | [Shared file review](development/smb.md#file-manager) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |
 | Review a Docker package, its permissions and its update path | [Package trust and catalog updates](development/package-trust.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
