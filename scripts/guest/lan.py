@@ -23,7 +23,7 @@ sizes = (96 * 1024**2, 48 * 1024**2)
 users = ("hazel", "river")
 peer = "rmb-client"
 server = "192.0.2.1"
-account = pwd.getpwnam("runmybox")
+service_user = "runmybox"
 
 
 def require(ok, reason):
@@ -78,9 +78,9 @@ def prepare_volume(i, mount, first):
         mount.chmod(0o755)
         (mount / "volume.id").write_text(identity)
         (mount / "volume.id").chmod(0o444)
-        run("install", "-d", "-m", "700", "-o", "runmybox", mount / "private")
+        run("install", "-d", "-m", "700", "-o", service_user, mount / "private")
         if i:
-            run("install", "-d", "-m", "700", "-o", "runmybox", mount / "private/transfers")
+            run("install", "-d", "-m", "700", "-o", service_user, mount / "private/transfers")
     require((mount / "volume.id").read_text() == identity, "Changed volume ID")
     return identity
 
@@ -95,7 +95,7 @@ def client(keys, phase, isolated=True):
 
 
 def bootstrap(keys):
-    service = sp.Popen(as_user("runmybox") + ["./runmybox", "-review", "-state",
+    service = sp.Popen(as_user(service_user) + ["./runmybox", "-review", "-state",
                        str(volumes[0] / "private/accounts"), "-initialize"],
                        cwd=desktop, stdin=sp.PIPE, stdout=sp.PIPE, text=True)
     try:
@@ -130,6 +130,7 @@ def provision():
 def exports():
     # Only the supervisor mounts FUSE. Neither the web service nor the client
     # has privileges or access to a Samba credential store.
+    account = pwd.getpwnam(service_user)
     fd = os.open("/dev/fuse", os.O_RDWR)
     require(fd == 3, "Unexpected FUSE descriptor")
     opts = f"fd=3,rootmode=40000,user_id={account.pw_uid},group_id={account.pw_gid},allow_other,default_permissions"
@@ -137,7 +138,7 @@ def exports():
     if libc.mount(b"runmybox", b"/srv/exports", b"fuse", 2 | 4 | 8, opts.encode()):
         raise OSError(ctypes.get_errno(), "Cannot mount the file view")
     try:
-        service = sp.Popen(as_user("runmybox") + ["./runmybox", "-review", "-lan-review"],
+        service = sp.Popen(as_user(service_user) + ["./runmybox", "-review", "-lan-review"],
                            pass_fds=(fd,), cwd=desktop, stdin=sp.PIPE, stdout=sp.PIPE, text=True)
     finally:
         os.close(fd)
@@ -168,7 +169,7 @@ def exports():
 def missing_drive(i, mount):
     run("umount", mount)
     require(not list(mount.iterdir()), "Unexpected files below mount")
-    attempt = sp.run(as_user("runmybox") + ["./runmybox", "-review", "-lan-review"], cwd=desktop,
+    attempt = sp.run(as_user(service_user) + ["./runmybox", "-review", "-lan-review"], cwd=desktop,
                      capture_output=True, timeout=8, text=True)
     require(attempt.returncode != 0 and "Registered drives unavailable" in attempt.stdout
             and not list(mount.iterdir()), "Missing drive did not block startup")
