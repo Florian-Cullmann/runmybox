@@ -42,4 +42,6 @@ The 511 MiB component remained constant. The gain was **502.48 MiB**. The filesy
 
 All 96 files matched before and after. The independently calculated SHA-256 manifest was `ac200a552356ee49689679a6992a939a36dccebd3964a1fffe761c16027a9d19`. Robin retained read and write access to both probes. Morgan could read only the group file. Alex and the desktop service could access neither.
 
+A separate Safari 27.2 run on `9759491` matched the console certificate before sign-in. It showed [eligible and undersized drives](../images/storage-drives.webp), required the [target-specific confirmation](../images/storage-confirm.webp) and allowed cancellation. After a second review it showed [progress](../images/storage-progress.webp) and [four verified members](../images/storage-expert.webp). The helper measured 3.253 seconds. Reloading the browser preserved the result. Both guests were discarded.
+
 For the host checks run `go test ./server -run TestStorage`, `python3 -B -m unittest discover -s scripts/guest -p 'test_storage_worker.py'` with Python 3.11 or newer, and `npm test -- apps/settings`. The host checks include simulated expiry during inspection, reduced protection and a changed candidate signature.
