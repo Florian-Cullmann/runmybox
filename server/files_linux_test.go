@@ -21,7 +21,14 @@ func setupFilesOnVolume(t *testing.T, volume *os.File) (*review, *shareStore) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { store.root.Close() })
+	t.Cleanup(func() {
+		for _, batch := range store.uploads {
+			if batch.scratch != nil {
+				batch.close()
+			}
+		}
+		store.root.Close()
+	})
 	r.app.fileRoutes = store.routes
 	r.handler = r.app.handler()
 	return r, store

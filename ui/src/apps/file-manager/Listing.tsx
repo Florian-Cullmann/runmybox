@@ -9,6 +9,7 @@ import { Language } from '../../i18n'
 import { FileIcon, Icon } from './Icon'
 import { label, messages } from './messages'
 import type { Entry } from './workspace'
+import { Uploads, type UploadControls } from './Uploads'
 import styles from './Window.module.css'
 
 interface ListingProps {
@@ -19,7 +20,7 @@ interface ListingProps {
   active: boolean
   split: boolean
   filtered: boolean
-  server?: { rename(item: Entry): void, refresh(): void }
+  server?: { token: string, rename(item: Entry): void, refresh(): void }
   bridge: ReturnType<typeof useTransfer>
   copy(items: Entry[], mode: Transfer['mode']): void
   paste(destination: string, selection?: Transfer): void
@@ -53,6 +54,8 @@ export function Listing({ title, folder, entries, selected, active, split, filte
   const strings = messages.get(language)
   const [menu, setMenu] = useState<MenuOrigin & { item?: Entry }>()
   const drag = useDrag(bridge, dropMode)
+  const uploads = useRef<UploadControls>(null)
+  const uploadLocation = server && canReceive(folder, true) ? folder.server : undefined
   const anchor = useRef<string>(undefined)
   const [sort, setSort] = useState<SortKey>('fileName')
   const [ascending, setAscending] = useState(true)
@@ -114,9 +117,21 @@ export function Listing({ title, folder, entries, selected, active, split, filte
     <div role="group" aria-label={title} className={styles.pane} data-active={active} data-drive={folder.server?.drive}
       onFocus={activate} onPointerDown={activate} onKeyDown={keys}
       ref={!server || canReceive(folder, true) ? bridge.bind(selection => paste(folder.id, selection)) : undefined}
+      onDragOver={event => {
+        if (!uploads.current || !event.dataTransfer.types.includes('Files')) return
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'copy'
+      }}
+      onDrop={event => {
+        if (!uploads.current || !event.dataTransfer.files.length) return
+        event.preventDefault()
+        uploads.current.start(Array.from(event.dataTransfer.files))
+      }}
       onPointerMove={drag.move} onPointerUp={drag.finish}
       onLostPointerCapture={drag.clear} onPointerCancel={drag.clear}>
       {split && <button className={styles.paneLabel} onClick={activate}><FileIcon item={folder} />{folder.name}</button>}
+      {server && uploadLocation && <Uploads key={`${uploadLocation.share}/${folder.id}`} ref={uploads}
+        token={server.token} share={uploadLocation.share} folder={uploadLocation.folder} />}
       {folder.problem ? <div className={styles.state}>
         <p role="alert">{strings[folder.problem]}</p>
         <button onClick={server?.refresh}><Icon name="refresh" />{strings.refresh}</button>

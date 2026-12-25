@@ -59,6 +59,18 @@ The [`files/transfer` route](../../server/transfer_linux.go) checks revisions, r
 
 `auth-check` uses a 2 MiB guest-only mount. Its tests fill the filesystem during a batch, compare the surviving source and destination bytes and simulate a late publication conflict. A separate bind mount verifies that a move works across mounts with the same device ID. The signed-in desktop and `smb-check` use a 16 MiB mount. The SMB test compares files and a nested folder across both mounts and rejects stale selections after SMB renames.
 
+## Local file uploads
+
+In a writable folder in the signed-in [File Manager](#file-manager), select **Upload files** or drop local files into the pane that shows the destination. Each file appears after the server has received and checked all its bytes. The review accepts portable names and files up to 1 MiB. A selected name that matches an occupied name, including a different letter case, is reported before staging the batch.
+
+1. Select several generated files. Choose **Pause upload** while a file is still in progress, or close the window. Completed files remain available in File Manager and SMB. The remaining bytes stay private to the account that uploaded them.
+2. Reopen the destination and choose **Resume…**. In the prompt, choose the remaining original files. The browser checks the name, size and digest of each unfinished file, then starts at the offset the server reports. Cancel closes the prompt and keeps the remaining upload available.
+3. If another client changes the destination between requests, review the new listing. The interrupted upload reports the changed destination and blocks continuation. **Discard remainder** removes the staged bytes. Completed files and occupied names stay intact. To start over, select the unfinished files again in a valid destination.
+
+The service rechecks the current session, access and destination revision on each request. Completed upload receipts prevent replays from publishing a second copy, including after a rename. The browser asks for the original files after reopening. Pending uploads and receipts last for the disposable service run. The review bounds uncompleted files to 128 and keeps up to 512 batch receipts per run. See [#21](https://github.com/Florian-Cullmann/runmybox/issues/21) and [Q-11](../open-questions.md#files-and-permissions).
+
+`auth-check` covered offset replays, content verification, access revocation and discard. `smb-check` resumed a binary upload from a fresh session and compared the bytes through SMB. Declining after an SMB change preserved the completed file and the occupied target. Safari 27.2 showed the [resume prompt](../images/upload-resume.webp) and resumed the verified original to completion.
+
 ## Identities and paths
 
 | Principal | HTTPS identity | Samba identity | Accessible shares |

@@ -276,7 +276,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
             <Listing filtered={!!view.query.trim()} key={`${active}-${index}`} title={index ? strings.secondary : strings.primary}
               folder={catalog.get(location(view))} active={index === tab.active} split={!phone && split}
               entries={visible(catalog, view, language)} selected={view.selections[location(view)] ?? []}
-              server={server && { rename: startRename, refresh }}
+              server={server && { token: server.token, rename: startRename, refresh }}
               bridge={bridge} copy={copy} paste={paste} pasteLabel={pasteLabel} transferring={!!transferring}
               activate={() => { if (index !== tab.active) update({ active: index }) }}
               choose={ids => change(index, select(view, ids))} open={item => open(index, item)} />

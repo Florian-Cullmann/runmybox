@@ -223,6 +223,45 @@ assert not destination.list(r"Documents\Empty")
 denied(lambda: home.loadfile(r"Documents\Changed.txt"))
 print("SMB sees the moved folder, nested bytes and empty subdirectory across filesystems")
 
+upload_path = "files/uploads/inbox"
+
+
+def begin_upload(identifier, fixtures):
+    files = [{"name": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+             for name, data in fixtures]
+    result = admin.call(upload_path, {"id": identifier, "files": files})
+    assert result["id"] == identifier
+    return upload_path + "/" + identifier
+
+
+def append_upload(account, path, index, offset, data, status=200):
+    return account.call(path + "/chunks", {"index": index, "offset": offset,
+                        "content": base64.b64encode(data).decode()}, status)
+
+
+previous = begin_upload("00000000-0000-4000-8000-000000000021", [
+    ("Upload complete.bin", payload), ("Upload conflict.bin", b"original bytes")])
+append_upload(admin, previous, 0, 0, payload)
+append_upload(admin, previous, 1, 0, b"original")
+denied(lambda: robin.loadfile("Upload conflict.bin"))
+morgan.savefile("Upload conflict.bin", b"SMB destination")
+reopened = API("robin")
+assert reopened.call(upload_path)[0]["changed"]
+append_upload(reopened, previous, 1, len(b"original"), b" bytes", 412)
+reopened.call(previous + "/discard", {})
+assert not reopened.call(upload_path)
+assert robin.loadfile("Upload complete.bin") == payload
+assert robin.loadfile("Upload conflict.bin") == b"SMB destination"
+
+resumable = begin_upload("00000000-0000-4000-8000-000000000022", [("Upload resumed.bin", payload)])
+append_upload(admin, resumable, 0, 0, payload[:4])
+assert reopened.call(upload_path)[0]["files"][0]["received"] == 4
+append_upload(reopened, resumable, 0, 4, payload[4:])
+append_upload(reopened, resumable, 0, 4, payload[4:])
+assert robin.loadfile("Upload resumed.bin") == payload
+assert not reopened.call(upload_path)
+print("Upload resume preserved binary bytes. Decline after an SMB change kept the completed upload and the occupied target")
+
 held = morgan.create("log.txt", DesiredAccess=1, ShareAccess=7, CreateDisposition=smb.FILE_OPEN)
 assert morgan.read(held, 0, 3) == payload[:3]
 held_write = morgan.create("draft.txt", DesiredAccess=2, ShareAccess=7, CreateDisposition=smb.FILE_CREATE)

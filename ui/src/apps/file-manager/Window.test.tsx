@@ -106,7 +106,7 @@ it('keeps external drops separate from the internal clipboard and rejects upload
   render(<Preview apps={registry.apps} />)
   const desktop = screen.getByRole('main')
   expect(fireEvent.drop(desktop, { dataTransfer: { files: [new File(['test'], 'sample.txt')] } })).toBe(false)
-  expect(screen.getByRole('alert').textContent).toContain('File uploads aren’t available yet.')
+  expect(screen.getByRole('alert').textContent).toContain('drop them into an open folder')
   click('Dismiss')
   expect(screen.queryByRole('alert')).toBeNull()
 })
