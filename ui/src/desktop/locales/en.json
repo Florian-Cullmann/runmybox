@@ -24,6 +24,8 @@
   "clockUnavailable": "Local time unavailable",
   "shortcuts": "Desktop shortcuts",
   "taskbar": "Taskbar",
+  "startMenu": "Start menu",
+  "allApps": "All apps",
   "switchTo": "Switch to {name}",
   "search": "Search apps",
   "apps": "Apps",
