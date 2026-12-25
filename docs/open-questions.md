@@ -57,7 +57,7 @@ Related [desktop requirements](requirements.md#personal-desktop) include session
 - **Q-07** For built-in apps, how recent must [restored input](technical-feasibility.md#session-recovery) be, how long should drafts survive, and who can access them? The [Text Editor decision](development/editor-drafts.md#retention-and-access) covers its confirmed drafts in the disposable service.
 - **Q-08** What should happen when both devices stay active or edit the same draft? Where does session restoration end and app-managed collaboration begin? The guest Text Editor keeps [private drafts](development/editor-drafts.md#retention-and-access) separate from [shared editing](development/editor-collaboration.md#conflicts-and-reconnection). The desktop restores the document in private mode. The editor checks revisions and asks users to resolve competing changes.
 - **Q-31** [Theme and wallpaper choices](development/desktop-layout.md#personalization), [taskbar pins](development/desktop-layout.md#taskbar-apps), [clock placement](development/desktop-layout.md#clock-widget) and [shortcut positions](development/desktop-layout.md#desktop-shortcuts) follow the account and use the same revision checks as saved windows. Which other preferences should follow an account across devices, and which should be specific to the screen?
-- **Q-32** Which local events belong in the notification center? How long should messages remain available, and what should dismissal mean for an active warning from [system monitoring](development/plan.md#m7-server-operation-and-usb-boot)?
+- **Q-32** Which local events belong in the notification center? How long should messages remain available, and what should dismissal mean for an active warning from [system monitoring](development/plan.md#m9-first-home-server-deployment)?
 - **Q-33** The first [clock widget](development/desktop-layout.md#clock-widget) uses the local date and time. What permission and refresh rules should apply to future widgets that need protected server data?
 - **Q-34** The [local desktop lock](development/local-sessions.md#lock-the-desktop) covers tabs sharing the session cookie and preserves the existing expiry deadlines. What should happen to recoverable drafts and long-running transfers when the desktop locks? The [Text Editor](development/editor-drafts.md#retention-and-access) preserves confirmed drafts through lock and unlock.
 
@@ -123,7 +123,7 @@ Related [administration requirements](requirements.md#system-administration) and
 **Open decisions**
 
 - **Q-19** Which events and thresholds need warnings, and how should operators receive them when offline or away from the desktop?
-- **Q-20** Who controls system updates? What recovery behavior is required after an update fails, storage fills up or the browser interface stops working? How can an operator regain access safely?
+- **Q-20** Who controls [system updates](development/plan.md#m9-first-home-server-deployment)? How should the system verify a release and preserve settings and data across versions? What recovery behavior is required after an update fails, storage fills up or the browser interface stops working? How can an operator regain access safely?
 
 **Unverified assumption**
 
