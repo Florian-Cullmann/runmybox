@@ -20,8 +20,13 @@ COPYFILE_DISABLE=1 tar --no-xattrs -cf - ui/dist -C "$LIMA_HOME" "$1" |
   grep -Eq "^CapEff:[[:space:]]+0+$" /proc/self/status
   echo "Service checks passed: no effective capabilities, share access, Docker socket or network routes."
 '
+volume_size=16m
+if [[ "$1" == auth.test ]]; then volume_size=2m; fi
+service_uid=$("${guest[@]}" id -u runmybox)
+"${guest[@]}" install -d -m 700 /srv/desktop/transfer-volume
+"${guest[@]}" mount -t tmpfs -o "size=$volume_size,uid=$service_uid,mode=0700,nodev,nosuid,noexec" tmpfs /srv/desktop/transfer-volume
 if [[ "$1" == auth.test ]]; then
-  "${service[@]}" bash -ec 'cd /srv/desktop && RUNMYBOX_TEST_SITE=ui/dist ./auth.test -test.v'
+  "${service[@]}" bash -ec 'cd /srv/desktop && RUNMYBOX_TEST_SITE=ui/dist RUNMYBOX_TEST_TRANSFER_VOLUME=transfer-volume ./auth.test -test.v'
   exit
 fi
 
@@ -33,7 +38,7 @@ fi
     -keyout key.pem -out cert.pem
   openssl x509 -in cert.pem -noout -fingerprint -sha256
 '
-command='sudo -n setpriv --reuid=runmybox --regid=runmybox --init-groups --no-new-privs sh -ec "cd /srv/desktop && exec ./runmybox -review"'
+command='sudo -n setpriv --reuid=runmybox --regid=runmybox --init-groups --no-new-privs sh -ec "cd /srv/desktop && exec ./runmybox -review -mounted-transfers"'
 if [[ "$2" == smb || "$2" == smb-check ]]; then
   "${guest[@]}" useradd --system --no-create-home --shell /usr/sbin/nologin inboxviewer
   "${guest[@]}" install -d -m 755 /run/runmybox /run/samba /srv/exports

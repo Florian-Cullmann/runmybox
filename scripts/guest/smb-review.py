@@ -38,7 +38,7 @@ def start_service():
     if libc.mount(b"runmybox", mount.encode(), b"fuse", 2 | 4 | 8, options.encode()):
         raise OSError(ctypes.get_errno(), "Cannot mount the file view")
     try:
-        return sp.Popen(unprivileged(service_user) + ["./runmybox", "-review", "-shares"],
+        return sp.Popen(unprivileged(service_user) + ["./runmybox", "-review", "-shares", "-mounted-transfers"],
                         pass_fds=(3,), cwd=desktop, stdin=sp.PIPE, stdout=sp.PIPE, text=True)
     finally:
         os.close(3)

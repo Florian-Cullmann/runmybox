@@ -32,10 +32,8 @@ type fileTransfer struct {
 }
 
 type plannedTransfer struct {
-	source  *document
-	target  string
-	staging string
-	inode   uint64
+	entry  transferEntry
+	target string
 }
 
 func (s *shareStore) transferFiles(w http.ResponseWriter, r *http.Request) {
@@ -84,8 +82,8 @@ func (s *shareStore) transferFiles(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(204)
 }
 
-// The session lock covers plan validation, disk changes and index publication
-// for both SMB and HTTPS callers. The registered tree stays on one mount.
+// The session lock covers validation, disk changes and publication to both
+// SMB and HTTPS callers.
 func (s *shareStore) transfer(ctx context.Context, actor string, input fileTransfer) ([]string, error) {
 	move := input.Mode == "move"
 	source := s.findDirectory(input.Source.Share, input.Source.Folder)
@@ -97,23 +95,30 @@ func (s *shareStore) transfer(ctx context.Context, actor string, input fileTrans
 		return nil, syscall.EINVAL
 	}
 	plans := make([]plannedTransfer, len(input.Items))
+	var budget transferBudget
+	depth := 1
+	for dir := target; dir.parent != nil; dir = dir.parent {
+		depth++
+	}
 	seen := make(map[string]bool, len(plans))
 	for i, item := range input.Items {
 		if !validName(item.Name) || item.Revision == "" || seen[item.Name] {
 			return nil, syscall.EINVAL
 		}
 		seen[item.Name] = true
-		doc := source.files[item.Name]
-		if doc == nil || doc.writer != 0 || doc.revision != item.Revision {
+		entry := transferEntry{file: source.files[item.Name], folder: source.children[item.Name]}
+		if entry.revision() != item.Revision {
 			return nil, syscall.EBUSY
 		}
-		if move && doc.protected {
-			return nil, syscall.EACCES
+		for dir := target; dir != nil; dir = dir.parent {
+			if dir == entry.folder {
+				return nil, syscall.EINVAL
+			}
 		}
-		if _, err := s.info(doc); err != nil {
+		if err := s.scanTransfer(ctx, &entry, &budget, depth, move); err != nil {
 			return nil, err
 		}
-		plans[i].source = doc
+		plans[i].entry = entry
 	}
 	from, err := s.openDirectory(source)
 	if err != nil {
@@ -139,6 +144,9 @@ func (s *shareStore) transfer(ctx context.Context, actor string, input fileTrans
 	for name := range target.files {
 		occupied[strings.ToLower(name)] = true
 	}
+	for name := range target.children {
+		occupied[strings.ToLower(name)] = true
+	}
 	var conflicts []string
 	for i, item := range input.Items {
 		key := strings.ToLower(item.Name)
@@ -154,12 +162,12 @@ func (s *shareStore) transfer(ctx context.Context, actor string, input fileTrans
 	if len(conflicts) > 0 {
 		return conflicts, nil
 	}
-	if len(target.files)+len(plans) > maxEntries {
+	if len(target.files)+len(target.children)+len(plans) > maxEntries || !move && len(s.dirs)+budget.folders > maxDirectories {
 		return nil, syscall.ENOSPC
 	}
 	for i := range plans {
 		if plans[i].target == "" {
-			name := unusedFileName(plans[i].source.name, occupied)
+			name := unusedTransferName(plans[i].entry.name(), plans[i].entry.folder != nil, occupied)
 			occupied[strings.ToLower(name)] = true
 			plans[i].target = name
 		}
@@ -167,8 +175,11 @@ func (s *shareStore) transfer(ctx context.Context, actor string, input fileTrans
 	return nil, s.commitTransfer(ctx, from, to, target, plans, move)
 }
 
-func unusedFileName(name string, occupied map[string]bool) string {
-	ext := path.Ext(name)
+func unusedTransferName(name string, folder bool, occupied map[string]bool) string {
+	var ext string
+	if !folder {
+		ext = path.Ext(name)
+	}
 	for n := 2; ; n++ {
 		suffix := " - " + strconv.Itoa(n)
 		// Keep the same extension when it and a base character fit. Trim the
@@ -212,68 +223,148 @@ func (s *shareStore) stageCopy(doc *document, dir int, stage string) (uint64, er
 }
 
 func (s *shareStore) commitTransfer(ctx context.Context, from, to *os.File, target *share, plans []plannedTransfer, move bool) error {
-	srcFD, dstFD := int(from.Fd()), int(to.Fd())
-	if !move {
-		// Finish all writes before any copy can appear in either client.
-		defer func() {
-			for _, plan := range plans {
-				if plan.staging != "" {
-					unix.Unlinkat(dstFD, plan.staging, 0)
-				}
-			}
-		}()
+	var sourceStat, targetStat unix.Stat_t
+	if err := unix.Fstat(int(from.Fd()), &sourceStat); err != nil {
+		return err
+	}
+	if err := unix.Fstat(int(to.Fd()), &targetStat); err != nil {
+		return err
+	}
+	crossMove := move && sourceStat.Dev != targetStat.Dev
+	staged := !move || crossMove
+	origin := from
+	if staged {
+		scratch, err := openTransferScratch(to)
+		if err != nil {
+			return err
+		}
+		defer scratch.close()
+		origin = scratch.dir
 		for i := range plans {
-			if err := ctx.Err(); err != nil {
+			if err := s.stageEntry(ctx, &plans[i].entry, int(origin.Fd()), plans[i].target); err != nil {
 				return err
 			}
-			stage := ".runmybox-transfer-" + rand.Text()
-			inode, err := s.stageCopy(plans[i].source, dstFD, stage)
-			if err != nil {
-				return err
-			}
-			plans[i].staging, plans[i].inode = stage, inode
 		}
 	}
-	for i, plan := range plans {
-		fd, name := srcFD, plan.source.name
-		if !move {
-			fd, name = dstFD, plan.staging
-		}
-		err := ctx.Err()
-		if err == nil {
-			err = unix.Renameat2(fd, name, dstFD, plan.target, unix.RENAME_NOREPLACE)
-		}
+
+	var originals *transferScratch
+	var originalPaths []transferRename
+	if crossMove {
+		// Reserve originals with same-filesystem renames only after all of the
+		// destination bytes have been staged. Keep them until publication succeeds.
+		var err error
+		originals, err = openTransferScratch(from)
 		if err != nil {
-			for j := i - 1; j >= 0; j-- {
-				previous := plans[j]
-				var rollback error
-				if move {
-					rollback = unix.Renameat2(dstFD, previous.target, srcFD, previous.source.name, unix.RENAME_NOREPLACE)
-				} else {
-					rollback = unix.Unlinkat(dstFD, previous.target, 0)
-				}
-				if rollback != nil {
-					// Keep both clients consistent with a change the disk could not undo.
-					s.recordTransfer(target, previous, move)
-					err = syscall.EIO
-				}
+			return err
+		}
+		defer originals.close()
+		for _, plan := range plans {
+			name := plan.entry.name()
+			originalPaths = append(originalPaths, transferRename{name, name})
+		}
+		reserved, err := renameTransfer(ctx, from, originals.dir, originalPaths)
+		if err != nil {
+			if !originals.restore(from, originalPaths[:reserved]) {
+				return syscall.EIO
 			}
 			return err
 		}
 	}
+
+	paths := make([]transferRename, len(plans))
+	for i, plan := range plans {
+		name := plan.target
+		if !staged {
+			name = plan.entry.name()
+		}
+		paths[i] = transferRename{name, plan.target}
+	}
+	completed, err := renameTransfer(ctx, origin, to, paths)
+	if err == nil && crossMove {
+		err = to.Sync()
+	}
+	if err != nil {
+		undone := undoTransfer(origin, to, paths[:completed], func(i int) {
+			plan := plans[i]
+			s.recordEntry(target, plan.target, plan.entry, move && !crossMove)
+		})
+		if originals != nil && !originals.restore(from, originalPaths) {
+			undone = false
+		}
+		if !undone {
+			return syscall.EIO
+		}
+		return err
+	}
 	for _, plan := range plans {
-		s.recordTransfer(target, plan, move)
+		s.recordEntry(target, plan.target, plan.entry, move)
 	}
 	return nil
 }
 
-func (s *shareStore) recordTransfer(target *share, plan plannedTransfer, move bool) {
-	doc := plan.source
-	if move {
-		delete(doc.parent.files, doc.name)
-		doc.parent, doc.name, doc.revision = target, plan.target, rand.Text()
-		target.files[plan.target] = doc
-		return
+type transferRename struct{ from, to string }
+
+func renameTransfer(ctx context.Context, src, dst *os.File, paths []transferRename) (int, error) {
+	for i, path := range paths {
+		if err := ctx.Err(); err != nil {
+			return i, err
+		}
+		if err := unix.Renameat2(int(src.Fd()), path.from, int(dst.Fd()), path.to, unix.RENAME_NOREPLACE); err != nil {
+			return i, err
+		}
 	}
-	s.registerDocument(&document{parent: target, id: rand.Text(), name: plan.target, revision: rand.Text(), inode: plan.inode})
+	return len(paths), nil
+}
+
+func undoTransfer(src, dst *os.File, paths []transferRename, failed func(int)) bool {
+	ok := true
+	for i := len(paths) - 1; i >= 0; i-- {
+		path := paths[i]
+		if err := unix.Renameat2(int(dst.Fd()), path.to, int(src.Fd()), path.from, unix.RENAME_NOREPLACE); err != nil {
+			ok = false
+			failed(i)
+		}
+	}
+	return ok
+}
+
+type transferScratch struct {
+	parent *os.Root
+	dir    *os.File
+	name   string
+	keep   bool
+}
+
+func openTransferScratch(parent *os.File) (*transferScratch, error) {
+	root, err := os.OpenRoot("/proc/self/fd/" + strconv.Itoa(int(parent.Fd())))
+	if err != nil {
+		return nil, err
+	}
+	name := ".runmybox-transfer-" + rand.Text()
+	if err := root.Mkdir(name, 0700); err != nil {
+		root.Close()
+		return nil, err
+	}
+	dir, err := root.Open(name)
+	if err != nil {
+		root.Remove(name)
+		root.Close()
+		return nil, err
+	}
+	return &transferScratch{parent: root, dir: dir, name: name}, nil
+}
+
+func (scratch *transferScratch) restore(original *os.File, paths []transferRename) bool {
+	// Retain the reserved bytes if the source filesystem itself prevents a
+	// rollback. Cleanup only disposes of a successfully published original.
+	scratch.keep = !undoTransfer(original, scratch.dir, paths, func(int) {})
+	return !scratch.keep
+}
+
+func (scratch *transferScratch) close() {
+	scratch.dir.Close()
+	if !scratch.keep {
+		scratch.parent.RemoveAll(scratch.name)
+	}
+	scratch.parent.Close()
 }

@@ -50,7 +50,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
   const phone = useContext(PhoneView)
   const [folders, setFolders] = useState(false)
   const bridge = useTransfer()
-  const [notice, setNotice] = useState<Outcome | 'copied' | 'cutReady' | 'filesCopied' | 'filesMoved'>()
+  const [notice, setNotice] = useState<Outcome | 'copied' | 'cutReady' | 'itemsCopied' | 'itemsMoved'>()
   const [renaming, setRenaming] = useState<Entry>()
   const [result, setResult] = useState<FileProblem | 'renamed'>()
   const [conflicts, setConflicts] = useState<ConflictReview>()
@@ -117,7 +117,8 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
     if (!server || pending.current) return
     const target = catalog.get(destination)
     setResult(undefined)
-    if (!canReceive(target, true) || (selection.mode === 'move' && destination === selection.source)) {
+    if (!canReceive(target, true) || (selection.mode === 'move' && destination === selection.source) ||
+        catalog.path(destination).some(folder => selection.items.some(item => item.id === folder.id))) {
       setNotice('blocked')
       if (conflicts) closeConflicts()
       return
@@ -141,7 +142,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
         const skipped = selection.items.filter(item => !items.includes(item))
         bridge.copy(current => current === selection ? (skipped.length ? { ...selection, items: skipped } : undefined) : current)
       }
-      setNotice(selection.mode === 'copy' ? 'filesCopied' : 'filesMoved')
+      setNotice(selection.mode === 'copy' ? 'itemsCopied' : 'itemsMoved')
     } catch (error) {
       if (conflicts) closeConflicts()
       setResult(problem(error))

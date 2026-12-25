@@ -18,9 +18,10 @@ import (
 // sessions.mu from the grant check through the disk operation. No client
 // receives a backing path or a file descriptor.
 const (
-	viewer     = "@inbox-viewer"
-	maxFile    = 1 << 20
-	maxEntries = 128
+	viewer         = "@inbox-viewer"
+	maxFile        = 1 << 20
+	maxEntries     = 128
+	maxDirectories = 512
 )
 
 type shareStore struct {
@@ -42,7 +43,9 @@ type share struct {
 	name           string
 	inode          uint64
 	id, dir, owner string
+	revision       string
 	group          string
+	volume         *os.File // Set on a share root with its own backing mount.
 	files          map[string]*document
 }
 
@@ -64,15 +67,26 @@ type fileInfo struct {
 	Size      int64     `json:"size"`
 }
 
-func newStore(app *service) (*shareStore, error) {
+func newStore(app *service, transferVolume *os.File) (*shareStore, error) {
 	d := app.directory
 	group := d.groups[0].Folder.ID
 	transfers := rand.Text()
-	if err := d.data.Mkdir(transfers, 0700); err != nil {
-		return nil, err
-	}
 	root, err := d.data.Open(".")
 	if err != nil {
+		return nil, err
+	}
+	volume := root
+	if transferVolume != nil {
+		var primary, secondary unix.Stat_t
+		if unix.Fstat(int(root.Fd()), &primary) != nil || unix.Fstat(int(transferVolume.Fd()), &secondary) != nil ||
+			secondary.Mode&unix.S_IFMT != unix.S_IFDIR || primary.Dev == secondary.Dev {
+			root.Close()
+			return nil, syscall.EINVAL
+		}
+		volume = transferVolume
+	}
+	if err := unix.Mkdirat(int(volume.Fd()), transfers, 0700); err != nil {
+		root.Close()
 		return nil, err
 	}
 	s := &shareStore{app: app, root: root, viewerKey: rand.Text(), documents: make(map[string]*document),
@@ -80,7 +94,7 @@ func newStore(app *service) (*shareStore, error) {
 			{id: "robin", dir: d.users["robin"].home.ID, owner: "robin"},
 			{id: "morgan", dir: d.users["morgan"].home.ID, owner: "morgan"},
 			{id: "inbox", dir: group, group: group},
-			{id: "transfers", dir: transfers, group: group},
+			{id: "transfers", dir: transfers, group: group, volume: transferVolume},
 		}}
 	for _, sh := range s.shares {
 		if err := s.register(sh); err != nil {
@@ -124,23 +138,42 @@ func (s *shareStore) register(sh *share) error {
 	if err != nil {
 		return err
 	}
-	sh.inode = stat.Ino
+	s.registerDirectory(sh, stat.Ino)
+	return nil
+}
+
+func (s *shareStore) registerDirectory(sh *share, inode uint64) {
+	sh.inode = inode
 	sh.node = uint64(len(s.dirs) + 2)
+	sh.revision = rand.Text()
 	sh.files = make(map[string]*document)
 	sh.children = make(map[string]*share)
 	s.dirs = append(s.dirs, sh)
-	return nil
+	if sh.parent != nil {
+		sh.parent.children[sh.name] = sh
+		sh.parent.changed()
+	}
+}
+
+func (sh *share) changed() {
+	for ; sh != nil; sh = sh.parent {
+		sh.revision = rand.Text()
+	}
 }
 
 func (s *shareStore) subdir(parent *share, name string) (*share, error) {
 	sh := &share{parent: parent, name: name, dir: parent.dir + "/" + name, id: rand.Text()}
-	if err := s.app.directory.data.Mkdir(sh.dir, 0700); err != nil {
+	dir, err := s.openDirectory(parent)
+	if err != nil {
+		return nil, err
+	}
+	defer dir.Close()
+	if err := unix.Mkdirat(int(dir.Fd()), name, 0700); err != nil {
 		return nil, err
 	}
 	if err := s.register(sh); err != nil {
 		return nil, err
 	}
-	parent.children[name] = sh
 	return sh, nil
 }
 
@@ -169,8 +202,18 @@ func (s *shareStore) findDirectory(shareID, folderID string) *share {
 	return nil
 }
 
+func (s *shareStore) volumeFor(sh *share) *os.File {
+	for sh != nil && sh.parent != nil {
+		sh = sh.parent
+	}
+	if sh != nil && sh.volume != nil {
+		return sh.volume
+	}
+	return s.root
+}
+
 func (s *shareStore) openDirectory(sh *share) (*os.File, error) {
-	fd, err := unix.Openat2(int(s.root.Fd()), sh.dir, &unix.OpenHow{
+	fd, err := unix.Openat2(int(s.volumeFor(sh).Fd()), sh.dir, &unix.OpenHow{
 		Flags: unix.O_DIRECTORY | unix.O_RDONLY | unix.O_CLOEXEC, Resolve: resolve})
 	if err != nil {
 		return nil, err
@@ -185,7 +228,7 @@ func (s *shareStore) openDirectory(sh *share) (*os.File, error) {
 
 func (s *shareStore) directoryStat(sh *share) (unix.Stat_t, error) {
 	var stat unix.Stat_t
-	fd, err := unix.Openat2(int(s.root.Fd()), sh.dir, &unix.OpenHow{
+	fd, err := unix.Openat2(int(s.volumeFor(sh).Fd()), sh.dir, &unix.OpenHow{
 		Flags: unix.O_DIRECTORY | unix.O_PATH | unix.O_CLOEXEC, Resolve: resolve})
 	if err != nil {
 		return stat, err
@@ -204,7 +247,7 @@ func (s *shareStore) directoryInfo(sh *share) (fileInfo, error) {
 	if err != nil {
 		return fileInfo{}, err
 	}
-	return fileInfo{ID: sh.id, Name: sh.name, Directory: true, Modified: modified(stat)}, nil
+	return fileInfo{ID: sh.id, Name: sh.name, Directory: true, Revision: sh.revision, Modified: modified(stat)}, nil
 }
 
 // Settings also reads the shared notes. Keep the same link, mount and
@@ -273,7 +316,7 @@ func (s *shareStore) open(d *document, flags int) (*os.File, *unix.Stat_t, error
 	if flags&unix.O_CREAT != 0 {
 		how.Mode = 0600
 	}
-	fd, err := unix.Openat2(int(s.root.Fd()), d.parent.dir+"/"+d.name, &how)
+	fd, err := unix.Openat2(int(s.volumeFor(d.parent).Fd()), d.parent.dir+"/"+d.name, &how)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -339,9 +382,11 @@ func (s *shareStore) create(sh *share, name string, data []byte) (*document, err
 }
 
 func (s *shareStore) registerDocument(d *document) {
-	d.node = uint64(100 + len(s.documents))
+	// Keep document IDs in a separate range from the growing directory tree.
+	d.node = 1<<32 + uint64(len(s.documents))
 	d.parent.files[d.name] = d
 	s.documents[d.id] = d
+	d.parent.changed()
 }
 
 func (s *shareStore) rename(sh *share, d *document, name string) error {
@@ -370,5 +415,6 @@ func (s *shareStore) rename(sh *share, d *document, name string) error {
 	d.name = name
 	d.revision = rand.Text()
 	sh.files[name] = d
+	sh.changed()
 	return nil
 }

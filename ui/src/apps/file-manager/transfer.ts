@@ -4,6 +4,7 @@ import { sample } from './sample'
 import { catalog, type Catalog, type Entry } from './workspace'
 
 export interface FileSelection extends Transfer {
+  drive?: string
   items: (Transfer['items'][number] & { name?: string, revision?: string })[]
 }
 
@@ -11,13 +12,19 @@ export function payload(entries: Entry[], mode: Transfer['mode']): FileSelection
   return {
     mode,
     source: entries[0].parent!,
+    drive: entries[0].server?.drive,
     items: entries.map(({ id, text, name, server }) => server ? { id, name, revision: server.revision } : { id, text }),
   }
 }
 
+export function dropMode(source: FileSelection, target: Element): Transfer['mode'] {
+  const drive = target.getAttribute('data-drive')
+  return source.drive && drive && source.drive !== drive ? 'copy' : source.mode
+}
+
 export function canPick(entries: Entry[], mode: Transfer['mode'], server: boolean) {
-  return entries.length > 0 && (!server || entries.every(item => item.kind !== 'folder' &&
-    !!item.server?.revision && (mode === 'copy' || item.server.canRename)))
+  return entries.length > 0 && (!server || entries.every(item => !item.problem &&
+    !!item.server?.revision && (mode === 'copy' || item.kind === 'folder' || item.server.canRename)))
 }
 
 export function canReceive(folder: Entry, server: boolean) {

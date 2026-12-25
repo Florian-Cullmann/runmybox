@@ -250,13 +250,12 @@ func (s *shareStore) checkpoint(key editorKey, state editorState, u editorUpdate
 // Replace the inode only once all bytes have been written. The share view
 // and the editor continue to refer to the same registered document.
 func (s *shareStore) saveText(d *document, text string) error {
-	dir, err := unix.Openat2(int(s.root.Fd()), d.parent.dir, &unix.OpenHow{
-		Flags: unix.O_DIRECTORY | unix.O_RDONLY | unix.O_CLOEXEC, Resolve: resolve,
-	})
+	parent, err := s.openDirectory(d.parent)
 	if err != nil {
 		return err
 	}
-	defer unix.Close(dir)
+	defer parent.Close()
+	dir := int(parent.Fd())
 	name := ".editor-" + rand.Text()
 	fd, err := unix.Openat(dir, name, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_CLOEXEC, 0600)
 	if err != nil {
@@ -283,5 +282,6 @@ func (s *shareStore) saveText(d *document, text string) error {
 		return err
 	}
 	d.inode, d.revision = stat.Ino, rand.Text()
+	d.parent.changed()
 	return nil
 }

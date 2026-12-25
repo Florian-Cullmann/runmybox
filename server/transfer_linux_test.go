@@ -141,7 +141,7 @@ func TestFileTransferRollsBackOnPublishFailure(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer to.Close()
-			plans := []plannedTransfer{{source: first, target: first.name}, {source: second, target: second.name}}
+			plans := []plannedTransfer{{entry: transferEntry{file: first}, target: first.name}, {entry: transferEntry{file: second}, target: second.name}}
 			// Simulate a destination that became occupied after planning.
 			err = store.commitTransfer(context.Background(), from, to, target, plans, mode == "move")
 			if !errors.Is(err, syscall.EEXIST) {

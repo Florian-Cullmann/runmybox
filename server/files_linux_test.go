@@ -11,8 +11,13 @@ import (
 
 func setupFiles(t *testing.T) (*review, *shareStore) {
 	t.Helper()
+	return setupFilesOnVolume(t, nil)
+}
+
+func setupFilesOnVolume(t *testing.T, volume *os.File) (*review, *shareStore) {
+	t.Helper()
 	r := setup(t)
-	store, err := newStore(r.app)
+	store, err := newStore(r.app, volume)
 	if err != nil {
 		t.Fatal(err)
 	}

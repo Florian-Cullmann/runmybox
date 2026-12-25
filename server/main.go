@@ -13,6 +13,7 @@ import (
 func main() {
 	review := flag.Bool("review", false, "create temporary accounts for a disposable guest")
 	shares := flag.Bool("shares", false, "serve the guest's pre-mounted SMB view")
+	mountedTransfers := flag.Bool("mounted-transfers", false, "use the guest's dedicated transfer filesystem")
 	flag.Parse()
 	if !*review || os.Geteuid() == 0 {
 		log.Fatal("Use the unprivileged Debian review launcher.")
@@ -36,7 +37,15 @@ func main() {
 	if err != nil {
 		log.Fatal("The desktop build is unavailable.")
 	}
-	if err := serveShares(app, *shares); err != nil {
+	var transferVolume *os.File
+	if *mountedTransfers {
+		transferVolume, err = os.Open("transfer-volume")
+		if err != nil {
+			log.Fatal("The disposable transfer filesystem is unavailable.")
+		}
+		defer transferVolume.Close()
+	}
+	if err := serveShares(app, *shares, transferVolume); err != nil {
 		log.Fatal("Cannot start the isolated file review: ", err)
 	}
 	fmt.Printf("Open %s in Safari.\n", localOrigin)
