@@ -20,6 +20,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Move and reset icons with a pointer or keyboard | [Desktop shortcuts](development/desktop-layout.md#desktop-shortcuts) |
 | Recover an unsaved text draft across sessions | [Text Editor](development/editor-drafts.md) |
 | Create local accounts and review who gains or loses folder access | [Settings → Accounts](development/folder-access.md) |
+| Enable, review and revoke password-protected downloads and guest uploads | [Guest links](development/share-links.md) |
 | Preview documents and media from two panes and check access after revocation | [File previews](development/file-previews.md) |
 | Search saved text in one folder and filter by name or file type | [File content search](development/file-search.md) |
 | Browse, rename and transfer files and compare SMB and HTTPS results | [Shared file review](development/smb.md#file-manager) |
