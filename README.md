@@ -7,7 +7,7 @@
 
 RunMyBox aims to bring network-attached storage (NAS), self-hosted apps and virtual machines together on a personal desktop in the browser. The goal is a free, open-source server operating system for homelabs, developers and small businesses.
 
-**Status — Early development.** The [local preview](#start-the-local-ui) has a desktop, app search, a file manager with sample data, Notes, Stopwatch and a [sandboxed browser](docs/development/built-in-apps.md#browser-sample). In a disposable Debian guest, [sign in locally](docs/development/local-sessions.md) and [manage users, groups and folder access in Settings](docs/development/folder-access.md). A separate [SMB and API review](docs/development/smb.md) shares generated files between clients inside that guest. Persistent accounts, File Manager access to server files and a boot image are still planned. Follow the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51) for progress.
+**Status — Early development.** The [local preview](#start-the-local-ui) has a desktop, app search, a file manager with sample data, Notes, Stopwatch and a [sandboxed browser](docs/development/built-in-apps.md#browser-sample). In a disposable Debian guest, [sign in locally](docs/development/local-sessions.md) and [manage users, groups and folder access in Settings](docs/development/folder-access.md). In [File Manager](docs/development/smb.md#file-manager), browse authorized folders, preview files and rename them across open windows. An optional SMB client sees the same files. Persistent accounts and a boot image are still planned. Follow the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51) for progress.
 
 The planned system uses Debian, a Go backend and a browser desktop built with React, TypeScript, Vite and CSS Modules. The storage architecture remains open.
 
@@ -23,7 +23,7 @@ Open **File Manager**, double-click **Photos**, select **Lake.webp** and choose 
 
 Open **Notes** twice, enter different sample text in each window and start **Stopwatch**. Use the [taskbar](docs/images/windows-overlap.webp) to switch windows or search for an app. Choose **Deutsch** to try the [sample language pack](docs/development/localization.md) without interrupting either app. Reloading clears the notes and timers and returns to English.
 
-For real file operations on Apple silicon, the [optional Debian guest](docs/development/debian-guest.md) provides a disposable copy of the sample workspace. The browser preview continues to use its own in-memory data.
+For real file operations on Apple silicon, the [optional Debian guest](docs/development/debian-guest.md) provides a disposable copy of the sample workspace. Run `npm run dev -- --server desktop` for the [signed-in desktop](docs/development/local-sessions.md#how-to-test) with real guest files. Plain `npm run dev` keeps the in-memory samples.
 
 The [authenticated desktop](docs/development/desktop-layout.md) restores each account’s window layout across browser sessions while the Go service runs. Notes text still clears on reload.
 

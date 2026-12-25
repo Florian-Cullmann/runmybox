@@ -25,7 +25,7 @@
   "minimize": "Minimize {name}",
   "maximize": "Maximize {name}",
   "restore": "Restore {name}",
-  "externalDrop": "Uploads need a server. Use sample files in this preview.",
+  "externalDrop": "File uploads aren’t available yet.",
   "incompatible": "This app cannot open that selection. Try a text file in Notes.",
   "dismiss": "Dismiss"
 }

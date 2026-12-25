@@ -128,3 +128,65 @@ func TestConcurrentFileRename(t *testing.T) {
 		}
 	}
 }
+
+func TestShareDirectories(t *testing.T) {
+	r, s := setupFiles(t)
+	robin := r.loginAs("robin", "review-test-only")
+	morgan := r.loginAs("morgan", "morgan-test-only")
+	const home = sharesURL + "/robin/entries"
+	list := func(url string) []fileInfo {
+		t.Helper()
+		var entries []fileInfo
+		if err := json.Unmarshal(r.check(request("GET", url, robin, ""), 200).Body.Bytes(), &entries); err != nil || entries == nil {
+			t.Fatal("missing listing")
+		}
+		return entries
+	}
+	roots := list(home)
+	if len(roots) != 2 || !roots[0].Directory || roots[0].Name != "Documents" || roots[0].CanRename || roots[1].CanRename {
+		t.Fatal(roots)
+	}
+	fixed, _ := json.Marshal(renameFile{Share: "robin", Name: roots[1].Name, NewName: "Other.txt", Revision: roots[1].Revision})
+	r.check(request("POST", renameURL, robin, string(fixed)), 403)
+	folder := "?folder=" + roots[0].ID
+	children := list(home + folder)
+	if len(children) != 2 || children[0].Name != "Empty" || !children[0].Directory || len(list(home+"?folder="+children[0].ID)) != 0 {
+		t.Fatal(children)
+	}
+	file := children[1]
+	if file.ID == "" || file.Modified.IsZero() || !file.CanRename {
+		t.Fatal(file)
+	}
+	r.check(request("GET", home+folder, morgan, ""), 404)
+	r.check(request("GET", sharesURL+"/morgan/entries"+folder, morgan, ""), 404)
+	r.check(request("GET", sharesURL+"/inbox/entries"+folder, robin, ""), 404)
+	r.check(request("GET", home+"?folder=..%2F..", robin, ""), 404)
+	// A user's file with the same name as a fixed note must remain editable.
+	sameName, _ := json.Marshal(renameFile{Share: "robin", Name: file.Name, NewName: noteName, Revision: file.Revision})
+	r.check(request("POST", renameURL+folder, robin, string(sameName)), 200)
+	named := list(home + folder)[1]
+	if named.Name != noteName || !named.CanRename {
+		t.Fatal(named)
+	}
+	body, _ := json.Marshal(renameFile{Share: "robin", Name: named.Name, NewName: "Renamed.txt", Revision: named.Revision})
+	r.check(request("POST", renameURL+folder, morgan, string(body)), 404)
+	r.check(request("POST", renameURL+folder, robin, string(body)), 200)
+	renamed := list(home + folder)[1]
+	if renamed.Name != "Renamed.txt" || renamed.ID != file.ID || renamed.Revision == file.Revision {
+		t.Fatal(renamed)
+	}
+	content := home + "/Renamed.txt/content" + folder + "&revision="
+	r.check(request("GET", content+file.Revision, robin, ""), 409)
+	if r.check(request("GET", content+renamed.Revision, robin, ""), 200).Body.String() != "The trail is clear.\n" {
+		t.Fatal("bytes changed")
+	}
+	if err := s.app.directory.data.Remove(s.shares[0].dir + "/Documents/Renamed.txt"); err != nil {
+		t.Fatal(err)
+	}
+	if len(list(home+folder)) != 1 {
+		t.Fatal("retained stale file")
+	}
+	r.check(request("GET", content+renamed.Revision, robin, ""), 404)
+	body, _ = json.Marshal(renameFile{Share: "robin", Name: renamed.Name, NewName: "Gone.txt", Revision: renamed.Revision})
+	r.check(request("POST", renameURL+folder, robin, string(body)), 404)
+}

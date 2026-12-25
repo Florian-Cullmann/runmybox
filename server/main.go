@@ -36,10 +36,8 @@ func main() {
 	if err != nil {
 		log.Fatal("The desktop build is unavailable.")
 	}
-	if *shares {
-		if err := serveShares(app); err != nil {
-			log.Fatal("Cannot start the isolated file review: ", err)
-		}
+	if err := serveShares(app, *shares); err != nil {
+		log.Fatal("Cannot start the isolated file review: ", err)
 	}
 	fmt.Printf("Open %s in Safari.\n", localOrigin)
 	fmt.Printf("Administrator robin · Temporary password: %s\n", robin)

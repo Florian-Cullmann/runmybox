@@ -2,6 +2,8 @@ import folder from './folder.svg'
 import type { Entry } from './workspace'
 
 const paths = {
+  refresh: 'M20 5v6h-6m6-1a8 8 0 1 0-1 7',
+  rename: 'M14 5l5 5M3 21l5-1 13-13a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16ZM4 16l4 4',
   open: 'M12 5H4v15h16v-8M14 3h7v7M21 3 10 14',
   copy: 'M9 8h11v13H9zM15 5V3H4v13h2',
   cut: 'M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm0 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8 8l12 12M8 16 20 4',
@@ -34,7 +36,7 @@ export function Icon({ name, size = 16 }: { name: keyof typeof paths, size?: num
 
 export function FileIcon({ item }: { item: Entry }) {
   if (item.denied) return <Icon name="lock" />
-  if (!item.parent) return <Icon name="drive" />
+  if (!item.parent || item.server && item.parent === 'home') return <Icon name="drive" />
   if (item.kind === 'folder') return <img src={folder} width="18" height="18" alt="" draggable={false} />
   if (item.image) return <img src={item.image} width="18" height="14" alt="" draggable={false} />
   if (item.kind === 'csv') return <span style={{ color: '#0a8550' }}><Icon name="sheet" /></span>

@@ -46,7 +46,7 @@ Keep one local record of accounts, memberships, grants and their revisions. Map 
 
 Serve the desktop and API together over local HTTPS without a cloud dependency. Keep untrusted web content off the desktop host. A [different port alone](https://www.rfc-editor.org/rfc/rfc6265.html#section-8.5) cannot isolate cookies. Built-in UI code may hide unavailable actions for clarity. The service [authorizes every request](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html).
 
-The [session endpoints](local-sessions.md#what-is-protected) under `/api/v1` are available in the guest. The [review endpoints](smb.md#file-api) implement a subset of the file operations with flat names. This table describes the longer-term proposal. IDs identify resources and never grant access.
+The [session endpoints](local-sessions.md#what-is-protected) under `/api/v1` are available in the guest. The [review endpoints](smb.md#file-api) support individual file names within registered directories identified by opaque IDs. This table describes the longer-term proposal. IDs identify resources and never grant access.
 
 | Request | Inputs and successful result |
 | --- | --- |

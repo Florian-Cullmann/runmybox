@@ -9,7 +9,7 @@ Use the [guest prerequisites](debian-guest.md#start-and-stop), **Go 1.25 or newe
 1. From the repository root, run `npm run dev -- --server desktop`. Wait for the certificate fingerprint, address and temporary credentials. Keep this terminal private.
 2. Open [the local desktop](https://127.0.0.1:8443/) in Safari. The guest creates a fresh self-signed certificate. Compare its SHA-256 fingerprint with the terminal before proceeding for this review only. Stop if they differ or you cannot verify it. Do not install a trusted root or change system trust settings.
 3. Change the language at the bottom right and check that the date and field labels follow it. Switch back to English. Enter **robin** and an incorrect password, then press Enter. Expect a generic message and a cleared password field. Try the temporary password printed for **robin** by the launcher and select the arrow in the password field. Never save it or include it in a report.
-4. Open File Manager. The taskbar shows **robin**. Reload the page. Sign-in and the [window layout](desktop-layout.md) should survive. Sample edits reset. Open the desktop in a second tab.
+4. Open File Manager. The taskbar shows **robin**. In **robin → Documents**, [rename a file](smb.md#file-manager) and reload the page. Sign-in and the [window layout](desktop-layout.md) should survive. File Manager reopens at **Shares**. Return to **Documents** to verify the new name. Open the desktop in a second tab.
 5. Select **Sign out** beside the account name and confirm. Both tabs should return to sign-in. Visit the desktop URL again. It should still require sign-in.
 6. Press **Enter** in the terminal and wait for the guest to be discarded. The next run creates new credentials. See [interrupted cleanup](debian-guest.md#repeat-a-review) if needed.
 
@@ -31,9 +31,9 @@ All changes require a matching origin and a session-bound request token. The [se
 
 ## Account and service boundaries
 
-- **Desktop users.** The launcher prints separate credentials for **robin** (account administrator) and **morgan** (ordinary user). The [Settings review](folder-access.md) uses local password verifiers. It never authenticates against Linux or assumes the identities of the similarly named Linux fixtures. A desktop login grants no shell, SSH or administrative access. File Manager still uses in-memory samples.
+- **Desktop users.** The launcher prints separate credentials for **robin** (account administrator) and **morgan** (ordinary user). The [Settings review](folder-access.md) uses local password verifiers. It never authenticates against Linux or assumes the identities of the similarly named Linux fixtures. A desktop login grants no shell, SSH or administrative access. File Manager reads [authorized guest shares](smb.md#file-manager) over HTTPS.
 - **Service.** The [launcher](../../scripts/guest/desktop.sh) uses guest privileges for setup. It runs the service as a dedicated non-login user with no effective capabilities and with privilege gains disabled. It cannot read the private or team fixture directories and has no Docker socket. Only the interactive review forwards guest loopback to Mac loopback via SSH over the VM socket.
-- **Open work.** The [proposed mapping](server-access.md#request-paths) gives each RunMyBox account a distinct OS identity for file permissions. The [SMB review](smb.md) tests fixed local identities. General identity provisioning and File Manager access to shares remain separate tasks in the [development plan](plan.md). Production account setup, certificate trust, recovery and timeout policy remain open under [Q-13](../open-questions.md#files-and-permissions) and [Q-29](../open-questions.md#development-and-testing).
+- **Open work.** The [SMB review](smb.md) tests fixed local identities. Provisioning a distinct OS identity for each RunMyBox account remains part of the [proposed mapping](server-access.md#request-paths). Production account setup, certificate trust, recovery and timeout policy remain open under [Q-13](../open-questions.md#files-and-permissions) and [Q-29](../open-questions.md#development-and-testing).
 
 ## Proof of Done
 

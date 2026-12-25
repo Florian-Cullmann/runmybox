@@ -28,7 +28,7 @@ Render the [shared layout](../../ui/src/apps/settings/Layout.tsx) with the navig
 
 ## File manager sample
 
-The [file manager](../images/files-home.webp) gets a catalog of entries from the [sample adapter](../../ui/src/apps/file-manager/sample.ts). The view accepts a catalog so contributors can test it in isolation. Each tab owns its navigation history and per-folder selections. The filter applies only to the current folder. Click to select, then press Enter or double-click to open. **Preview** shows text or a local image.
+In the standalone UI preview, [File Manager](../images/files-home.webp) uses the [sample adapter](../../ui/src/apps/file-manager/sample.ts). The [signed-in desktop](smb.md#file-manager) uses a [server adapter](../../ui/src/apps/file-manager/server.ts) instead. The view accepts a catalog so contributors can test it in isolation. Each tab owns its navigation history and per-folder selections. The filter applies only to the current folder. Click to select, then press Enter or double-click to open. **Preview** shows text or a local image.
 
 Choose **New tab** with the plus button. **Split view** opens a second pane in the current folder. Select a pane heading to send navigation to that side. The [two panes](../images/files-split.webp) have independent selections. Closing split view keeps the active pane. The folder button toggles the sidebar when space is limited. Empty and Restricted show different outcomes in the [sample workspace](sample-workspace.md).
 
@@ -42,7 +42,7 @@ Open the [sample workspace](sample-workspace.md) in two File Manager windows. Sn
 | Copy, then paste in the other window | Both copies appeared and both sources remained. The buttons and context menu work without the system clipboard. Command or Control with A, C, X or V applies to the focused listing. Synthetic Command-key events exercised selection, copy and paste. Browser-reserved keys can stay with Safari. |
 | Drag a selection into the other pane or window | [The target](../images/files-drag.webp) indicated a move. Escape cancelled before release. A second drop [moved the file](../images/files-drop.webp). Hold Option or Control to copy instead. Cut and Paste provide a pointer-free alternative. |
 | Restore the left window and drag two text files onto Notes | [A new note](../images/files-note.webp) contained both texts. Originals remained. Alternatively copy the files and use **Paste copied text files** in the Notes action menu. |
-| Drop an external file | A synthetic file drop showed that uploads need a server. No data entered the sample drive. Real uploads belong to #21. |
+| Drop an external file | A synthetic file drop showed that uploads are unavailable. No data entered the sample drive. Real uploads belong to #21. |
 
 These checks used generated data with the page's clipboard read and write methods replaced by rejecting stubs. The desktop made no calls to them. SafariDriver sent drag start without a native drop in the initial check. Internal transfers now use captured pointer events and registered drop targets. The desktop clipboard lives in memory and never reads the operating system clipboard. Native text editing remains with the browser.
 

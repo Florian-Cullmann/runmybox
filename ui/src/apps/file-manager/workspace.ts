@@ -5,6 +5,8 @@ export interface Entry {
   kind: 'folder' | 'text' | 'image' | 'csv' | 'binary'
   modified: string
   denied?: boolean
+  server?: { share: string, folder?: string, revision?: string, canRename?: boolean }
+  problem?: 'missing' | 'forbidden' | 'offline'
   text?: string
   image?: string
   size?: number
@@ -24,7 +26,7 @@ export function catalog(entries: readonly Entry[]) {
     while (chain[0].parent) chain.unshift(get(chain[0].parent))
     return chain
   }
-  return { entries, get, children, path }
+  return { entries, get, children, path, has: (id: string) => index.has(id) }
 }
 
 export type Catalog = ReturnType<typeof catalog>
@@ -56,4 +58,19 @@ export function navigate(pane: Pane, destination: string | number): Pane {
 
 export function select(pane: Pane, ids: string[]): Pane {
   return { ...pane, selections: { ...pane.selections, [location(pane)]: ids } }
+}
+
+// A refresh may withdraw a whole share. Drop inaccessible history and
+// selections, falling back to the closest surviving ancestor or Shares.
+export function reconcile(pane: Pane, catalog: Catalog): Pane {
+  const valid = pane.history.map(id => catalog.has(id))
+  const history = pane.history.filter((_, i) => valid[i])
+  const selections: Pane['selections'] = {}
+  for (const [folder, ids] of Object.entries(pane.selections)) {
+    if (!catalog.has(folder)) continue
+    selections[folder] = ids.filter(id => catalog.has(id) && catalog.get(id).parent === folder)
+  }
+  const cursor = valid.slice(0, pane.cursor + 1).filter(Boolean).length - 1
+  if (cursor < 0) return newPane('home')
+  return { history, cursor, selections, query: valid[pane.cursor] ? pane.query : '' }
 }

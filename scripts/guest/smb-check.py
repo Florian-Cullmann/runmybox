@@ -169,6 +169,19 @@ admin.create("transfers", "transfer.txt", payload)
 assert client("morgan", "transfers").loadfile("transfer.txt") == payload
 print("Viewer reads Inbox only, denied writes, renames and Transfers")
 
+home = client("robin", "robin")
+assert not home.list(r"Documents\Empty")
+home.savefile(r"Documents\Proof.txt", payload)
+root = admin.call("shares/robin/entries")
+folder = next(item["id"] for item in root if item["name"] == "Documents")
+children = admin.call("shares/robin/entries?folder=" + folder)
+proof = next(item for item in children if item["name"] == "Proof.txt")
+admin.call("files/rename?folder=" + folder, {"share": "robin", "name": proof["name"],
+           "newName": "Renamed.txt", "revision": proof["revision"]})
+assert home.loadfile(r"Documents\Renamed.txt") == payload
+denied(lambda: home.loadfile(r"Documents\Proof.txt"))
+print("SMB nested file -> HTTPS rename -> identical SMB bytes and empty sibling directory")
+
 held = morgan.create("log.txt", DesiredAccess=1, ShareAccess=7, CreateDisposition=smb.FILE_OPEN)
 assert morgan.read(held, 0, 3) == payload[:3]
 held_write = morgan.create("draft.txt", DesiredAccess=2, ShareAccess=7, CreateDisposition=smb.FILE_CREATE)
