@@ -49,6 +49,22 @@ func TestLayoutAcrossSessions(t *testing.T) {
 	}
 }
 
+func TestWallpaperIsolation(t *testing.T) {
+	r := setup(t)
+	first := r.signIn()
+	other := r.loginAs("morgan", "morgan-test-only")
+	body := `{"version":1,"revision":0,"windows":[],"preferences":{"wallpaper":"tide"}}`
+	r.check(request("PUT", layoutPath, first, strings.Replace(body, "tide", "https://example.invalid", 1)), 400)
+	r.check(request("PUT", layoutPath, first, body), 204)
+	if p := r.readLayout(r.signIn()).Preferences; p == nil || p.Wallpaper != "tide" {
+		t.Fatal("lost wallpaper on a second sign-in")
+	}
+	if r.readLayout(other).Preferences != nil {
+		t.Fatal("another user inherited the wallpaper")
+	}
+	r.check(request("PUT", layoutPath, first, body), 409)
+}
+
 func TestLayoutAuthorization(t *testing.T) {
 	r := setup(t)
 	auth := r.signIn()

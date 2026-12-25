@@ -9,7 +9,6 @@ body {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   height: 100dvh;
-  background: #153f63 url('./desktop/lake.webp') center / cover no-repeat;
   isolation: isolate;
 }
 
