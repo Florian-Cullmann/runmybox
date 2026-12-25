@@ -8,13 +8,22 @@ import (
 
 const layoutPath = "/api/v1/desktop/layout"
 
+type widgetPosition struct {
+	Left int `json:"left"`
+	Top  int `json:"top"`
+}
+
 type desktopPreferences struct {
-	Wallpaper string `json:"wallpaper,omitempty"`
+	Clock     *widgetPosition `json:"clock,omitempty"`
+	Wallpaper string          `json:"wallpaper,omitempty"`
 }
 
 func (p *desktopPreferences) valid() bool {
 	if p == nil {
 		return true
+	}
+	if pos := p.Clock; pos != nil && (pos.Left < 0 || pos.Left > 1e6 || pos.Top < 0 || pos.Top > 1e6) {
+		return false
 	}
 	switch p.Wallpaper {
 	case "", "lake", "tide", "dusk", "iris":
