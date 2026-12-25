@@ -1,0 +1,10 @@
+{
+  "name": "Nach Namen filtern",
+  "contents": "Inhalt",
+  "term": "Dateiinhalte durchsuchen",
+  "format": "Dateityp",
+  "both": "TXT und CSV",
+  "prompt": "Text eingeben, um Dateien in diesem Ordner zu durchsuchen.",
+  "searching": "Suche läuft…",
+  "failed": "Suche nicht verfügbar. Aktualisiere die Ansicht, um es erneut zu versuchen."
+}

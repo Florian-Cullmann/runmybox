@@ -3,6 +3,8 @@ import { Language } from '../../i18n'
 import { SessionToken } from '../../desktop/SessionToken'
 import { PhoneView } from '../../desktop/phone/view'
 import { PhoneNavigation } from './PhoneNavigation'
+import { ContentSearch, ContentToggle, searchMessages } from './search/ContentSearch'
+import { useSearch } from './search/search'
 import { Rename } from './Rename'
 import { ServerPreview } from './ServerPreview'
 import { TransferConflicts } from './TransferConflicts'
@@ -27,9 +29,10 @@ function newTab(id: number, folder: string): Tab {
   return { id, panes: [newPane(folder)], active: 0, preview: false }
 }
 
-function visible(catalog: Catalog, pane: Pane, language: string) {
+function visible(catalog: Catalog, pane: Pane, language: string, search: ReturnType<typeof useSearch>) {
   const term = pane.query.trim().toLocaleLowerCase(language)
-  return catalog.children(location(pane)).filter(entry => entry.name.toLocaleLowerCase(language).includes(term))
+  return catalog.children(location(pane)).filter(entry =>
+    (!search || search.ids?.has(entry.id)) && entry.name.toLocaleLowerCase(language).includes(term))
 }
 
 type Outcome = 'conflict' | 'blocked' | 'moved' | 'added'
@@ -65,6 +68,8 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
   const [active, setActive] = useState(1)
   const [previewRequest, setPreviewRequest] = useState(0)
   const [toggleSidebar, setToggleSidebar] = useState(false)
+  const tab = tabs.find(item => item.id === active)!
+  const searches = [useSearch(catalog, tab.panes[0], server), useSearch(catalog, tab.panes[1], server)]
   if (previous !== catalog) {
     setPrevious(catalog)
     if (server) {
@@ -79,11 +84,11 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
       return null
     }
   }
-  const tab = tabs.find(item => item.id === active)!
   const pane = tab.panes[tab.active]
   const folder = catalog.get(location(pane))
+  const canSearch = !!server && !!folder.server && !folder.problem
   const split = tab.panes.length === 2
-  const items = visible(catalog, pane, language)
+  const items = visible(catalog, pane, language, searches[tab.active])
   const picked = items.filter(item => pane.selections[folder.id]?.includes(item.id))
   const selected = picked[0]
   const phonePreview = phone && tab.preview && picked.length === 1 && selected.kind !== 'folder' ? selected : undefined
@@ -206,7 +211,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
       {phone && <div inert={modal}>
         <PhoneNavigation key={folder.id} pane={pane} folder={folder} preview={phonePreview} folders={folders}
           toggleFolders={() => setFolders(!folders)} go={go} closePreview={() => update({ preview: false })}
-          filter={query => change(tab.active, { ...pane, query })}
+          filter={(query, content) => change(tab.active, { ...pane, query, content })}
           server={server && { busy: server.busy, refresh, rename: startRename }} />
       </div>}
       {!phone && <div className={styles.navigation} inert={modal}>
@@ -230,9 +235,14 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
           onClick={refresh}><Icon name="refresh" /></button>}
         <label className={styles.search}>
           <Icon name="search" />
-          <input type="search" placeholder={strings.search} aria-label={strings.filter} value={pane.query}
+          <input type="search" placeholder={canSearch ? searchMessages.get(language).name : strings.search}
+            aria-label={canSearch ? searchMessages.get(language).name : strings.filter} value={pane.query}
             onChange={event => change(tab.active, { ...pane, query: event.target.value })} />
         </label>
+        {canSearch && <ContentToggle value={pane.content} change={content => change(tab.active, { ...pane, content })} />}
+      </div>}
+      {canSearch && pane.content && !(phone && (folders || phonePreview)) && <div inert={modal}>
+        <ContentSearch value={pane.content} change={content => change(tab.active, { ...pane, content })} />
       </div>}
       {!phone && <div className={styles.tools} inert={modal}>
         <div className={styles.tabs}>
@@ -278,9 +288,10 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
         }} />}
         <div className={styles.panes} hidden={phone && (folders || !!phonePreview)}>
           {tab.panes.map((view, index) => (!phone || index === tab.active) && (
-            <Listing filtered={!!view.query.trim()} key={`${active}-${index}`} title={index ? strings.secondary : strings.primary}
+            <Listing filtered={!!view.query.trim() || !!view.content} key={`${active}-${index}`} title={index ? strings.secondary : strings.primary}
               folder={catalog.get(location(view))} active={index === tab.active} split={!phone && split}
-              entries={visible(catalog, view, language)} selected={view.selections[location(view)] ?? []}
+              searchMessage={searches[index]?.message}
+              entries={visible(catalog, view, language, searches[index])} selected={view.selections[location(view)] ?? []}
               server={server && { token: server.token, rename: startRename, refresh }}
               bridge={bridge} copy={copy} paste={paste} pasteLabel={pasteLabel} transferring={!!transferring}
               activate={() => { if (index !== tab.active) update({ active: index }) }}
@@ -326,7 +337,8 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
       <footer>
         {transferring ? <span role="status">{strings[transferring === 'copy' ? 'copying' : 'moving']}</span> :
           result === 'renamed' ? <span role="status">{strings.renamed}</span> :
-          notice ? <span role="status">{strings[notice]}</span> : !folder.denied && !folder.problem && <span>{strings.items} · {items.length} {picked.length > 0 && `  |  ${strings.selected} · ${picked.length}`}</span>}
+          notice ? <span role="status">{strings[notice]}</span> : !folder.denied && !folder.problem && !searches[tab.active]?.message &&
+            <span>{strings.items} · {items.length} {picked.length > 0 && `  |  ${strings.selected} · ${picked.length}`}</span>}
         <span>{server ? server.busy ? strings.loading : strings.server : strings.sample}</span>
       </footer>
     </div>

@@ -1,0 +1,10 @@
+{
+  "name": "Filter by name",
+  "contents": "Contents",
+  "term": "Search file contents",
+  "format": "File type",
+  "both": "TXT and CSV",
+  "prompt": "Enter text to search files in this folder.",
+  "searching": "Searching…",
+  "failed": "Search unavailable. Refresh to try again."
+}

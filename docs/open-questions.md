@@ -74,6 +74,8 @@ Related [file requirements](requirements.md#files-and-collaboration) and [access
 
 **Q-10 · Guest decision.** The [preview formats](development/file-previews.md#formats) apply to readable files on the signed-in desktop’s registered shares, up to 1 MiB per file.
 
+**Q-10 · Guest search.** [Content search](development/file-search.md) covers saved UTF-8 TXT and CSV files directly in the current folder on an authorized registered share. Production formats and locations remain open.
+
 **Open decisions**
 
 - **Q-09** How should production storage discover and register the mounts used by [FILE-03](requirements.md#files-and-collaboration)? The [guest transfer review](development/smb.md#file-transfers) registers its backing mounts explicitly.
@@ -86,7 +88,7 @@ Related [file requirements](requirements.md#files-and-collaboration) and [access
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
-| A-05 | Different access paths can present the same files while respecting each actor's rights. | The [guest matrix](development/smb.md#proof-of-done) covers two SMB and API users and a restricted app identity. Repeat with File Manager, deployed apps and search after permission changes. |
+| A-05 | Different access paths can present the same files while respecting each actor's rights. | The [guest matrix](development/smb.md#proof-of-done) covers two SMB and API users and a restricted app identity. [File Manager search](development/file-search.md#proof-of-done) checks permission changes and SMB renames. Repeat with deployed apps. |
 | A-06 | File operations can recover predictably after interruption. | Interrupt a real multi-file transfer, change one target via SMB, then inspect partial files, the resume prompt and final contents for duplication or loss. |
 
 ## Storage and recovery
