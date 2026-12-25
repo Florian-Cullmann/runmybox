@@ -1,6 +1,6 @@
 # Development plan
 
-The [GitHub overview](https://github.com/Florian-Cullmann/runmybox/issues/51) tracks 50 tasks across [seven milestones](https://github.com/Florian-Cullmann/runmybox/milestones). Each milestone has a demonstrable outcome. There are no target dates or release commitments. Follow the [review policy](workflow.md#review-and-merge) and confirm the scope of each task before starting implementation.
+The [GitHub overview](https://github.com/Florian-Cullmann/runmybox/issues/51) tracks 59 tasks across [eight milestones](https://github.com/Florian-Cullmann/runmybox/milestones). Each milestone has a demonstrable outcome. There are no target dates or release commitments. Follow the [review policy](workflow.md#review-and-merge) and confirm the scope of each task before starting implementation.
 
 ## Where to start
 
@@ -126,3 +126,21 @@ Use the [development workflow](workflow.md) for separate task worktrees, sequent
 | [#48 Run and manage virtual machines on supported server hardware](https://github.com/Florian-Cullmann/runmybox/issues/48) | [#46](https://github.com/Florian-Cullmann/runmybox/issues/46) | VM-01, OPS-01, ACCESS-02, CORE-02, Q-24 |
 | [#49 Verify offline use and responsiveness under a shared workload](https://github.com/Florian-Cullmann/runmybox/issues/49) | [#15](https://github.com/Florian-Cullmann/runmybox/issues/15), [#21](https://github.com/Florian-Cullmann/runmybox/issues/21), [#23](https://github.com/Florian-Cullmann/runmybox/issues/23), [#38](https://github.com/Florian-Cullmann/runmybox/issues/38), [#41](https://github.com/Florian-Cullmann/runmybox/issues/41), [#46](https://github.com/Florian-Cullmann/runmybox/issues/46) | CORE-01, CORE-02, CORE-03, CORE-04, HOST-01, UX-02, Q-03, Q-04, A-02, TEST-05 |
 | [#50 Document source access, component licenses and distribution obligations](https://github.com/Florian-Cullmann/runmybox/issues/50) | [#35](https://github.com/Florian-Cullmann/runmybox/issues/35), [#46](https://github.com/Florian-Cullmann/runmybox/issues/46) | CORE-01, CORE-07, CORE-09, DEV-01, Q-01, REVIEW-04 |
+
+## M8 Desktop Experience & Personalization
+
+[Milestone 8](https://github.com/Florian-Cullmann/runmybox/milestone/8) · Personalize the desktop, open apps from Start, review notifications and lock the session. Demonstrate two independent accounts, a smaller screen and reduced motion in Safari.
+
+The desktop and local session prerequisites are in place. Start and taskbar changes share launcher controls. Coordinate keyboard focus and test both changes together. Shortcut and widget placement also need a combined check on a smaller screen. The notification center can use local events before [#44](https://github.com/Florian-Cullmann/runmybox/issues/44) supplies system warnings.
+
+| Task | Requires | Reference IDs |
+| --- | --- | --- |
+| [#71 Switch the desktop and built-in apps between light and dark mode](https://github.com/Florian-Cullmann/runmybox/issues/71) | [#17](https://github.com/Florian-Cullmann/runmybox/issues/17), [#24](https://github.com/Florian-Cullmann/runmybox/issues/24) | DESK-09, UX-01, UX-04, OPS-01, Q-31 |
+| [#72 Choose and reset the desktop wallpaper](https://github.com/Florian-Cullmann/runmybox/issues/72) | [#17](https://github.com/Florian-Cullmann/runmybox/issues/17), [#24](https://github.com/Florian-Cullmann/runmybox/issues/24) | DESK-10, UX-04, CORE-03, OPS-01, Q-31 |
+| [#73 Pin and reorder apps on the taskbar](https://github.com/Florian-Cullmann/runmybox/issues/73) | [#11](https://github.com/Florian-Cullmann/runmybox/issues/11), [#24](https://github.com/Florian-Cullmann/runmybox/issues/24) | DESK-11, DESK-01, DESK-02, UX-01, Q-31 |
+| [#74 Arrange desktop shortcuts freely and restore their positions](https://github.com/Florian-Cullmann/runmybox/issues/74) | [#14](https://github.com/Florian-Cullmann/runmybox/issues/14), [#24](https://github.com/Florian-Cullmann/runmybox/issues/24) | DESK-12, DESK-03, DESK-04, DESK-06, Q-31 |
+| [#75 Launch apps from a keyboard-accessible Start menu](https://github.com/Florian-Cullmann/runmybox/issues/75) | [#11](https://github.com/Florian-Cullmann/runmybox/issues/11) | DESK-13, DESK-05, UX-01, CORE-08 |
+| [#76 Review desktop notifications in one place](https://github.com/Florian-Cullmann/runmybox/issues/76) | [#11](https://github.com/Florian-Cullmann/runmybox/issues/11), [#16](https://github.com/Florian-Cullmann/runmybox/issues/16) | DESK-14, UX-03, CORE-05, ACCESS-02, Q-19, Q-32 |
+| [#77 Add and arrange optional desktop widgets](https://github.com/Florian-Cullmann/runmybox/issues/77) | [#24](https://github.com/Florian-Cullmann/runmybox/issues/24) | DESK-15, UX-01, CORE-05, CORE-06, Q-31, Q-33 |
+| [#78 Refine window transitions and visual states](https://github.com/Florian-Cullmann/runmybox/issues/78) | [#12](https://github.com/Florian-Cullmann/runmybox/issues/12), [#15](https://github.com/Florian-Cullmann/runmybox/issues/15) | DESK-16, DESK-02, UX-02, UX-04, Q-06 |
+| [#79 Lock and unlock the signed-in desktop](https://github.com/Florian-Cullmann/runmybox/issues/79) | [#16](https://github.com/Florian-Cullmann/runmybox/issues/16), [#24](https://github.com/Florian-Cullmann/runmybox/issues/24) | DESK-17, DESK-06, CORE-05, ACCESS-02, Q-13, Q-34 |

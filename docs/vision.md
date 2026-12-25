@@ -29,9 +29,13 @@ In the 1672 × 941 reference, the centered file manager occupies about half the 
 | File manager | Put navigation, breadcrumbs and search above a compact action bar. Place favorites, the folder tree and storage usage in a narrow left pane. Keep the main file list aligned in columns with small icons and fine separators. |
 | Interaction | Highlight the selected row and current folder in light blue. Show a compact context menu beside the pointer with grouped commands, action icons and right-aligned shortcuts. Keep the selected item visible while the menu is open. |
 
-Use the concept to judge hierarchy, density and interaction states. The sample language, specific commands, files and artwork are illustrative. English remains the default interface language.
+Use the concept to judge hierarchy, density and interaction states. It shows the default light appearance. Users should be able to change the theme, wallpaper and shortcut arrangement while retaining the same familiar controls. The sample language, specific commands, files and artwork are illustrative. English remains the default interface language.
 
 ## A day on the desktop
+
+### Make the desktop your own
+
+A user switches to dark mode, pins the apps they use every day and places a widget beside their shortcuts. They open a less familiar app from Start and check a notification without losing their place. Before leaving a shared screen, they lock the desktop. On return, they authenticate to resume their work.
 
 ### Organize a shared folder
 
