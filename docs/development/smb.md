@@ -2,6 +2,8 @@
 
 The [#18](https://github.com/Florian-Cullmann/runmybox/issues/18) review uses real files in a disposable Debian guest. A desktop session, an SMB3 client and a restricted app can read the same Inbox bytes. Changing Field team membership in [Settings](folder-access.md) affects both protocols. [File Manager](#file-manager) uses that session to browse shares and rename files in [#19](https://github.com/Florian-Cullmann/runmybox/issues/19).
 
+For configured accounts and larger files across a guest restart, see the separate [isolated LAN review](persistent-lan.md).
+
 ## How to test
 
 Use the [Apple silicon guest prerequisites](debian-guest.md#start-and-stop), Go 1.25 or newer and one free review slot. Keep other worktrees out of the guest. Use generated data only.

@@ -87,6 +87,8 @@ export async function loadShares(token: string, signal: AbortSignal, rootName: s
   const response = await request('shares', token, signal)
   const shares: string[] = await response.json()
   const policy = response.headers.get('X-RunMyBox-Sharing')
+  // Only the isolated persistent LAN review advertises the larger limit.
+  const uploadMiB = response.headers.get('X-RunMyBox-Upload-Limit') === '8388608' ? 8 : 1
   const [undoKind, reference] = response.headers.get('X-RunMyBox-Undo')?.split(' ') ?? []
   const undo: UndoOffer | undefined = (undoKind === 'rename' || undoKind === 'move') && reference ?
     { kind: undoKind, token: reference } : undefined
@@ -107,7 +109,7 @@ export async function loadShares(token: string, signal: AbortSignal, rootName: s
         }
         return row.directory ? visit(entry) : [entry]
       }))
-      return [{ ...root, server: { ...root.server!, drive } }, ...branches.flat()]
+      return [{ ...root, server: { ...root.server!, drive, uploadMiB } }, ...branches.flat()]
     } catch (error) {
       if (signal.aborted || problem(error) === 'expired') throw error
       const reason = problem(error)

@@ -15,7 +15,7 @@
   "refresh": "Refresh uploads",
   "uploadMismatch": "The selected files differ from the originals. Choose the original files.",
   "uploadUnavailable": "This upload is no longer available. Refresh uploads.",
-  "uploadInvalid": "The selection exceeds the review limits. Choose up to 128 files of at most 1 MiB with portable names.",
+  "uploadInvalid": "The selection exceeds the review limits. Choose up to 128 files of at most {limit} MiB with portable names.",
   "uploadDestinationChanged": "The destination changed. Check its contents, then discard the remainder and start a new upload.",
   "uploadBytesDiffer": "The uploaded bytes differ from the original. Discard the remainder and choose the original file.",
   "invalid": "The file selection is invalid. Check the names and choose the files again.",

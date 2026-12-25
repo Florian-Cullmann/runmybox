@@ -20,7 +20,7 @@ function unfinished(changed = false): UploadBatch {
   ] }
 }
 
-function desktop(initial?: UploadBatch, stall = false) {
+function desktop(initial?: UploadBatch, stall = false, uploadMiB?: number) {
   let pending = initial
   let interrupted = false
   const writes: { path: string, body: unknown }[] = []
@@ -55,7 +55,7 @@ function desktop(initial?: UploadBatch, stall = false) {
     return Response.json(result)
   }))
   const reopen = () => render(<FileManager catalog={catalog([
-    { id: 'home', name: 'Inbox', modified: '', kind: 'folder', server: { share: 'inbox' } },
+    { id: 'home', name: 'Inbox', modified: '', kind: 'folder', server: { share: 'inbox', uploadMiB } },
   ])} server={{ token: 'bound', busy: false }} />)
   const view = reopen()
   const choose = (...files: File[]) => fireEvent.change(view.container.querySelector('input[type=file]')!, { target: { files } })
@@ -119,4 +119,20 @@ it('aborts the outstanding request when the pane closes and still asks after reo
   await screen.findByText('Unfinished upload')
   expect(screen.getByRole('button', { name: 'Resume…' })).toBeTruthy()
   expect(writes).toHaveLength(3)
+})
+
+it('accepts larger files in a registered LAN share and keeps the original guest limit', async () => {
+  const file = new File([new Uint8Array(1024 * 1024 + 1)], 'From LAN.bin')
+  const normal = desktop()
+  normal.choose(file)
+  await screen.findByText(/at most 1 MiB/)
+  expect(normal.writes).toEqual([])
+  normal.close()
+  const lan = desktop(undefined, false, 8)
+  lan.choose(file)
+  await screen.findByText('Upload complete.')
+  expect(lan.writes).toHaveLength(18)
+  lan.choose(new File([new Uint8Array(8 * 1024 * 1024 + 1)], 'Too large.bin'))
+  await screen.findByText(/at most 8 MiB/)
+  expect(lan.writes).toHaveLength(18)
 })

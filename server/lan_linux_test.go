@@ -1,0 +1,114 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"path/filepath"
+	"syscall"
+	"testing"
+)
+
+func lanFixture(t *testing.T) (*review, *lanRegistration, *os.File, *os.File) {
+	t.Helper()
+	r := setup(t)
+	d := r.app.directory
+	reg := &lanRegistration{Group: d.groups[0].Folder.ID, Users: []string{"robin", "morgan"}}
+	main, err := d.data.Open(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { main.Close() })
+	path := t.TempDir()
+	if err := os.Mkdir(filepath.Join(path, "transfers"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	other, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { other.Close() })
+	return r, reg, main, other
+}
+
+func TestLANReindex(t *testing.T) {
+	r, reg, primary, other := lanFixture(t)
+	first, err := persistentShares(r.app, reg, primary, other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.viewerKey != "" || first.registeredUser("alex") || first.allowed("robin", first.shares[0], true) {
+		t.Fatal("unregistered drive or identity allowed")
+	}
+	note := first.shares[2].files[noteName]
+	if !note.protected {
+		t.Fatal("original note lost protection")
+	}
+	folder, err := first.subdir(first.shares[3], "Project")
+	if err != nil {
+		t.Fatal(err)
+	}
+	content := bytes.Repeat([]byte{92}, maxFile+17)
+	doc, err := first.create(folder, "Larger.bin", content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := first.create(folder, "Larger.bin", nil); !errors.Is(err, syscall.EEXIST) {
+		t.Fatal("duplicate accepted")
+	}
+	if _, err := first.create(folder, "Too large.bin", make([]byte, lanMaxFile+1)); !errors.Is(err, syscall.EINVAL) {
+		t.Fatal("oversize accepted")
+	}
+	second, err := persistentShares(r.app, reg, primary, other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored := second.shares[3].children["Project"].files[doc.name]
+	data := make([]byte, len(content))
+	n, err := second.read(restored, data, 0)
+	if n != len(content) || err != nil || !bytes.Equal(data, content) || restored.id == doc.id || restored.revision == doc.revision || !second.shares[2].files[noteName].protected {
+		t.Fatal("file identity or data incorrect after restart")
+	}
+	r.handler = r.app.handler()
+	auth := r.signIn()
+	r.check(request("GET", sharesURL+"/transfers/entries", auth, ""), 404)
+	viewerRequest := request("GET", sharesURL, ticket{}, "")
+	viewerRequest.Header.Set("Authorization", "Bearer ")
+	r.check(viewerRequest, 401)
+}
+
+func TestLANRejectChangedRoots(t *testing.T) {
+	for _, kind := range []string{"unknown user", "missing group", "duplicate user", "missing note", "link", "hard link", "hidden", "oversized"} {
+		t.Run(kind, func(t *testing.T) {
+			r, reg, primary, other := lanFixture(t)
+			path := filepath.Join(other.Name(), "transfers", "Test")
+			var err error
+			switch kind {
+			case "unknown user":
+				reg.Users[0] = "alex"
+			case "missing group":
+				reg.Group = "different"
+			case "duplicate user":
+				reg.Users[0] = reg.Users[1]
+			case "missing note":
+				err = r.app.directory.data.Remove(reg.Group + "/" + noteName)
+			case "link":
+				err = os.Symlink(other.Name(), path)
+			case "hard link":
+				if err = os.WriteFile(path, []byte("sample"), 0600); err == nil {
+					err = os.Link(path, path+"2")
+				}
+			case "hidden":
+				err = os.WriteFile(filepath.Join(other.Name(), "transfers", ".hidden"), nil, 0600)
+			case "oversized":
+				err = os.WriteFile(path, make([]byte, lanMaxFile+1), 0600)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := persistentShares(r.app, reg, primary, other); err == nil {
+				t.Fatal("unexpected object or mapping accepted")
+			}
+		})
+	}
+}

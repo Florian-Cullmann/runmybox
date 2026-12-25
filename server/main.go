@@ -20,6 +20,7 @@ func main() {
 	mountedTransfers := flag.Bool("mounted-transfers", false, "use the guest's dedicated transfer filesystem")
 	helperFD := flag.Uint("containers-fd", 0, "private channel to the disposable container helper")
 	storageFD := flag.Uint("storage-fd", 0, "private channel to the disposable storage helper")
+	lan := flag.Bool("lan-review", false, "use the isolated persistent LAN review")
 	flag.Parse()
 	if os.Geteuid() == 0 || flag.NArg() != 0 || (*state == "" && (!*review || *initialize)) ||
 		(*state != "" && (*shares || *mountedTransfers || *helperFD != 0)) ||
@@ -31,6 +32,15 @@ func main() {
 		log.Fatal("Build the desktop before starting the service.")
 	}
 	defer root.Close()
+	if *lan {
+		if !*review || *state != "" || *shares || *mountedTransfers || *helperFD != 0 || *storageFD != 0 {
+			log.Fatal("Use the isolated LAN launcher.")
+		}
+		if err := runLAN(root.FS()); err != nil {
+			log.Fatal("LAN review stopped. Check the original registered drives, accounts and isolated network locally.")
+		}
+		return
+	}
 	if *state != "" {
 		if err := runAccounts(root.FS(), *state, *initialize, *review); err != nil {
 			log.Fatal(err)

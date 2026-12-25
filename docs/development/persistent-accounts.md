@@ -4,7 +4,7 @@
 
 In the **accounts** review, the operator checks the server certificate fingerprint at the console, then creates the first administrator in Safari with a one-time code. The service keeps accounts and settings through restarts. **Ending the guest deletes the entire test environment.** Use generated data only.
 
-This mode exposes the desktop and [Settings → Accounts](folder-access.md) over loopback. Use **My folders** in Settings to verify access to a folder's generated note. The [temporary desktop](local-sessions.md) still supports its original sample accounts and File Manager. Persistent LAN access through File Manager and SMB belongs to [#107](https://github.com/Florian-Cullmann/runmybox/issues/107).
+This mode exposes the desktop and [Settings → Accounts](folder-access.md) over loopback. Use **My folders** in Settings to verify access to a folder's generated note. The [temporary desktop](local-sessions.md) still supports its original sample accounts and File Manager. The [isolated LAN review](persistent-lan.md) uses persistent accounts with File Manager and SMB.
 
 ## How to test
 

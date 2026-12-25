@@ -29,6 +29,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Preview documents and media from two panes and check access after revocation | [File previews](development/file-previews.md) |
 | Search saved text in one folder and filter by name or file type | [File content search](development/file-search.md) |
 | Browse, rename and transfer files and compare SMB and HTTPS results | [Shared file review](development/smb.md#file-manager) |
+| Check persistent folders with a separate SMB client after an offline restart | [Isolated LAN review](development/persistent-lan.md) |
 | Upload local files and resume or discard interrupted uploads | [Local file uploads](development/smb.md#local-file-uploads) |
 | Create or extract ZIP files, undo a move or review permanent deletion | [File Manager actions](development/file-actions.md) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |

@@ -26,6 +26,7 @@ const (
 
 type shareStore struct {
 	app       *service
+	lan       *lanRegistration
 	root      *os.File
 	viewerKey string
 	shares    []*share
@@ -279,7 +280,7 @@ func (s *shareStore) readNote(dir string) (string, error) {
 }
 
 func (s *shareStore) allowed(actor string, sh *share, write bool) bool {
-	if sh == nil {
+	if sh == nil || s.app.directory.unavailable() || (s.lan != nil && !s.lan.mounted()) {
 		return false
 	}
 	for {
@@ -292,11 +293,11 @@ func (s *shareStore) allowed(actor string, sh *share, write bool) bool {
 		sh = sh.parent
 	}
 	if actor == viewer {
-		return !write && sh.id == "inbox"
+		return s.lan == nil && !write && sh.id == "inbox"
 	}
 	d := s.app.directory
 	u := d.users[actor]
-	if u == nil || !u.desktop || (actor != "robin" && actor != "morgan") {
+	if u == nil || !u.desktop || !s.registeredUser(actor) {
 		return false
 	}
 	if sh.owner != "" {
@@ -322,9 +323,13 @@ const resolve = unix.RESOLVE_BENEATH | unix.RESOLVE_NO_SYMLINKS | unix.RESOLVE_N
 
 // Kernel mount IDs distinguish bind mounts even when they share a device.
 func directoryMount(dir *os.File) (uint64, error) {
+	return directoryMountAt(int(dir.Fd()), "", unix.AT_EMPTY_PATH)
+}
+
+func directoryMountAt(fd int, path string, flags int) (uint64, error) {
 	const fields = unix.STATX_TYPE | unix.STATX_MNT_ID
 	var stat unix.Statx_t
-	if err := unix.Statx(int(dir.Fd()), "", unix.AT_EMPTY_PATH, fields, &stat); err != nil {
+	if err := unix.Statx(fd, path, flags, fields, &stat); err != nil {
 		return 0, err
 	}
 	if stat.Mask&fields != fields {
@@ -355,7 +360,7 @@ func (s *shareStore) open(d *document, flags int) (*os.File, *unix.Stat_t, error
 		return nil, nil, err
 	}
 	var st unix.Stat_t
-	if err = unix.Fstat(fd, &st); err != nil || st.Mode&unix.S_IFMT != unix.S_IFREG || st.Nlink != 1 || (d.inode != 0 && d.inode != st.Ino) || st.Size > maxFile {
+	if err = unix.Fstat(fd, &st); err != nil || st.Mode&unix.S_IFMT != unix.S_IFREG || st.Nlink != 1 || (d.inode != 0 && d.inode != st.Ino) || st.Size > s.fileLimit() {
 		unix.Close(fd)
 		return nil, nil, syscall.EACCES
 	}
@@ -385,7 +390,7 @@ func (s *shareStore) read(d *document, buf []byte, off int64) (int, error) {
 }
 
 func (s *shareStore) create(sh *share, name string, data []byte) (*document, error) {
-	if !validName(name) || len(data) > maxFile {
+	if !validName(name) || int64(len(data)) > s.fileLimit() {
 		return nil, syscall.EINVAL
 	}
 	if existing := sh.files[name]; existing != nil {
@@ -394,8 +399,13 @@ func (s *shareStore) create(sh *share, name string, data []byte) (*document, err
 		}
 		return nil, syscall.EEXIST
 	}
-	if len(sh.files) >= maxEntries {
+	if len(sh.files)+len(sh.children) >= maxEntries {
 		return nil, syscall.ENOSPC
+	}
+	// FUSE creates an empty new file for a streaming writer. A complete
+	// HTTP body can instead be staged outside the exported tree.
+	if s.lan != nil && data != nil {
+		return s.createLANFile(sh, name, data)
 	}
 	d := &document{parent: sh, id: rand.Text(), name: name, revision: rand.Text()}
 	f, stat, err := s.open(d, unix.O_RDWR|unix.O_CREAT|unix.O_EXCL)

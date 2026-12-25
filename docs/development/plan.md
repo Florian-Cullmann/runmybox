@@ -4,7 +4,7 @@ The [GitHub overview](https://github.com/Florian-Cullmann/runmybox/issues/51) tr
 
 ## Where to start
 
-The current priority is the [first home server deployment](#m9-first-home-server-deployment). With the [storage comparison](storage-comparison.md) and [offline administrator setup](persistent-accounts.md) in place, test [guided expansion](storage-expansion.md) in [#40](https://github.com/Florian-Cullmann/runmybox/issues/40) and USB boot and replacement in [#46](https://github.com/Florian-Cullmann/runmybox/issues/46) independently. The storage architecture and system update mechanism remain open.
+The current priority is the [first home server deployment](#m9-first-home-server-deployment). [Guided expansion](storage-expansion.md) and [USB replacement](usb-boot.md) have been tested on virtual devices. Review [persistent file access](persistent-lan.md), [independent restores](https://github.com/Florian-Cullmann/runmybox/issues/41) and [local warnings](https://github.com/Florian-Cullmann/runmybox/issues/44) in parallel. Independent restores are a prerequisite for both [failure testing](https://github.com/Florian-Cullmann/runmybox/issues/43) and [updates without reinstalling](https://github.com/Florian-Cullmann/runmybox/issues/108). The storage architecture and system update mechanism remain open.
 
 | Priority | Scope |
 | --- | --- |
