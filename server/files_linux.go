@@ -20,6 +20,11 @@ type createFile struct {
 }
 type renameFile struct{ Share, Name, Revision, NewName string }
 
+type shareListing struct {
+	ids  []string
+	undo string
+}
+
 type directoryListing struct {
 	files []fileInfo
 	drive string
@@ -29,6 +34,7 @@ func (s *shareStore) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+searchURL, s.searchFiles)
 	s.editorRoutes(mux)
 	s.uploadRoutes(mux)
+	s.actionRoutes(mux)
 	for _, pattern := range []string{"GET " + sharesURL, "GET " + sharesURL + "/{share}/entries",
 		"GET " + sharesURL + "/{share}/entries/{name}", "GET " + sharesURL + "/{share}/entries/{name}/content",
 		"POST " + createURL, "POST " + renameURL} {
@@ -64,6 +70,12 @@ func (s *shareStore) files(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Disposition", "attachment")
 		w.Write(data)
 		return
+	}
+	if listing, ok := result.(shareListing); ok {
+		if listing.undo != "" {
+			w.Header().Set("X-RunMyBox-Undo", listing.undo)
+		}
+		result = listing.ids
 	}
 	if listing, ok := result.(directoryListing); ok {
 		w.Header().Set("X-RunMyBox-Drive", listing.drive)
@@ -115,7 +127,7 @@ func (s *shareStore) operation(r *http.Request, create createFile, rename rename
 				ids = append(ids, sh.id)
 			}
 		}
-		return ids, 200
+		return shareListing{ids, s.availableUndo(r, actor)}, 200
 	case createURL:
 		id, name = create.Share, create.Name
 	case renameURL:
@@ -170,6 +182,9 @@ func (s *shareStore) operation(r *http.Request, create createFile, rename rename
 				return nil, 409
 			}
 			err = s.rename(sh, doc, rename.NewName)
+			if err == nil {
+				s.rememberUndo(cookie(r, authCookie), sh, sh, []undoItem{{rename.Name, doc.name, doc.revision}})
+			}
 		}
 	}
 	if err != nil {

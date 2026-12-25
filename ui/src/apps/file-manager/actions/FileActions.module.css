@@ -1,0 +1,18 @@
+.confirmation { overflow-wrap: anywhere; }
+.confirmation h3 svg { color: var(--danger); }
+.confirmation strong {
+  display: block;
+  padding: .6rem .75rem;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: .375rem;
+  user-select: text;
+}
+.confirmation > div { flex-wrap: wrap; }
+.confirmation button.remove {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--surface);
+}
+.confirmation button.remove:hover:enabled { background: var(--danger); filter: brightness(.9); }
+.confirmation button.remove:focus-visible { outline-color: var(--surface); outline-offset: -4px; }

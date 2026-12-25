@@ -214,7 +214,7 @@
   color: var(--on-primary);
 }
 @container manager (max-width: 420px) {
-  .tools { gap: 0; padding-inline: 0.125rem; }
+  .tools { gap: 0; padding-inline: 0.125rem; overflow-x: auto; }
   .tools > button { padding-inline: 0.3rem; }
   .manager footer span:last-child:not(:only-child) { display: none; }
 }

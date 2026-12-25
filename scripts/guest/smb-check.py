@@ -14,6 +14,8 @@ from urllib.parse import quote
 from samba import NTSTATUSError, credentials, ntstatus
 from samba.samba3 import libsmb_samba_internal as smb, param
 
+from file_actions import check_file_actions
+
 if not __debug__ or os.geteuid() == 0:
     sys.exit("Run the checks unprivileged with assertions enabled.")
 keys = json.load(sys.stdin)
@@ -66,6 +68,8 @@ class API:
             response = error
         with response:
             assert response.status == status, (path, response.status, status)
+            if path == "shares":
+                self.undo = response.headers.get("X-RunMyBox-Undo", "")
             if status == 204:
                 return None
             if path.endswith("/content") and status == 200:
@@ -246,6 +250,8 @@ assert destination.loadfile(r"Documents\Changed.txt") == payload
 assert not destination.list(r"Documents\Empty")
 denied(lambda: home.loadfile(r"Documents\Changed.txt"))
 print("SMB sees the moved folder, nested bytes and empty subdirectory across filesystems")
+
+check_file_actions(admin, robin, destination, denied)
 
 upload_path = "files/uploads/inbox"
 

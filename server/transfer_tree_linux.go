@@ -8,6 +8,16 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+const maxTreeDepth = 24
+
+func entryDepth(parent *share) int {
+	depth := 1
+	for dir := parent; dir.parent != nil; dir = dir.parent {
+		depth++
+	}
+	return depth
+}
+
 type transferEntry struct {
 	file     *document
 	folder   *share
@@ -42,7 +52,7 @@ func (s *shareStore) scanTransfer(ctx context.Context, entry *transferEntry, bud
 		return err
 	}
 	budget.entries++
-	if depth > 24 || budget.entries > maxDirectories {
+	if depth > maxTreeDepth || budget.entries > maxDirectories {
 		return syscall.ENOSPC
 	}
 	if entry.folder == nil {
@@ -92,12 +102,12 @@ func (s *shareStore) scanTransfer(ctx context.Context, entry *transferEntry, bud
 	return nil
 }
 
-func (s *shareStore) stageEntry(ctx context.Context, entry *transferEntry, dir int, name string) error {
+func stageEntry(ctx context.Context, entry *transferEntry, dir int, name string, write func(*document, int, string) (uint64, error)) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if entry.folder == nil {
-		inode, err := s.stageCopy(entry.file, dir, name)
+		inode, err := write(entry.file, dir, name)
 		entry.inode = inode
 		return err
 	}
@@ -116,7 +126,7 @@ func (s *shareStore) stageEntry(ctx context.Context, entry *transferEntry, dir i
 	entry.inode = stat.Ino
 	for i := range entry.children {
 		child := &entry.children[i]
-		if err := s.stageEntry(ctx, child, fd, child.name()); err != nil {
+		if err := stageEntry(ctx, child, fd, child.name(), write); err != nil {
 			return err
 		}
 	}

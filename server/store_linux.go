@@ -31,6 +31,7 @@ type shareStore struct {
 	shares    []*share
 	dirs      []*share
 	documents map[string]*document
+	nextFile  uint64
 	drafts    map[editorKey][]editorDraft
 	uploads   map[string]*uploadBatch
 }
@@ -412,7 +413,9 @@ func (s *shareStore) create(sh *share, name string, data []byte) (*document, err
 
 func (s *shareStore) registerDocument(d *document) {
 	// Keep document IDs in a separate range from the growing directory tree.
-	d.node = 1<<32 + uint64(len(s.documents))
+	// A deleted file may still have an SMB handle. Never recycle its node.
+	d.node = 1<<32 + s.nextFile
+	s.nextFile++
 	d.parent.files[d.name] = d
 	s.documents[d.id] = d
 	d.parent.changed()

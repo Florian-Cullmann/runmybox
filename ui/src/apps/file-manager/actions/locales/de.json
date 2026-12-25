@@ -1,0 +1,23 @@
+{
+  "createZIP": "ZIP erstellen",
+  "extractZIP": "ZIP entpacken",
+  "archiveName": "Name der ZIP-Datei",
+  "folderName": "Neuer Ordnername",
+  "archiveBase": "Archiv",
+  "extractSuffix": " - entpackt",
+  "zipCreated": "ZIP erstellt.",
+  "zipExtracted": "ZIP entpackt.",
+  "zipInvalid": "ZIP-Format, Namen und Grenzen prüfen. Bis zu 128 Einträge, 12 Ebenen, 1 MiB pro Datei und 8 MiB insgesamt.",
+  "zipConflict": "Das Ziel existiert oder die Auswahl hat sich geändert. Es wurde nichts überschrieben.",
+  "undoRename": "Umbenennen rückgängig machen",
+  "undoMove": "Verschieben rückgängig machen",
+  "undone": "Aktion rückgängig gemacht.",
+  "undoRefused": "Rückgängig nicht möglich. Dateien oder Ordner wurden geändert oder ein Name ist belegt. Es wurde nichts überschrieben.",
+  "deleteFile": "Datei löschen",
+  "deleteTitle": "Datei endgültig löschen?",
+  "deleteShared": "Alle mit Zugriff verlieren diese Datei. Das lässt sich nicht rückgängig machen.",
+  "deletePrivate": "Das lässt sich nicht rückgängig machen.",
+  "deletePermanently": "Endgültig löschen",
+  "deleted": "Datei endgültig gelöscht.",
+  "deleteRefused": "Löschen nicht möglich. Die Datei wurde geändert, wird verwendet, hat ungespeicherte Entwürfe oder die Bestätigung ist abgelaufen."
+}

@@ -24,6 +24,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Search saved text in one folder and filter by name or file type | [File content search](development/file-search.md) |
 | Browse, rename and transfer files and compare SMB and HTTPS results | [Shared file review](development/smb.md#file-manager) |
 | Upload local files and resume or discard interrupted uploads | [Local file uploads](development/smb.md#local-file-uploads) |
+| Create or extract ZIP files, undo a move or review permanent deletion | [File Manager actions](development/file-actions.md) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |
 | Review a Docker package, its permissions and its update path | [Package trust and catalog updates](development/package-trust.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |

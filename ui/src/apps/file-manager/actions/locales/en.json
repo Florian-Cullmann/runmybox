@@ -1,0 +1,23 @@
+{
+  "createZIP": "Create ZIP",
+  "extractZIP": "Extract ZIP",
+  "archiveName": "ZIP file name",
+  "folderName": "New folder name",
+  "archiveBase": "Archive",
+  "extractSuffix": " - extracted",
+  "zipCreated": "ZIP created.",
+  "zipExtracted": "ZIP extracted.",
+  "zipInvalid": "Check the ZIP format, names and limits. Up to 128 entries, 12 levels, 1 MiB per file and 8 MiB total.",
+  "zipConflict": "The destination exists or the selection changed. Nothing was overwritten.",
+  "undoRename": "Undo rename",
+  "undoMove": "Undo move",
+  "undone": "Action undone.",
+  "undoRefused": "Can’t undo. The files or folders changed, or a name is taken. Nothing was overwritten.",
+  "deleteFile": "Delete file",
+  "deleteTitle": "Permanently delete this file?",
+  "deleteShared": "Everyone with access will lose this file. This can’t be undone.",
+  "deletePrivate": "This can’t be undone.",
+  "deletePermanently": "Delete permanently",
+  "deleted": "File permanently deleted.",
+  "deleteRefused": "Can’t delete this file. It changed, is in use, has unsaved drafts or the confirmation expired."
+}

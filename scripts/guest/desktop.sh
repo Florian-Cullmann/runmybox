@@ -49,9 +49,9 @@ command='sudo -n setpriv --reuid=runmybox --regid=runmybox --init-groups --no-ne
 if [[ "$2" == smb || "$2" == smb-check ]]; then
   "${guest[@]}" useradd --system --no-create-home --shell /usr/sbin/nologin inboxviewer
   "${guest[@]}" install -d -m 755 /run/runmybox /run/samba /srv/exports
-  COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C scripts/guest smb.conf smb-review.py smb-check.py |
+  COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C scripts/guest smb.conf smb-review.py smb-check.py file_actions.py |
     "${guest[@]}" tar --no-same-owner -xf - -C /run/runmybox
-  "${guest[@]}" chmod 644 /run/runmybox/{smb.conf,smb-review.py,smb-check.py}
+  "${guest[@]}" chmod 644 /run/runmybox/{smb.conf,smb-review.py,smb-check.py,file_actions.py}
   "${guest[@]}" install -m 644 /srv/desktop/cert.pem /run/runmybox/cert.pem
   if [[ "$2" == smb-check ]]; then
     "${guest[@]}" python3 /run/runmybox/smb-review.py smb-check
