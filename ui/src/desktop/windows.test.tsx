@@ -96,6 +96,28 @@ it('keeps an app usable when another app fails to load', async () => {
   expect(screen.getByText('Loaded')).toBeTruthy()
 })
 
+it.each(['finish', 'cancel'] as const)('closes before the empty outline fades and removes it on %s', async end => {
+  show({ sample })
+  click('Open Sample')
+  await screen.findByText('Loaded')
+  const frame = screen.getByRole('region', { name: 'Sample 1' })
+  const desktop = frame.parentElement!
+  const fade = new Animation()
+  fade.play()
+  vi.spyOn(Element.prototype, 'getAnimations').mockReturnValueOnce([fade])
+  click('Close Sample 1')
+  expect(frame.isConnected).toBe(false)
+  expect(screen.queryByLabelText('Switch to Sample 1')).toBeNull()
+  const outline = desktop.querySelector<HTMLElement>('[inert]')!
+  expect(outline.childNodes).toHaveLength(0)
+  expect(outline.style.cssText).toBe(frame.style.cssText)
+  click('Open Sample')
+  fade[end]()
+  await Promise.resolve()
+  expect(outline.isConnected).toBe(false)
+  expect(screen.getByRole('region', { name: 'Sample 2' })).toBe(document.activeElement)
+})
+
 it('explains a denied action and falls back to English only for the missing demo label', () => {
   render(<Preview apps={[]} simulateDenied />)
   const alert = screen.getByRole('alert')
