@@ -14,7 +14,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Compare the preview with the reference at two window sizes | [First Safari review](development/desktop-review.md) |
 | Reproduce folder, permission and transfer examples | [Sample workspace](development/sample-workspace.md) |
 | Test real files on Apple silicon and compare host resource use | [Disposable Debian guest](development/debian-guest.md) |
-| Sign in offline, [lock the desktop](development/local-sessions.md#lock-the-desktop) and check session expiry in Safari | [Local sessions](development/local-sessions.md) |
+| Sign in offline, check session expiry and sign out in Safari | [Local sessions](development/local-sessions.md) |
 | Create local accounts and review who gains or loses folder access | [Settings → Accounts](development/folder-access.md) |
 | Browse and rename files in [File Manager](development/smb.md#file-manager) and compare SMB and HTTPS results | [Shared file review](development/smb.md) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |
@@ -22,6 +22,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
 | Translate the interface, review a language pack or write a safe error message | [Localization guide](development/localization.md) |
 | Restore a user's windows on a smaller screen and verify account isolation | [Desktop layout](development/desktop-layout.md) |
+| Lock a session in all its tabs and check what reopens | [Desktop lock](development/local-sessions.md#lock-the-desktop) |
 | Check what RunMyBox restores for built-in apps and Docker web interfaces | [App boundaries](technical-direction.md#app-boundaries) |
 | Check whether a particular outcome is required or cite its ID | [Requirements](requirements.md) |
 | Check the technology choices, planning assumptions and open design questions | [Technical direction](technical-direction.md) |

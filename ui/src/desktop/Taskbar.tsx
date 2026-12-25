@@ -9,14 +9,8 @@ import { appName, type RegisteredApp } from './registry'
 import { windowLabel, type WindowInstance } from './windows'
 import styles from './Taskbar.module.css'
 
-export interface DesktopAccount {
-  user: string
-  lock(): void
-  signOut(): void
-}
-
 interface TaskbarProps {
-  account?: DesktopAccount
+  account?: { user: string, lock(): void, signOut(): void }
   apps: readonly RegisteredApp[]
   windows: WindowInstance[]
   focusedId?: string
