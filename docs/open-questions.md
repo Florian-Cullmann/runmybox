@@ -54,12 +54,12 @@ Related [desktop requirements](requirements.md#personal-desktop) include session
 **Open decisions**
 
 - **Q-06** Which browsers and devices should support the desktop? The [first phone tasks](development/phone.md) cover app switching, folder navigation, preview and rename in both orientations. Which additional tasks need touch support?
-- **Q-07** For built-in apps, how recent must [restored input](technical-feasibility.md#session-recovery) be, how long should drafts survive, and who can access them?
-- **Q-08** What should happen when both devices stay active or edit the same draft? Where does session restoration end and app-managed collaboration begin?
+- **Q-07** For built-in apps, how recent must [restored input](technical-feasibility.md#session-recovery) be, how long should drafts survive, and who can access them? The [Text Editor decision](development/editor-drafts.md#retention-and-access) covers its confirmed drafts in the disposable service.
+- **Q-08** What should happen when both devices stay active or edit the same draft? Where does session restoration end and app-managed collaboration begin? The [Text Editor](development/editor-drafts.md#retention-and-access) retains conflicting versions for explicit resolution. Real-time collaboration stays under [#26](https://github.com/Florian-Cullmann/runmybox/issues/26).
 - **Q-31** [Theme and wallpaper choices](development/desktop-layout.md#personalization), [taskbar pins](development/desktop-layout.md#taskbar-apps), [clock placement](development/desktop-layout.md#clock-widget) and [shortcut positions](development/desktop-layout.md#desktop-shortcuts) follow the account and use the same revision checks as saved windows. Which other preferences should follow an account across devices, and which should be specific to the screen?
 - **Q-32** Which local events belong in the notification center? How long should messages remain available, and what should dismissal mean for an active warning from [system monitoring](development/plan.md#m7-server-operation-and-usb-boot)?
 - **Q-33** The first [clock widget](development/desktop-layout.md#clock-widget) uses the local date and time. What permission and refresh rules should apply to future widgets that need protected server data?
-- **Q-34** The [local desktop lock](development/local-sessions.md#lock-the-desktop) covers tabs sharing the session cookie and preserves the existing expiry deadlines. What should happen to recoverable drafts and long-running transfers when the desktop locks?
+- **Q-34** The [local desktop lock](development/local-sessions.md#lock-the-desktop) covers tabs sharing the session cookie and preserves the existing expiry deadlines. What should happen to recoverable drafts and long-running transfers when the desktop locks? The [Text Editor](development/editor-drafts.md#retention-and-access) preserves confirmed drafts through lock and unlock.
 
 **Unverified assumptions**
 
@@ -155,7 +155,7 @@ Related [development requirements](requirements.md#contribution-and-development)
 
 **Design selected**
 
-- **Q-30** The [local examples](development/built-in-apps.md#local-examples) exercise discovery, independent window state and resource cleanup. The [browser checks](development/built-in-apps.md#browser-sample) cover local pages and a separate-tab fallback. The [layout review](development/desktop-layout.md) covers separate browser sessions, window placement and selected module context. Recovery of unsaved editor input still needs testing. Q-07 and Q-08 remain open.
+- **Q-30** The [local examples](development/built-in-apps.md#local-examples) exercise discovery, independent window state and resource cleanup. The [browser checks](development/built-in-apps.md#browser-sample) cover local pages and a separate-tab fallback. The [layout review](development/desktop-layout.md) covers separate browser sessions, window placement and selected module context. [Text Editor recovery](development/editor-drafts.md) covers confirmed drafts. Q-07 and Q-08 track broader app policies.
 
 **Unverified assumptions**
 

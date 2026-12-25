@@ -64,21 +64,16 @@ func serveShares(app *service, smb bool) error {
 	return nil
 }
 
-// Directory IDs start at 2. Disk inode numbers identify files through a
-// rename. No files are unlinked or recycled during a review.
-const inodeBase = 100
-
+// Virtual file IDs survive renames and atomic replacement of the backing inode.
 func (v *exportView) node(id uint64) (*share, *document) {
 	for _, sh := range v.dirs {
 		if id == sh.node {
 			return sh, nil
 		}
-		if id >= inodeBase {
-			for _, d := range sh.files {
-				if d.inode+inodeBase == id {
-					return sh, d
-				}
-			}
+	}
+	for _, d := range v.documents {
+		if id == d.node {
+			return d.parent, d
 		}
 	}
 	return nil, nil
@@ -134,7 +129,7 @@ func (v *exportView) Lookup(_ <-chan struct{}, h *fuse.InHeader, name string, ou
 		if dir := sh.children[name]; dir != nil {
 			out.NodeId = dir.node
 		} else if child := sh.files[name]; child != nil {
-			out.NodeId = child.inode + inodeBase
+			out.NodeId = child.node
 		}
 	}
 	if out.NodeId == 0 {
@@ -209,7 +204,7 @@ func (v *exportView) ReadDir(_ <-chan struct{}, in *fuse.ReadIn, out *fuse.DirEn
 			entry.Ino = dir.node
 		} else if file := sh.files[name]; file != nil {
 			entry.Mode = syscall.S_IFREG
-			entry.Ino = file.inode + inodeBase
+			entry.Ino = file.node
 		}
 		if !out.AddDirEntry(entry) {
 			break
@@ -230,7 +225,7 @@ func (v *exportView) Create(_ <-chan struct{}, in *fuse.CreateIn, name string, o
 	if err != nil {
 		return fuse.ToStatus(err)
 	}
-	out.NodeId = file.inode + inodeBase
+	out.NodeId = file.node
 	if status := v.attr(&in.InHeader, out.NodeId, &out.Attr); status != fuse.OK {
 		return status
 	}

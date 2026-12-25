@@ -22,7 +22,7 @@ The [requirements](requirements.md) define the outcomes. This document distingui
 | [Vite](https://vite.dev/guide/build.html) | Build static frontend assets the server can deliver locally. Bundle the resources needed for offline use with the system. |
 | [CSS Modules](https://vite.dev/guide/features.html#css-modules) | Scope styles to individual components. Share colors, spacing and type through CSS custom properties so apps follow the same visual conventions. |
 
-**Limits · Q-06 to Q-08, A-03, A-04.** [React component state](https://react.dev/learn/preserving-and-resetting-state) alone cannot restore work on another device. Draft storage, retention and conflict handling remain open. See the [browser interaction and recovery checks](technical-feasibility.md#browser-desktop).
+**Limits · Q-06 to Q-08, A-03, A-04.** [React component state](https://react.dev/learn/preserving-and-resetting-state) alone cannot restore work on another device. The [Text Editor](development/editor-drafts.md) stores confirmed drafts in the signed-in review service. Broader retention and collaboration policies remain open. See the [browser interaction and recovery checks](technical-feasibility.md#browser-desktop).
 
 ### App boundaries
 
