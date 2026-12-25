@@ -3,7 +3,7 @@ import { Language } from '../../i18n'
 import type { Size } from '../bounds'
 import { messages } from '../messages'
 import { useDesktopPreferences } from '../preferences'
-import { clockBounds, type Position } from './placement'
+import { clockBounds, visibleClockBounds, type Position } from './placement'
 import styles from './ClockWidget.module.css'
 
 export function CalendarFace({ now }: { now: Date }) {
@@ -44,7 +44,7 @@ export function ClockWidget({ area, position, onRemove }: {
   const [now, setNow] = useState(() => new Date())
   const drag = useRef<{ pointer: number, x: number, y: number }>(null)
   const [preview, setPreview] = useState<Position>()
-  const box = clockBounds(area, preview ?? position)
+  const box = visibleClockBounds(area, preview ?? position)
 
   useEffect(() => {
     const refresh = () => setNow(new Date())
@@ -74,7 +74,7 @@ export function ClockWidget({ area, position, onRemove }: {
     return { left: event.clientX - origin.x, top: event.clientY - origin.y }
   }
 
-  if (box.width < 160 || box.height < 95) return null
+  if (!box) return null
   return (
     <aside className={styles.widget} aria-label={t.clockWidget} style={box} data-dragging={!!preview}>
       <CalendarFace now={now} />

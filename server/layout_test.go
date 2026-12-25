@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -104,5 +105,44 @@ func TestLayoutValidation(t *testing.T) {
 	}
 	if layout := r.readLayout(auth); len(layout.Windows) > 0 || layout.Revision != 0 {
 		t.Fatal("invalid data replaced the layout")
+	}
+}
+
+func TestLayoutShortcuts(t *testing.T) {
+	r := setup(t)
+	first := r.signIn()
+	other := r.loginAs("morgan", "morgan-test-only")
+	body := `{"version":1,"revision":0,"windows":[],"preferences":{"wallpaper":"iris","shortcuts":[{"appId":"file-manager","left":0,"top":270}]}}`
+	for _, change := range [][2]string{
+		{`"file-manager"`, `"../example"`},
+		{`"left":0`, `"left":-1`},
+		{`"left":0`, `"left":0.5`},
+		{`"left":0,`, ""},
+		{`"top":270`, `"top":null`},
+		{`"top":270`, `"top":1000001`},
+		{`"top":270`, `"top":270,"extra":"x"`},
+		{`"top":270}`, `"top":270},{"appId":"file-manager","left":6,"top":12}`},
+	} {
+		r.check(request("PUT", layoutPath, first, strings.Replace(body, change[0], change[1], 1)), 400)
+	}
+	var positions []string
+	for i := 0; i <= 100; i++ {
+		positions = append(positions, `{"appId":"app-`+strconv.Itoa(i)+`","left":0,"top":0}`)
+	}
+	tooMany := `{"version":1,"revision":0,"windows":[],"preferences":{"shortcuts":[` + strings.Join(positions, ",") + `]}}`
+	r.check(request("PUT", layoutPath, first, tooMany), 400)
+	r.check(request("PUT", layoutPath, first, body), 204)
+	p := r.readLayout(r.signIn()).Preferences
+	if p == nil || p.Wallpaper != "iris" || len(p.Shortcuts) != 1 || p.Shortcuts[0].AppID != "file-manager" ||
+		*p.Shortcuts[0].Left != 0 || *p.Shortcuts[0].Top != 270 {
+		t.Fatal("lost shortcut or wallpaper on a second sign-in")
+	}
+	if r.readLayout(other).Preferences != nil {
+		t.Fatal("another user inherited the shortcuts")
+	}
+	r.check(request("PUT", layoutPath, first, body), 409)
+	r.check(request("PUT", layoutPath, first, `{"version":1,"revision":1,"windows":[],"preferences":{"wallpaper":"iris","shortcuts":[]}}`), 204)
+	if p := r.readLayout(first).Preferences; p == nil || p.Wallpaper != "iris" || len(p.Shortcuts) != 0 {
+		t.Fatal("reset should only clear shortcuts")
 	}
 }

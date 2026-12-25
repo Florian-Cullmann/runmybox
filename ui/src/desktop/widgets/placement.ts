@@ -16,6 +16,11 @@ export function clockBounds(area: Size, position: Position): Bounds {
   }
 }
 
+export function visibleClockBounds(area: Size, position: Position) {
+  const box = clockBounds(area, position)
+  return box.width >= 160 && box.height >= 95 ? box : undefined
+}
+
 export function initialClock(area: Size): Position {
   const { left, top } = clockBounds(area, { left: area.width - 268, top: 24 })
   return { left, top }
