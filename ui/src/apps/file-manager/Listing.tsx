@@ -133,7 +133,7 @@ export function Listing({ title, folder, entries, selected, active, split, filte
       onLostPointerCapture={drag.clear} onPointerCancel={drag.clear}>
       {split && <button className={styles.paneLabel} onClick={activate}><FileIcon item={folder} />{folder.name}</button>}
       {server && uploadLocation && <Uploads key={`${uploadLocation.share}/${folder.id}`} ref={uploads}
-        token={server.token} share={uploadLocation.share} folder={uploadLocation.folder} />}
+        token={server.token} uploadMiB={uploadLocation.uploadMiB} share={uploadLocation.share} folder={uploadLocation.folder} />}
       {folder.problem ? <div className={styles.state}>
         <p role="alert">{strings[folder.problem]}</p>
         <button onClick={server?.refresh}><Icon name="refresh" />{strings.refresh}</button>

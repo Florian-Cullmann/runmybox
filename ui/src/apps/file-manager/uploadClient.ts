@@ -1,7 +1,6 @@
 import { query, request } from './server'
 
 const chunkSize = 64 * 1024
-const maxFileSize = 1024 * 1024
 
 interface UploadMetadata {
   name: string
@@ -39,9 +38,9 @@ export function uploadClient({ share, folder }: UploadLocation, token: string) {
   }
 }
 
-async function describe(file: File, signal: AbortSignal): Promise<UploadMetadata> {
+async function describe(file: File, signal: AbortSignal, uploadMiB: number): Promise<UploadMetadata> {
   signal.throwIfAborted()
-  if (file.size > maxFileSize || !/^[a-zA-Z0-9_][a-zA-Z0-9_. -]{0,119}$/.test(file.name) || /[. ]$/.test(file.name)) {
+  if (file.size > uploadMiB * 1024 * 1024 || !/^[a-zA-Z0-9_][a-zA-Z0-9_. -]{0,119}$/.test(file.name) || /[. ]$/.test(file.name)) {
     throw new UploadError('uploadInvalid')
   }
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
@@ -55,7 +54,7 @@ async function encode(slice: Blob) {
 }
 
 export async function sendUpload(client: ReturnType<typeof uploadClient>, files: File[], signal: AbortSignal,
-                                 update: (batch: UploadBatch) => void, resume?: string) {
+                                 update: (batch: UploadBatch) => void, resume?: string, uploadMiB = 1) {
   let batch: UploadBatch
   let local: (File | undefined)[]
   if (resume) {
@@ -69,7 +68,7 @@ export async function sendUpload(client: ReturnType<typeof uploadClient>, files:
     local = []
     for (const savedFile of batch.files) {
       const file = byName.get(savedFile.name)
-      if (!savedFile.done && (!file || file.size !== savedFile.size || (await describe(file, signal)).sha256 !== savedFile.sha256)) {
+      if (!savedFile.done && (!file || file.size !== savedFile.size || (await describe(file, signal, uploadMiB)).sha256 !== savedFile.sha256)) {
         throw new UploadError('uploadMismatch')
       }
       local.push(file)
@@ -77,7 +76,7 @@ export async function sendUpload(client: ReturnType<typeof uploadClient>, files:
   } else {
     if (files.length === 0 || files.length > 128) throw new UploadError('uploadInvalid')
     const metadata = []
-    for (const file of files) metadata.push(await describe(file, signal))
+    for (const file of files) metadata.push(await describe(file, signal, uploadMiB))
     batch = await client.begin(metadata, signal)
     local = files
   }

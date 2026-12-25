@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 )
@@ -36,7 +37,9 @@ func (s *shareStore) routes(mux *http.ServeMux) {
 	s.editorRoutes(mux)
 	s.uploadRoutes(mux)
 	s.actionRoutes(mux)
-	s.linkRoutes(mux)
+	if s.lan == nil {
+		s.linkRoutes(mux)
+	}
 	for _, pattern := range []string{"GET " + sharesURL, "GET " + sharesURL + "/{share}/entries",
 		"GET " + sharesURL + "/{share}/entries/{name}", "GET " + sharesURL + "/{share}/entries/{name}/content",
 		"POST " + createURL, "POST " + renameURL} {
@@ -55,7 +58,7 @@ func (s *shareStore) files(w http.ResponseWriter, r *http.Request) {
 		limit := int64(4096)
 		if r.URL.Path == createURL {
 			input = &create
-			limit += 4 * ((maxFile + 2) / 3)
+			limit += 4 * ((s.fileLimit() + 2) / 3)
 		}
 		if !decodeLimited(w, r, input, limit) {
 			problem(w, 400, "INVALID_REQUEST")
@@ -74,6 +77,7 @@ func (s *shareStore) files(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if listing, ok := result.(shareListing); ok {
+		w.Header().Set("X-RunMyBox-Upload-Limit", strconv.FormatInt(s.fileLimit(), 10))
 		if listing.sharing != "" {
 			w.Header().Set("X-RunMyBox-Sharing", listing.sharing)
 		}
@@ -97,7 +101,7 @@ func fileProblem(w http.ResponseWriter, status int) {
 
 func (s *shareStore) caller(r *http.Request) (string, int) {
 	if auth := r.Header.Values("Authorization"); len(auth) > 0 {
-		if len(auth) != 1 || len(r.CookiesNamed(authCookie)) > 0 || subtle.ConstantTimeCompare([]byte(auth[0]), []byte("Bearer "+s.viewerKey)) != 1 {
+		if s.viewerKey == "" || len(auth) != 1 || len(r.CookiesNamed(authCookie)) > 0 || subtle.ConstantTimeCompare([]byte(auth[0]), []byte("Bearer "+s.viewerKey)) != 1 {
 			return "", 401
 		}
 		if r.Method == http.MethodPost {
@@ -133,7 +137,7 @@ func (s *shareStore) operation(r *http.Request, create createFile, rename rename
 			}
 		}
 		listing := shareListing{ids: ids, undo: s.availableUndo(r, actor)}
-		if user := s.app.directory.users[actor]; user != nil && user.admin {
+		if user := s.app.directory.users[actor]; s.lan == nil && user != nil && user.admin {
 			listing.sharing = "off"
 			if s.links.enabled {
 				listing.sharing = "on"
@@ -209,6 +213,8 @@ func (s *shareStore) operation(r *http.Request, create createFile, rename rename
 			return nil, 400
 		case errors.Is(err, syscall.EACCES):
 			return nil, 403
+		case errors.Is(err, syscall.ENOSPC), errors.Is(err, syscall.EDQUOT):
+			return nil, 507
 		}
 		return nil, 503
 	}

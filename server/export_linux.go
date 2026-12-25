@@ -39,9 +39,17 @@ func serveShares(app *service, smb bool, volume *os.File) error {
 	if !smb {
 		return nil
 	}
+	if err := serveProjection(s, map[string]string{"robin": "robin", "morgan": "morgan", "inboxviewer": viewer}); err != nil {
+		return err
+	}
+	fmt.Println("Viewer token:", s.viewerKey)
+	return nil
+}
+
+func serveProjection(s *shareStore, actors map[string]string) error {
 	v := &exportView{RawFileSystem: fuse.NewDefaultRawFileSystem(), shareStore: s,
 		actors: map[uint32]string{}, handles: map[uint64]fileHandle{}}
-	for name, actor := range map[string]string{"robin": "robin", "morgan": "morgan", "inboxviewer": viewer} {
+	for name, actor := range actors {
 		u, err := user.Lookup(name)
 		if err != nil {
 			return err
@@ -62,7 +70,6 @@ func serveShares(app *service, smb bool, volume *os.File) error {
 	if err := server.WaitMount(); err != nil {
 		return err
 	}
-	fmt.Println("Viewer token:", s.viewerKey)
 	return nil
 }
 
@@ -274,7 +281,8 @@ func (v *exportView) Write(_ <-chan struct{}, in *fuse.WriteIn, data []byte) (ui
 	if !ok || d == nil || d.writer != in.Fh {
 		return 0, fuse.EACCES
 	}
-	if in.Offset > maxFile || uint64(len(data)) > maxFile-in.Offset {
+	limit := uint64(v.fileLimit())
+	if in.Offset > limit || uint64(len(data)) > limit-in.Offset {
 		return 0, fuse.Status(syscall.EFBIG)
 	}
 	f, _, err := v.open(d, unix.O_WRONLY)
@@ -283,6 +291,9 @@ func (v *exportView) Write(_ <-chan struct{}, in *fuse.WriteIn, data []byte) (ui
 	}
 	defer f.Close()
 	n, err := f.WriteAt(data, int64(in.Offset))
+	if err == nil && v.lan != nil {
+		err = f.Sync()
+	}
 	return uint32(n), fuse.ToStatus(err)
 }
 

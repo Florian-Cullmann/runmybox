@@ -15,7 +15,7 @@
   "refresh": "Uploads aktualisieren",
   "uploadMismatch": "Die ausgewählten Dateien weichen von den Originalen ab. Wähle die Originaldateien aus.",
   "uploadUnavailable": "Dieser Upload ist nicht mehr verfügbar. Aktualisiere die Uploads.",
-  "uploadInvalid": "Die Auswahl überschreitet die Testgrenzen. Wähle bis zu 128 Dateien mit höchstens 1 MiB und portablen Dateinamen.",
+  "uploadInvalid": "Die Auswahl überschreitet die Testgrenzen. Wähle bis zu 128 Dateien mit höchstens {limit} MiB und portablen Dateinamen.",
   "uploadDestinationChanged": "Das Ziel hat sich geändert. Prüfe den Inhalt, verwirf den Rest und starte einen neuen Upload.",
   "uploadBytesDiffer": "Der Upload weicht vom Original ab. Verwirf den Rest und wähle die Originaldatei aus.",
   "invalid": "Die Dateiauswahl ist ungültig. Prüfe die Namen und wähle die Dateien erneut aus.",

@@ -13,11 +13,12 @@ export interface UploadControls { start(files: File[]): void }
 interface UploadProps {
   share: string
   folder?: string
+  uploadMiB?: number
   token: string
   ref: Ref<UploadControls>
 }
 
-export function Uploads({ share, folder, token, ref }: UploadProps) {
+export function Uploads({ share, folder, uploadMiB = 1, token, ref }: UploadProps) {
   const t = messages.get(useContext(Language))
   const client = useMemo(() => uploadClient({ share, folder }, token), [share, folder, token])
   const input = useRef<HTMLInputElement>(null)
@@ -106,7 +107,7 @@ export function Uploads({ share, folder, token, ref }: UploadProps) {
       const size = batch.files.reduce((sum, file) => sum + file.size, 0)
       const received = batch.files.reduce((sum, file) => sum + file.received, 0)
       setProgress(size ? received / size : 0)
-    }, resume))
+    }, resume, uploadMiB))
   }
   useImperativeHandle(ref, () => ({ start: files => start(files) }))
 
@@ -134,7 +135,7 @@ export function Uploads({ share, folder, token, ref }: UploadProps) {
       {notice && <span role="status">{t[notice]}</span>}
     </div>
     {problem && <div className={styles.actions}>
-      <span role="alert">{t[problem]}</span>
+      <span role="alert">{t[problem].replace('{limit}', String(uploadMiB))}</span>
       <button disabled={!!busy} onClick={() => { setError(undefined); void refresh() }}>{t.refresh}</button>
     </div>}
     {!busy && pending.map(batch => <div key={batch.id} className={styles.pending}>

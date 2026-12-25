@@ -20,6 +20,10 @@ COPYFILE_DISABLE=1 tar --no-xattrs -cf - ui/dist -C "$LIMA_HOME" "$1" |
   grep -Eq "^CapEff:[[:space:]]+0+$" /proc/self/status
   echo "Service checks passed: no effective capabilities, share access, Docker socket or network routes."
 '
+if [[ "$2" == lan || "$2" == lan-check ]]; then
+  bash scripts/guest/lan.sh "$2"
+  exit
+fi
 if [[ "$2" != storage* ]]; then
   volume_size=16m
   if [[ "$1" == auth.test ]]; then volume_size=2m; fi

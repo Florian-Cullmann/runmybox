@@ -212,7 +212,7 @@ func (s *shareStore) beginUpload(target *share, actor string, input uploadStart)
 	}
 	files := make([]uploadFile, len(input.Files))
 	for i, file := range input.Files {
-		if !validName(file.Name) || file.Size < 0 || file.Size > maxFile || len(file.SHA256) != sha256.Size*2 {
+		if !validName(file.Name) || file.Size < 0 || file.Size > s.fileLimit() || len(file.SHA256) != sha256.Size*2 {
 			return nil, syscall.EINVAL
 		}
 		digest, err := hex.DecodeString(file.SHA256)

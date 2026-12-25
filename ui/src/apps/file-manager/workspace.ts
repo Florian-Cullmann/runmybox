@@ -5,7 +5,7 @@ export interface Entry {
   kind: 'folder' | 'text' | 'csv' | 'pdf' | 'image' | 'audio' | 'video' | 'binary'
   modified: string
   denied?: boolean
-  server?: { share: string, folder?: string, revision?: string, canRename?: boolean, drive?: string }
+  server?: { share: string, folder?: string, revision?: string, canRename?: boolean, drive?: string, uploadMiB?: number }
   problem?: 'missing' | 'forbidden' | 'offline'
   text?: string
   image?: string
