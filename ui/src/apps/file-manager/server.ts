@@ -16,6 +16,12 @@ interface Metadata {
 
 export type FileProblem = 'invalid' | 'forbidden' | 'missing' | 'fileConflict' | 'offline' | 'expired' | 'insufficientSpace'
 
+type UploadFileProblem = 'uploadDestinationChanged' | 'uploadBytesDiffer' | 'uploadInvalid'
+
+class UploadFileError extends Error {
+  constructor(readonly reason: UploadFileProblem) { super(reason) }
+}
+
 class FileError extends Error {
   constructor(readonly reason: FileProblem, readonly conflicts?: string[]) {
     super(reason)
@@ -26,7 +32,11 @@ export function problem(error: unknown): FileProblem {
   return error instanceof FileError ? error.reason : 'offline'
 }
 
-async function request(path: string, token: string, signal: AbortSignal, body?: object) {
+export function uploadProblem(error: unknown): FileProblem | UploadFileProblem {
+  return error instanceof UploadFileError ? error.reason : problem(error)
+}
+
+export async function request(path: string, token: string, signal: AbortSignal, body?: object) {
   const response = await fetch('/api/v1/' + path, {
     method: body ? 'POST' : 'GET',
     headers: { 'X-CSRF-Token': token, 'Content-Type': 'application/json' },
@@ -38,7 +48,10 @@ async function request(path: string, token: string, signal: AbortSignal, body?: 
     window.location.replace('/login?expired')
     throw new FileError('expired')
   }
-  if (response.status === 400) throw new FileError('invalid')
+  if (response.status === 400) {
+    if (path.startsWith('files/uploads/')) throw new UploadFileError('uploadInvalid')
+    throw new FileError('invalid')
+  }
   if (response.status === 403) throw new FileError('forbidden')
   if (response.status === 404) throw new FileError('missing')
   if (response.status === 409) {
@@ -48,6 +61,8 @@ async function request(path: string, token: string, signal: AbortSignal, body?: 
       conflicts.every(name => typeof name === 'string') ? conflicts : undefined)
   }
   if (response.status === 507) throw new FileError('insufficientSpace')
+  if (response.status === 412) throw new UploadFileError('uploadDestinationChanged')
+  if (response.status === 422) throw new UploadFileError('uploadBytesDiffer')
   if (!response.ok) throw new FileError('offline')
   return response
 }
@@ -56,7 +71,7 @@ function kind(name: string): Entry['kind'] {
   return documentKind(name) ?? mediaFormat(name)?.kind ?? 'binary'
 }
 
-function query(folder?: string, revision?: string) {
+export function query(folder?: string, revision?: string) {
   const search = new URLSearchParams()
   if (folder) search.set('folder', folder)
   if (revision) search.set('revision', revision)

@@ -27,6 +27,7 @@ type directoryListing struct {
 
 func (s *shareStore) routes(mux *http.ServeMux) {
 	s.editorRoutes(mux)
+	s.uploadRoutes(mux)
 	for _, pattern := range []string{"GET " + sharesURL, "GET " + sharesURL + "/{share}/entries",
 		"GET " + sharesURL + "/{share}/entries/{name}", "GET " + sharesURL + "/{share}/entries/{name}/content",
 		"POST " + createURL, "POST " + renameURL} {

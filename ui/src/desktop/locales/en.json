@@ -55,7 +55,7 @@
   "minimize": "Minimize {name}",
   "maximize": "Maximize {name}",
   "restore": "Restore {name}",
-  "externalDrop": "File uploads aren’t available yet. Open an existing file in File Manager.",
+  "externalDrop": "To upload files, drop them into an open folder in the signed-in File Manager.",
   "incompatible": "This app cannot open that selection. Try a text file in Notes.",
   "dismiss": "Dismiss"
 }

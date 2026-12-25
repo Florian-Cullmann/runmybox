@@ -38,6 +38,7 @@ function desktop(phone = false, mounted = false) {
       return Response.json({})
     }
     reads.push(path)
+    if (path.startsWith('/api/v1/files/uploads/')) return Response.json([])
     switch (path) {
       case '/api/v1/shares': return Response.json(state.shares)
       case '/api/v1/shares/robin/entries': return Response.json([folder], { headers: { 'X-RunMyBox-Drive': 'primary' } })

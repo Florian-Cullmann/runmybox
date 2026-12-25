@@ -131,21 +131,9 @@ func (s *shareStore) transfer(ctx context.Context, actor string, input fileTrans
 	}
 	defer to.Close()
 
-	// Account for both registered names and unexpected disk entries. Only the
-	// proposed source names are returned to the caller.
-	entries, err := to.Readdirnames(-1)
+	occupied, err := occupiedNames(to, target)
 	if err != nil {
 		return nil, err
-	}
-	occupied := make(map[string]bool, len(entries)+len(plans))
-	for _, name := range entries {
-		occupied[strings.ToLower(name)] = true
-	}
-	for name := range target.files {
-		occupied[strings.ToLower(name)] = true
-	}
-	for name := range target.children {
-		occupied[strings.ToLower(name)] = true
 	}
 	var conflicts []string
 	for i, item := range input.Items {
@@ -367,4 +355,23 @@ func (scratch *transferScratch) close() {
 		scratch.parent.RemoveAll(scratch.name)
 	}
 	scratch.parent.Close()
+}
+
+func occupiedNames(dir *os.File, target *share) (map[string]bool, error) {
+	// Account for both registered names and unexpected disk entries. Never return names discovered only on disk to a client.
+	entries, err := dir.Readdirnames(-1)
+	if err != nil {
+		return nil, err
+	}
+	occupied := make(map[string]bool, len(entries))
+	for _, name := range entries {
+		occupied[strings.ToLower(name)] = true
+	}
+	for name := range target.files {
+		occupied[strings.ToLower(name)] = true
+	}
+	for name := range target.children {
+		occupied[strings.ToLower(name)] = true
+	}
+	return occupied, nil
 }

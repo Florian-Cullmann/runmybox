@@ -54,7 +54,7 @@
   "minimize": "{name} minimieren",
   "maximize": "{name} maximieren",
   "restore": "{name} wiederherstellen",
-  "externalDrop": "Dateien können noch nicht hochgeladen werden. Öffne eine vorhandene Datei im Dateimanager.",
+  "externalDrop": "Ziehe Dateien zum Hochladen in einen geöffneten Ordner im angemeldeten Dateimanager.",
   "incompatible": "Diese App kann die Auswahl nicht öffnen. Ziehe eine Textdatei auf Notizen.",
   "dismiss": "Schließen"
 }

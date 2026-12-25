@@ -32,6 +32,7 @@ type shareStore struct {
 	dirs      []*share
 	documents map[string]*document
 	drafts    map[editorKey][]editorDraft
+	uploads   map[string]*uploadBatch
 }
 
 // A subdirectory inherits its root share's policy. Only the server creates
@@ -93,7 +94,7 @@ func newStore(app *service, transferVolume *os.File) (*shareStore, error) {
 		return nil, err
 	}
 	s := &shareStore{app: app, root: root, viewerKey: rand.Text(), documents: make(map[string]*document),
-		drafts: make(map[editorKey][]editorDraft), shares: []*share{
+		drafts: make(map[editorKey][]editorDraft), uploads: make(map[string]*uploadBatch), shares: []*share{
 			{id: "robin", dir: d.users["robin"].home.ID, owner: "robin"},
 			{id: "morgan", dir: d.users["morgan"].home.ID, owner: "morgan"},
 			{id: "inbox", dir: group, group: group},

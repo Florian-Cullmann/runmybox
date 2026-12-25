@@ -22,6 +22,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Create local accounts and review who gains or loses folder access | [Settings → Accounts](development/folder-access.md) |
 | Preview documents and media from two panes and check access after revocation | [File previews](development/file-previews.md) |
 | Browse, rename and transfer files and compare SMB and HTTPS results | [Shared file review](development/smb.md#file-manager) |
+| Upload local files and resume or discard interrupted uploads | [Local file uploads](development/smb.md#local-file-uploads) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |
 | Review a Docker package, its permissions and its update path | [Package trust and catalog updates](development/package-trust.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
