@@ -34,6 +34,20 @@ interface FrameProps {
   dispatch: Dispatch<WindowEvent>
 }
 
+// Unmount the app immediately. Only an empty, non-interactive outline fades out.
+function showCloseOutline(frame: HTMLElement) {
+  if (frame.hidden || !frame.isConnected) return
+  const outline = document.createElement('div')
+  outline.className = styles.outline
+  outline.inert = true
+  outline.style.cssText = frame.style.cssText
+  frame.after(outline)
+  const fade = outline.getAnimations?.()[0]
+  const remove = () => outline.remove()
+  if (fade) fade.finished.then(remove, remove)
+  else remove()
+}
+
 export const WindowFrame = memo(function WindowFrame({ instance, focused, layer, area, dispatch }: FrameProps) {
   const { id, app, initialState } = instance
   const placement = usePlacement(area, instance.normal, instance.mode,
@@ -52,6 +66,7 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, layer,
     requestFocus: () => dispatch({ type: 'focus', id }),
     requestClose() {
       if (allowClose.current?.() === false) return
+      if (frame.current) showCloseOutline(frame.current)
       dispatch({ type: 'close', id })
     },
     onBeforeClose(allow) {
@@ -77,7 +92,8 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, layer,
         ref={frame}
         style={{ ...placement.box, zIndex: layer }}
         hidden={!layer}
-        data-normal={placement.normal}
+        inert={!layer}
+        data-mode={instance.mode}
         {...placement.handlers}
         className={styles.frame}
         aria-label={label}

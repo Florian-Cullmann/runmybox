@@ -6,6 +6,7 @@ import styles from './Layout.module.css'
 
 export interface SettingsModule {
   title(language: string): string
+  keywords?(language: string): string
   icon: string
   Panel: ComponentType<Navigation>
 }
@@ -52,7 +53,7 @@ export function Layout({ modules, active, select, links, overview, locked, child
   const entries = Object.entries(modules).flatMap(([path, module]) => {
     const selected = path === active
     const category: Destination = {
-      title: module.title, icon: module.icon,
+      title: module.title, icon: module.icon, keywords: module.keywords,
       current: selected && !links.some(item => item.current),
       open: selected ? overview : () => select(path),
     }

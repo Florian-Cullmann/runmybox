@@ -16,6 +16,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Reproduce folder, permission and transfer examples | [Sample workspace](development/sample-workspace.md) |
 | Test real files on Apple silicon and compare host resource use | [Disposable Debian guest](development/debian-guest.md) |
 | Sign in offline, check session expiry and sign out in Safari | [Local sessions](development/local-sessions.md) |
+| Change the desktop wallpaper and check account isolation | [Personalization](development/desktop-layout.md#personalization) |
 | Create local accounts and review who gains or loses folder access | [Settings → Accounts](development/folder-access.md) |
 | Browse and rename files in [File Manager](development/smb.md#file-manager) and compare SMB and HTTPS results | [Shared file review](development/smb.md) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |

@@ -11,6 +11,18 @@ Run `npm test -- session/ desktop/` and `go test ./server -run Layout` locally. 
 3. Restore the second window to normal, return to **760 × 500** and sign out. Sign in as **morgan**. Expect an empty desktop. Open Notes, enter sample text and sign out. Robin should get only the two stopwatches. Morgan should get only an empty Notes window.
 4. Enlarge Robin's desktop and restore the first window. Check both original sizes and positions. Maximize one, minimize it and reload. Its taskbar button should bring it back maximized. Open **Browser → Lake survey** and reload. The bundled page should reopen without any form entries.
 
+## Personalization
+
+In the signed-in desktop, open **Settings → Personalization** or search Settings for `wallpaper`. Select a [background](../images/wallpaper-tide.webp), [resize the desktop](../images/wallpaper-compact.webp) and reload. Another account retains its own choice. **Restore default** brings back the original lake. The sign-in screen stays independent.
+
+The [personalization panel](../../ui/src/apps/settings/modules/personalization) and desktop use the same local artwork. Only the selected identifier travels with the account layout. The [server](../../server/layout.go) rejects external URLs. A missing or unrecognized choice falls back to the lake. Changes in a second session follow the same revision checks as window changes.
+
+## Clock widget
+
+Right-click empty desktop space or focus the desktop and press **Shift+F10**. Choose [Add clock widget](../images/desktop-clock.webp). Drag the clock or use the arrow keys on its move control. Hold **Shift** for smaller steps. Use the close button or the desktop menu to remove it.
+
+The week starts on Monday. The clock reads the device's date and time once per minute and when the page becomes visible. It has no location or server data source. Only its position is saved in the account layout. A [smaller screen](../images/desktop-clock-compact.webp) fits the clock inside the available space or hides it when there is too little room. Returning to a larger screen restores its position. The standalone preview keeps changes in memory until reload.
+
 ## Storage and access
 
 The [layout endpoint](../../server/layout.go) accepts `GET` and `PUT` at `/api/v1/desktop/layout`. Both require the current desktop grant, session cookie and matching request token. A stale tab cannot use a different account's new cookie with its old token. Neither operation renews the session. The service checks ownership through the session alone and keeps one versioned snapshot per account under the policy lock.

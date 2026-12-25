@@ -1,6 +1,5 @@
 import { useContext, useEffect, useRef } from 'react'
-import logo from '../brand/runmybox-on-dark.svg'
-import mark from '../brand/runmybox-icon.svg'
+import { StartMenu } from './StartMenu'
 import { Language } from '../i18n'
 import { Clock } from './Clock'
 import { AppSearch } from './AppSearch'
@@ -32,10 +31,7 @@ export function Taskbar({ account, notifications, apps, windows, focusedId, laun
 
   return (
     <nav className={styles.bar} aria-label={strings.taskbar}>
-      <picture>
-        <source media="(max-width: 42rem)" srcSet={mark} />
-        <img src={logo} alt="RunMyBox" height="22" />
-      </picture>
+      <StartMenu apps={apps} launch={launch} />
       <div className={styles.center}>
         <AppSearch apps={apps} launch={launch} />
         <div ref={tasks} className={styles.tasks}>
