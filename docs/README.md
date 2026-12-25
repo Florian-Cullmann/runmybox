@@ -29,7 +29,6 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Create or extract ZIP files, undo a move or review permanent deletion | [File Manager actions](development/file-actions.md) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |
 | Review a Docker package, its permissions and its update path | [Package trust and catalog updates](development/package-trust.md) |
-| Compare mixed-drive expansion, single-drive recovery and backup objectives | [Storage comparison](development/storage-comparison.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
 | Translate the interface, review a language pack or write a safe error message | [Localization guide](development/localization.md) |
 | Try the phone view and review touch targets | [Phone tasks and device coverage](development/phone.md) |
@@ -39,6 +38,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Check whether a particular outcome is required or cite its ID | [Requirements](requirements.md) |
 | Check the technology choices, planning assumptions and open design questions | [Technical direction](technical-direction.md) |
 | Compare Go and Rust, assess desktop and worktree limits, or see what was tested locally | [Technical feasibility](technical-feasibility.md) |
+| Compare mixed-drive expansion, single-drive recovery and backup objectives | [Storage comparison](development/storage-comparison.md) |
 | Find an unresolved choice or a claim that needs evidence | [Open questions](open-questions.md) |
 | See which decisions matter for a particular development task | [Development scope](open-questions.md#development-scope) |
 | Check the RunMyBox license and its implications for distribution | [AGPLv3](../LICENSE) and [licensing examples](open-questions.md#licensing-trade-off) |
