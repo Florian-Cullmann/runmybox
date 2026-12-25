@@ -94,12 +94,12 @@ Use the full ID when discussing a requirement. Keep IDs stable when editing or m
 | ID | Required outcome or constraint |
 | --- | --- |
 | DISK-01 | Combine drives of different capacities in the same storage system. |
-| DISK-02 | Expand storage one drive at a time without requiring existing data to be moved out of the system first. |
+| DISK-02 | Expand storage one drive at a time without requiring existing data to be moved out of the system first. Prefer growth without redistributing existing data. The longer-term goal is configurable placement on as few drives as protection allows so empty drives can stay in standby until needed. |
 | DISK-03 | Make routine storage management simple and offer an optional expert mode. |
-| DISK-04 | An outage until recovery is acceptable after a single data drive fails. The acceptable amount of data loss remains undecided. |
-| BACKUP-01 | Allow the required freshness of a recoverable file version after an accidental overwrite to be set per folder or customer. |
-| BACKUP-02 | Automate backups and support multiple possible destinations. Allow apps to add further destinations. |
-| BACKUP-03 | Provide a way to restore a backup. The set of recoverable items and the granularity of restoration remain open. |
+| DISK-04 | Lose no acknowledged writes when one data drive fails. Restore service within 48 hours of a replacement drive becoming available. |
+| BACKUP-01 | Restore overwritten files or folders individually. Keep hourly versions for 48 hours, then daily versions for 30 days by default. Allow changes per folder or customer. |
+| BACKUP-02 | Offer automated backups. Let each operator choose whether to back up, where, on what schedule and for how long. Support multiple destinations and allow apps to add further destinations. Show whether a backup would survive loss of all server storage. |
+| BACKUP-03 | Allow separate restoration of files, folders, settings and consistently backed-up app data. |
 
 Downtime, loss after a hardware fault, the age of an earlier document version and the availability of an independent backup are separate concerns. None determines the others.
 

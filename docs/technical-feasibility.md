@@ -99,12 +99,11 @@ The following constraints affect the desktop and backend recommendations. They d
 
 ### Shared files and storage
 
-**[Q-09 to Q-13](open-questions.md#files-and-permissions), [Q-14 to Q-17](open-questions.md#storage-and-recovery) · FILE-01, FILE-03, ACCESS-02, DISK-01 to DISK-04, A-05 to A-08**
+**[Q-09 to Q-13](open-questions.md#files-and-permissions), [Q-14 to Q-18](open-questions.md#storage-and-recovery) · FILE-01, FILE-03, ACCESS-02, DISK-01 to DISK-04, A-05 to A-08**
 
 - **Permissions.** [Samba](https://www.samba.org/samba/docs/current/man-html/smb.conf.5.html) supports mapping connected users to one forced filesystem identity. Avoid that shortcut where distinct permissions matter. Compare case-only names, simultaneous rename and write, group changes and denied reads across clients.
 - **Moves.** Linux [rename semantics](https://man7.org/linux/man-pages/man2/rename.2.html) differ across mount boundaries. Propose a same-filesystem move with collision handling. Across filesystems, copy to a temporary destination, verify completion and recheck the source before removing it. Abort on an unexpected change. A full destination or cancellation must leave the original intact.
-- **Capacity.** [Btrfs](https://btrfs.readthedocs.io/en/latest/btrfs-device.html) supports adding devices and selecting data and metadata redundancy separately. Mirroring limits usable capacity. [Balancing](https://btrfs.readthedocs.io/en/latest/btrfs-balance.html) can require spare workspace and substantial time. Compare usable capacity before and after adding one unequal drive to a nearly full test pool.
-- **Recovery.** [mergerfs](https://github.com/trapexit/mergerfs) can pool independent filesystems. Pairing it with [SnapRAID](https://www.snapraid.it/manual) would leave changes on a failed drive since the last sync at risk. That trade-off needs an explicit loss tolerance under Q-15. An acceptable outage gives no such permission. Test earlier file versions and independent backup restoration separately.
+- **Capacity and recovery.** The [storage comparison](development/storage-comparison.md) measures growth and recovery on unequal virtual drives. [SnapRAID](https://www.snapraid.it/manual) alone leaves changes since the last sync at risk on a failed drive, contrary to [DISK-04](requirements.md#storage-and-recovery). Earlier file versions and independent backup restoration need separate tests.
 
 ### Boot and applications
 

@@ -97,24 +97,24 @@ Related [file requirements](requirements.md#files-and-collaboration) and [access
 
 ## Storage and recovery
 
-Related [storage and recovery requirements](requirements.md#storage-and-recovery)
+The [storage and recovery requirements](requirements.md#storage-and-recovery) record the owner’s objectives. The [comparison](development/storage-comparison.md) separates the decisions from the measurements and remaining limits.
 
 **Open decisions**
 
 | ID | Situation | Decision needed |
 | --- | --- | --- |
-| Q-14 | Add a drive | How much mixed capacity should be usable? How much redistribution, reduced performance and elapsed time are acceptable? |
-| Q-15 | Lose a data drive | Which data must be recoverable, how much loss is acceptable, and how long may recovery take? Service interruption is acceptable. No loss allowance has been granted. |
-| Q-16 | Overwrite a document | What recovery intervals and retention periods should be configurable per folder or customer? |
-| Q-17 | Restore a backup | Which destinations must be supported? How independent must backups be from the original storage? Which files, app data, apps and settings must be restorable individually or together? |
-| Q-18 | Manage storage | Which controls belong in expert mode, and what safeguards apply to them? |
+| Q-14 | Add a drive | Prefer no redistribution and keep future standby possible. Which capacity trade-offs, workspace, growth time and slowdown are acceptable? No minimum percentage is set. How should placement account for metadata, reserves and background work? |
+| Q-15 | Lose a data drive | Under DISK-04, where does each client receive a durable acknowledgement? Which hardware, sizes, loads and checks should qualify service restoration within the 48-hour limit? |
+| Q-16 | Overwrite a document | With the BACKUP-01 defaults, how should folder overrides, missed versions, retention transitions and restore conflicts work? |
+| Q-17 | Restore a backup | How should the system verify and show independence from all server storage, including keys and indexes? Which destinations and app-specific consistency checks should be supported first? |
+| Q-18 | Manage storage | Which distribution and health details, load limits or maintenance windows should expert mode expose? How should operators validate changes while preserving protection and confirmation requirements? |
 
 **Unverified assumptions**
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
-| A-07 | Drives of unequal capacity can be combined and added one at a time without first moving existing data off the system. | Compare documented limits. With generated data, measure usable capacity, redistribution, time and availability during expansion. Verify file contents afterward. |
-| A-08 | Recovery can meet the chosen objectives for each type of loss. | Separately test a failed drive, an overwritten file and a restore from an independent backup. Compare recovered contents, age and downtime with the relevant objective. |
+| A-07 | Drives of unequal capacity can be combined and added one at a time without first moving existing data off the system. | The [guest comparison](development/storage-comparison.md#measurements) covers one layout. Repeat at scale, measure redistribution and test placement and actual standby on hardware. |
+| A-08 | Recovery can meet the chosen objectives for each type of loss. | The [single-drive test](development/storage-comparison.md#measurements) covers a clean offline loss. Verify acknowledged writes under load and time full service recovery. Separately test version age and retention, then restore files, settings and consistent app data without the original storage. |
 
 ## Operations
 
