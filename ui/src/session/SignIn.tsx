@@ -42,6 +42,9 @@ export function SignIn({ token, issue, retry }: { token?: string, issue?: Issue,
         signal: AbortSignal.timeout(10000),
       })
       if (result.ok) {
+        const tabs = new BroadcastChannel('runmybox-session')
+        tabs.postMessage('signed-in')
+        tabs.close()
         location.replace('/')
         return
       }

@@ -38,17 +38,23 @@ export function Page({ current, focused }: { current: string, focused: boolean }
   )
 }
 
-export default function Browser({ focused }: AppWindowProps) {
+export default function Browser({ focused, initialState, services }: AppWindowProps) {
   const strings = messages.get(useContext(Language))
-  const [history, setHistory] = useState({ pages: [''], position: 0 })
-  const [input, setInput] = useState('')
+  const [history, setHistory] = useState(() => {
+    const page = examples.find(item => item.key === initialState?.data)
+    return { pages: [page ? new URL(page.path, location.origin).href : ''], position: 0 }
+  })
+  const [input, setInput] = useState(history.pages[0])
   const [invalid, setInvalid] = useState(false)
   const [revision, setRevision] = useState(0)
   const current = history.pages[history.position]
 
   function visit(target: string | number) {
     const next = navigate(history, target)
-    setInput(next.pages[next.position])
+    const url = next.pages[next.position]
+    const page = examples.find(item => new URL(item.path, location.origin).href === url)
+    services.publishState({ version: 1, data: page?.key ?? null })
+    setInput(url)
     setInvalid(false)
     setHistory(next)
     setRevision(value => value + 1)

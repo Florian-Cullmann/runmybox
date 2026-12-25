@@ -8,6 +8,8 @@ export interface AppManifest {
   icon: string
   requiresSession?: boolean
   fromText?(text: string): WindowSnapshot
+  /** Opt in to account recovery. Return only safe, supported context, never drafts or credentials. */
+  recover?(snapshot: WindowSnapshot): WindowSnapshot | undefined
   initialSize?: { width: number, height: number }
   load(): Promise<{ default: ComponentType<AppWindowProps> }>
 }

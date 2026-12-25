@@ -7,6 +7,7 @@ import { appName, type RegisteredApp } from './desktop/registry'
 import { Taskbar } from './desktop/Taskbar'
 import { WindowFrame } from './desktop/WindowFrame'
 import { useWindows } from './desktop/windows'
+import type { LayoutIssue, LayoutSession } from './session/layout'
 import { Language } from './i18n'
 import styles from './Preview.module.css'
 
@@ -15,17 +16,26 @@ interface PreviewProps {
   simulateDenied?: boolean
   account?: { user: string, signOut(): void }
   initialLanguage?: string
+  layout?: LayoutSession
+  layoutIssue?: LayoutIssue
 }
 
-export function Preview({ apps, simulateDenied, account, initialLanguage }: PreviewProps) {
+export function Preview({ apps, simulateDenied, account, initialLanguage, layout, layoutIssue }: PreviewProps) {
   const [language, setLanguage] = useState(initialLanguage ?? 'en')
   const transfer = useDesktopTransfer()
-  const [notice, setNotice] = useState<'externalDrop' | 'incompatible'>()
+  const [notice, setNotice] = useState<'externalDrop' | 'incompatible' | LayoutIssue>()
+  useLayoutEffect(() => {
+    if (layoutIssue) setNotice(layoutIssue)
+  }, [layoutIssue])
   const [menu, setMenu] = useState<{ origin: MenuOrigin, app: RegisteredApp }>()
   const strings = messages.get(language)
-  const { windows, stack, focusedId, open, dispatch } = useWindows()
   const workspace = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState({ width: window.innerWidth, height: window.innerHeight - 46 })
+
+  const { windows, stack, focusedId, open, dispatch } = useWindows(area, layout?.workspace)
+  useLayoutEffect(() => {
+    layout?.save({ windows, stack })
+  }, [layout, windows, stack])
 
   useLayoutEffect(() => {
     const target = workspace.current!
