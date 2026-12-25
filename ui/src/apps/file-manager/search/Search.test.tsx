@@ -157,7 +157,35 @@ it('rechecks metadata only, drops previews and counts on change, then forgets a 
   expect(screen.queryByRole('combobox')).toBeNull()
 })
 
-it('fails closed on a stale revision or network failure, including when a refresh races the search', async () => {
+it('abandons a pending search on refresh and requires fresh results after tab suspension', async () => {
+  const { state, fetch } = await desktop()
+  let finish!: (response: Response) => void
+  state.search.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  search('pier')
+  await tick()
+  button('Refresh')
+  await tick(0)
+  state.search.mockResolvedValueOnce(Response.json([second]))
+  await tick()
+  await act(async () => finish(Response.json([first])))
+  expect(names()).toEqual(['Depth.csv'])
+
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  fireEvent(document, new Event('visibilitychange'))
+  const requests = fetch.mock.calls.length
+  await tick(10000)
+  expect(names()).toEqual([])
+  expect(screen.queryByText(/Items ·/)).toBeNull()
+  expect(fetch).toHaveBeenCalledTimes(requests)
+  hidden.mockReturnValue(false)
+  state.search.mockResolvedValueOnce(Response.json([]))
+  fireEvent(document, new Event('visibilitychange'))
+  expect(names()).toEqual([])
+  await tick()
+  expect(screen.getByText('No matching items.')).toBeTruthy()
+})
+
+it('fails closed on a stale revision or network failure', async () => {
   const { state } = await desktop()
   state.search.mockImplementation(async () => Response.json([first, { ...second, revision: 'stale' }]))
   search('pier')
