@@ -35,7 +35,7 @@ put /tmp/field-review.txt "Pending.txt"
 2. Open **Rename** on **Pending.txt**. From SMB, run `rename "Pending.txt" "Received.txt"`. Return to Safari and submit if the dialog is still open. Expect a changed or unavailable item. Use **Refresh** and verify that **Received.txt** appears. Renaming it to **Survey.txt** should leave both files intact.
 3. For an actual removal from disk, run the separate `auth-check` in step 1 above after stopping this guest. [TestShareDirectories](../../server/files_linux_test.go) removes a generated file and checks that a stale read and rename return 404. SMB deletion is disabled.
 
-The [desktop adapter](../../ui/src/apps/file-manager/server.ts) reads metadata for the small registered tree. It fetches file content only for a requested preview of text, CSV or a supported raster image. Mutations refresh open views. Other browser windows receive a refresh signal without file data. Return to the browser or select **Refresh** to pick up SMB changes. The [standalone preview](built-in-apps.md#file-manager-sample) keeps its fixtures and simulated transfers.
+The [desktop adapter](../../ui/src/apps/file-manager/server.ts) reads metadata for the small registered tree. It fetches file content only for a requested [document or media preview](file-previews.md#formats). Mutations refresh open views. Other browser windows receive a refresh signal without file data. Return to the browser or select **Refresh** to pick up SMB changes. The [standalone preview](built-in-apps.md#file-manager-sample) keeps its fixtures and simulated transfers.
 
 ## File transfers
 

@@ -72,6 +72,8 @@ Related [desktop requirements](requirements.md#personal-desktop) include session
 
 Related [file requirements](requirements.md#files-and-collaboration) and [access requirements](requirements.md#access-and-sharing)
 
+**Q-10 · Guest decision.** The [preview formats](development/file-previews.md#formats) apply to readable files on the signed-in desktop’s registered shares, up to 1 MiB per file.
+
 **Open decisions**
 
 - **Q-09** How should production storage discover and register the mounts used by [FILE-03](requirements.md#files-and-collaboration)? The [guest transfer review](development/smb.md#file-transfers) registers its backing mounts explicitly.

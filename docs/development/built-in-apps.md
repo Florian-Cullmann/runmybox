@@ -15,12 +15,16 @@ The magnifier and `/` outside an editor still open [global app search](../images
 | Module | Focused check | Expected result |
 | --- | --- | --- |
 | [Browser](../../ui/src/apps/browser) | `npm test -- apps/browser` | Two windows have independent request history and a separate-tab option. |
+| [Document viewer](../../ui/src/apps/document-viewer) | `npm test -- apps/document-viewer` | Read literal UTF-8 text and switch PDF pages. |
 | [File Manager](../../ui/src/apps/file-manager) | `npm test -- apps/file-manager` | Open Photos in one tab and Documents in another. Check selection and [image preview](../images/files-preview.webp) after switching. |
+| [Media viewer](../../ui/src/apps/media-viewer) | `npm test -- apps/media-viewer` | Check typed image and playback sources and their release on close. |
 | [Notes](../../ui/src/apps/notes) | `npm test -- apps/notes` | Selecting text or discarding a note affects only the intended window. Cancelling a close keeps both notes. |
 | [Settings](../../ui/src/apps/settings) | `npm test -- apps/settings` | [Debian only](folder-access.md). Search for a setting and open it. Only administrators see account management. |
 | [Stopwatch](../../ui/src/apps/stopwatch) | `npm test -- apps/stopwatch` | Closing one running stopwatch releases its interval. The other keeps counting. |
 
-To add a module, create `ui/src/apps/<folder>/manifest.ts` following the [Notes manifest](../../ui/src/apps/notes/manifest.ts). Export a default window component from the module returned by `load()`. Keep its CSS Module, icon, English strings and tests in that folder. Run `npm test -- desktop` for discovery and shared lifecycle tests. Vitest uses a simulated DOM, so also try the workflow in Safari.
+File Manager hosts both [preview modules](file-previews.md) in the signed-in guest. Each receives only the file name and authorized bytes. File Manager owns the selection and file request. The viewers have no separate launcher or desktop manifest.
+
+To add a windowed app, create `ui/src/apps/<folder>/manifest.ts` following the [Notes manifest](../../ui/src/apps/notes/manifest.ts). Export a default window component from the module returned by `load()`. Keep its CSS Module, icon, English strings and tests in that folder. Run `npm test -- desktop` for discovery and shared lifecycle tests. Vitest uses a simulated DOM, so also try the workflow in Safari.
 
 ## Settings sections
 
