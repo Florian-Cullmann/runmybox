@@ -1,33 +1,32 @@
 import { useContext } from 'react'
-import logo from '../brand/runmybox-on-dark.svg'
-import mark from '../brand/runmybox-icon.svg'
+import { StartMenu } from './StartMenu'
 import { Language } from '../i18n'
 import { Clock } from './Clock'
 import { AppSearch } from './AppSearch'
 import { messages } from './messages'
 import { TaskList, type TaskListProps } from './TaskList'
+import { NotificationCenter, type NotificationCenterProps } from './NotificationCenter'
 import styles from './Taskbar.module.css'
 
 interface TaskbarProps extends TaskListProps {
   account?: { user: string, signOut(): void }
+  notifications: NotificationCenterProps
   setLanguage(language: string): void
 }
 
-export function Taskbar({ account, apps, windows, focusedId, launch, activate, setLanguage }: TaskbarProps) {
+export function Taskbar({ account, notifications, apps, windows, focusedId, launch, activate, setLanguage }: TaskbarProps) {
   const language = useContext(Language)
   const strings = messages.get(language)
 
   return (
     <nav className={styles.bar} aria-label={strings.taskbar}>
-      <picture>
-        <source media="(max-width: 42rem)" srcSet={mark} />
-        <img src={logo} alt="RunMyBox" height="22" />
-      </picture>
+      <StartMenu apps={apps} launch={launch} />
       <div className={styles.center}>
         <AppSearch apps={apps} launch={launch} />
         <TaskList apps={apps} windows={windows} focusedId={focusedId} launch={launch} activate={activate} />
       </div>
       <div className={styles.tray}>
+        <NotificationCenter {...notifications} />
         {!account && <div className={styles.status} title={strings.preview}><span>{strings.preview}</span></div>}
         <label className={styles.language} title={strings.language}>
           <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">

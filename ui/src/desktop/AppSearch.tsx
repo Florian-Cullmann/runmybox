@@ -1,7 +1,7 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Language } from '../i18n'
 import { messages } from './messages'
-import { appName, type RegisteredApp } from './registry'
+import { appName, matchingApps, type RegisteredApp } from './registry'
 import styles from './AppSearch.module.css'
 
 interface SearchProps {
@@ -9,7 +9,7 @@ interface SearchProps {
   launch(app: RegisteredApp, button: HTMLButtonElement): void
 }
 
-function Magnifier() {
+export function Magnifier() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
@@ -30,9 +30,7 @@ export function AppSearch({ apps, launch }: SearchProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
-  const term = query.trim().toLocaleLowerCase(language)
-  const matches = apps.filter(app => [appName(app, language), app.englishName]
-    .some(name => name.toLocaleLowerCase(language).includes(term)))
+  const matches = matchingApps(apps, language, query)
   const selected = matches[index]
 
   function show(origin: HTMLElement | null) {
@@ -100,7 +98,8 @@ export function AppSearch({ apps, launch }: SearchProps) {
                 if (event.key === 'Escape') {
                   event.preventDefault()
                   setOpen(false)
-                  returnTo.current?.focus()
+                  const target = returnTo.current?.isConnected ? returnTo.current : toggle.current
+                  target?.focus()
                 } else if (event.key === 'Enter' && selected) {
                   event.preventDefault()
                   choose(selected)

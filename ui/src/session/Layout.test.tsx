@@ -127,12 +127,15 @@ it('skips missing apps, duplicate IDs and unsafe context without replaying or re
   expect(put).not.toHaveBeenCalled()
 })
 
-it('stops after a revision conflict and never retries over the other session', async () => {
+it('keeps saving paused after dismissing a revision conflict', async () => {
   const put = server()
   put.mockResolvedValueOnce(new Response(null, { status: 409 }))
   await desktop()
   click('Close Stopwatch 5')
   expect((await screen.findByRole('alert')).textContent).toContain('Another session')
+  click('Notifications, 1 unread')
+  click('Dismiss notification about Desktop layout')
+  click('Close notifications')
   click('Close Stopwatch 2')
   expect(put).toHaveBeenCalledTimes(1)
 })
@@ -171,4 +174,32 @@ it('rejects a late layout if its session has already been replaced', async () =>
   expect(screen.queryByText('robin')).toBeNull()
   expect(screen.queryByRole('region')).toBeNull()
   expect(request).toHaveBeenCalledTimes(4)
+})
+
+it('projects shortcuts on a smaller desktop and saves only completed edits alongside the wallpaper', async () => {
+  const notes = { appId: 'notes', left: 1100, top: 540 }
+  const put = server({ ...layout, windows: [], preferences: { wallpaper: 'iris', shortcuts: [notes] } })
+  const small = await desktop(375, 400)
+  const icon = () => screen.getByLabelText('Open Notes')
+  expect(parseInt(icon().style.left)).toBeLessThan(300)
+  expect(parseInt(icon().style.top)).toBeLessThan(300)
+  const other = screen.getByLabelText('Open Browser')
+  fireEvent.keyDown(other, { key: 'm' })
+  fireEvent.keyDown(other, { key: 'ArrowRight' })
+  expect(put).not.toHaveBeenCalled()
+  fireEvent.keyDown(other, { key: 'Enter' })
+  await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+  const saved = JSON.parse(String(put.mock.calls[0][0].body))
+  expect(saved.preferences).toEqual({ wallpaper: 'iris', shortcuts: [
+    { appId: 'browser', left: parseInt(other.style.left), top: parseInt(other.style.top) }, notes,
+  ] })
+  small.unmount()
+  const reload = server(saved)
+  await desktop(1280, 720)
+  expect(icon().style.left).toBe('1100px')
+  expect(icon().style.top).toBe('540px')
+  expect(reload).not.toHaveBeenCalled()
+  fireEvent.contextMenu(icon())
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Reset all shortcuts' }))
+  expect(JSON.parse(String(reload.mock.calls[0][0].body)).preferences).toEqual({ wallpaper: 'iris', shortcuts: [] })
 })
