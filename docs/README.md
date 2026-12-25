@@ -12,6 +12,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | See the intended layout, file manager and visual style | [Desktop reference](vision.md#desktop-reference) |
 | Find planned changes to appearance, shortcuts, widgets and locking | [Desktop Experience & Personalization](development/plan.md#m8-desktop-experience--personalization) |
 | Compare the preview with the reference at two window sizes | [First Safari review](development/desktop-review.md) |
+| Review and dismiss local taskbar messages | [Desktop notifications](development/notifications.md) |
 | Reproduce folder, permission and transfer examples | [Sample workspace](development/sample-workspace.md) |
 | Test real files on Apple silicon and compare host resource use | [Disposable Debian guest](development/debian-guest.md) |
 | Sign in offline, check session expiry and sign out in Safari | [Local sessions](development/local-sessions.md) |

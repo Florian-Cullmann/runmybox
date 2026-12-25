@@ -100,7 +100,8 @@ export function AppSearch({ apps, launch }: SearchProps) {
                 if (event.key === 'Escape') {
                   event.preventDefault()
                   setOpen(false)
-                  returnTo.current?.focus()
+                  const target = returnTo.current?.isConnected ? returnTo.current : toggle.current
+                  target?.focus()
                 } else if (event.key === 'Enter' && selected) {
                   event.preventDefault()
                   choose(selected)

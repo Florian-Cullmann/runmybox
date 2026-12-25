@@ -3,6 +3,7 @@ import { ContextMenu, type MenuOrigin } from './desktop/ContextMenu'
 import { asText, Transfers, useDesktopTransfer } from './desktop/transfer'
 import { ErrorNotice } from './desktop/ErrorNotice'
 import { messages, withName } from './desktop/messages'
+import { useNotifications } from './desktop/notifications'
 import { appName, type RegisteredApp } from './desktop/registry'
 import { Taskbar } from './desktop/Taskbar'
 import { WindowFrame } from './desktop/WindowFrame'
@@ -23,10 +24,7 @@ interface PreviewProps {
 export function Preview({ apps, simulateDenied, account, initialLanguage, layout, layoutIssue }: PreviewProps) {
   const [language, setLanguage] = useState(initialLanguage ?? 'en')
   const transfer = useDesktopTransfer()
-  const [notice, setNotice] = useState<'externalDrop' | 'incompatible' | LayoutIssue>()
-  useLayoutEffect(() => {
-    if (layoutIssue) setNotice(layoutIssue)
-  }, [layoutIssue])
+  const { notice, setNotice, center } = useNotifications(layoutIssue)
   const [menu, setMenu] = useState<{ origin: MenuOrigin, app: RegisteredApp }>()
   const strings = messages.get(language)
   const workspace = useRef<HTMLDivElement>(null)
@@ -107,7 +105,7 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
             ))}
             {simulateDenied && <div className={styles.demo}><ErrorNotice kind="accessDenied" simulated /></div>}
           </div>
-          <Taskbar account={account} apps={apps} windows={windows} focusedId={focusedId} launch={launch}
+          <Taskbar account={account} notifications={center} apps={apps} windows={windows} focusedId={focusedId} launch={launch}
             activate={id => dispatch({ type: 'activate', id })} setLanguage={setLanguage} />
           {menu && <ContextMenu origin={menu.origin} close={() => setMenu(undefined)}
             actions={[{ label: withName(strings.openApp, appName(menu.app, language)),
