@@ -223,14 +223,14 @@ func (s *shareStore) stageCopy(doc *document, dir int, stage string) (uint64, er
 }
 
 func (s *shareStore) commitTransfer(ctx context.Context, from, to *os.File, target *share, plans []plannedTransfer, move bool) error {
-	var sourceStat, targetStat unix.Stat_t
-	if err := unix.Fstat(int(from.Fd()), &sourceStat); err != nil {
-		return err
+	crossMove := false
+	if move {
+		var err error
+		crossMove, err = crossesMount(from, to)
+		if err != nil {
+			return err
+		}
 	}
-	if err := unix.Fstat(int(to.Fd()), &targetStat); err != nil {
-		return err
-	}
-	crossMove := move && sourceStat.Dev != targetStat.Dev
 	staged := !move || crossMove
 	origin := from
 	if staged {
@@ -250,7 +250,7 @@ func (s *shareStore) commitTransfer(ctx context.Context, from, to *os.File, targ
 	var originals *transferScratch
 	var originalPaths []transferRename
 	if crossMove {
-		// Reserve originals with same-filesystem renames only after all of the
+		// Reserve originals with renames within the source mount after all of the
 		// destination bytes have been staged. Keep them until publication succeeds.
 		var err error
 		originals, err = openTransferScratch(from)

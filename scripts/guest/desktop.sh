@@ -26,7 +26,14 @@ service_uid=$("${guest[@]}" id -u runmybox)
 "${guest[@]}" install -d -m 700 /srv/desktop/transfer-volume
 "${guest[@]}" mount -t tmpfs -o "size=$volume_size,uid=$service_uid,mode=0700,nodev,nosuid,noexec" tmpfs /srv/desktop/transfer-volume
 if [[ "$1" == auth.test ]]; then
-  "${service[@]}" bash -ec 'cd /srv/desktop && RUNMYBOX_TEST_SITE=ui/dist RUNMYBOX_TEST_TRANSFER_VOLUME=transfer-volume ./auth.test -test.v'
+  "${guest[@]}" install -d -o runmybox -m 700 /srv/desktop/test-tmp /srv/desktop/bind-source /srv/desktop/transfer-bind
+  "${guest[@]}" mount --bind /srv/desktop/bind-source /srv/desktop/transfer-bind
+  "${service[@]}" bash -ec '
+    cd /srv/desktop
+    export TMPDIR=/srv/desktop/test-tmp RUNMYBOX_TEST_SITE=ui/dist
+    export RUNMYBOX_TEST_TRANSFER_VOLUME=transfer-volume RUNMYBOX_TEST_BIND_VOLUME=transfer-bind
+    ./auth.test -test.v
+  '
   exit
 fi
 

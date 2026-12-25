@@ -77,9 +77,12 @@ func newStore(app *service, transferVolume *os.File) (*shareStore, error) {
 	}
 	volume := root
 	if transferVolume != nil {
-		var primary, secondary unix.Stat_t
-		if unix.Fstat(int(root.Fd()), &primary) != nil || unix.Fstat(int(transferVolume.Fd()), &secondary) != nil ||
-			secondary.Mode&unix.S_IFMT != unix.S_IFDIR || primary.Dev == secondary.Dev {
+		separate, err := crossesMount(root, transferVolume)
+		if err != nil {
+			root.Close()
+			return nil, err
+		}
+		if !separate {
 			root.Close()
 			return nil, syscall.EINVAL
 		}
@@ -310,6 +313,31 @@ func validName(name string) bool {
 }
 
 const resolve = unix.RESOLVE_BENEATH | unix.RESOLVE_NO_SYMLINKS | unix.RESOLVE_NO_XDEV
+
+// Kernel mount IDs distinguish bind mounts even when they share a device.
+func directoryMount(dir *os.File) (uint64, error) {
+	const fields = unix.STATX_TYPE | unix.STATX_MNT_ID
+	var stat unix.Statx_t
+	if err := unix.Statx(int(dir.Fd()), "", unix.AT_EMPTY_PATH, fields, &stat); err != nil {
+		return 0, err
+	}
+	if stat.Mask&fields != fields {
+		return 0, syscall.EOPNOTSUPP
+	}
+	if stat.Mode&unix.S_IFMT != unix.S_IFDIR {
+		return 0, syscall.ENOTDIR
+	}
+	return stat.Mnt_id, nil
+}
+
+func crossesMount(source, target *os.File) (bool, error) {
+	from, err := directoryMount(source)
+	if err != nil {
+		return false, err
+	}
+	to, err := directoryMount(target)
+	return from != to, err
+}
 
 func (s *shareStore) open(d *document, flags int) (*os.File, *unix.Stat_t, error) {
 	how := unix.OpenHow{Flags: uint64(flags | unix.O_CLOEXEC | unix.O_NONBLOCK | unix.O_NOFOLLOW), Resolve: resolve}

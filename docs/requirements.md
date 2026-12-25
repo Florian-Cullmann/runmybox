@@ -67,7 +67,7 @@ Use the full ID when discussing a requirement. Keep IDs stable when editing or m
 | --- | --- |
 | FILE-01 | Expose the same shared files through the browser file manager and SMB network drives. |
 | FILE-02 | Let users organize files and media in the browser, including renaming, copying and moving selections, without requiring SSH or FTP. |
-| FILE-03 | Follow familiar Windows Explorer behavior for copying, moving and resolving name conflicts. |
+| FILE-03 | Follow familiar Windows Explorer behavior for copying, moving and resolving name conflicts. Treat registered Linux mounts as separate drives. Dragging defaults to move within a drive and copy across drives. Cut followed by Paste moves the selection. Offer Keep both and Skip for each name conflict. |
 | FILE-04 | Provide tabs, split view and file previews. |
 | FILE-05 | Support full-text search and filtering. |
 | FILE-06 | Create and extract archives. |

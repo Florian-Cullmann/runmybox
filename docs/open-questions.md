@@ -74,7 +74,7 @@ Related [file requirements](requirements.md#files-and-collaboration) and [access
 
 **Open decisions**
 
-- **Q-09** The [guest transfer review](development/smb.md#file-transfers) uses explicitly registered backing filesystems. Dragging defaults to move within a filesystem or copy across filesystems. The user can keep both entries or skip each name conflict. How should production storage expose drives and mount boundaries to the file manager?
+- **Q-09** How should production storage discover and register the mounts used by [FILE-03](requirements.md#files-and-collaboration)? The [guest transfer review](development/smb.md#file-transfers) registers its backing mounts explicitly.
 - **Q-10** Which actions can be undone? Which file types and locations should support previews, full-text search, archives and live editing?
 - **Q-11** What happens to partial results if a transfer stops, the browser closes or another client changes the destination? When is resuming safe to offer?
 - **Q-12** The [access matrix](development/server-access.md#access-matrix) proposes how user, group and app grants interact. The [guest review](development/smb.md#proof-of-done) checks rename conflicts and revocation on existing SMB handles. How should the service reconcile in-place edits, directory moves and deletions? How can it verify [revocation](development/server-access.md#revocation) across cached network clients and running apps?

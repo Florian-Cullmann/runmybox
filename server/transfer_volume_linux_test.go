@@ -7,13 +7,15 @@ import (
 	"os"
 	"syscall"
 	"testing"
+
+	"golang.org/x/sys/unix"
 )
 
-func mountedTransferFixture(t *testing.T) (*review, *shareStore) {
+func mountedTransferFixture(t *testing.T, variable string) (*review, *shareStore) {
 	t.Helper()
-	path := os.Getenv("RUNMYBOX_TEST_TRANSFER_VOLUME")
+	path := os.Getenv(variable)
 	if path == "" {
-		t.Skip("requires the disposable second filesystem")
+		t.Skip("requires a disposable secondary mount")
 	}
 	fixture, err := os.MkdirTemp(path, "transfer-test-")
 	if err != nil {
@@ -29,7 +31,7 @@ func mountedTransferFixture(t *testing.T) (*review, *shareStore) {
 }
 
 func TestMountedFolderCopyAndMove(t *testing.T) {
-	r, store := mountedTransferFixture(t)
+	r, store := mountedTransferFixture(t, "RUNMYBOX_TEST_TRANSFER_VOLUME")
 	robin := r.loginAs("robin", "review-test-only")
 	home := store.findDirectory("robin", "")
 	target := store.findDirectory("transfers", "")
@@ -69,7 +71,7 @@ func TestMountedFolderCopyAndMove(t *testing.T) {
 }
 
 func TestMountedTransferFullFilesystemRollsBack(t *testing.T) {
-	r, store := mountedTransferFixture(t)
+	r, store := mountedTransferFixture(t, "RUNMYBOX_TEST_TRANSFER_VOLUME")
 	robin := r.loginAs("robin", "review-test-only")
 	source := store.findDirectory("inbox", "")
 	target := store.findDirectory("transfers", "")
@@ -109,7 +111,7 @@ func TestMountedTransferFullFilesystemRollsBack(t *testing.T) {
 }
 
 func TestMountedMoveRestoresOriginalsAfterPublishConflict(t *testing.T) {
-	r, store := mountedTransferFixture(t)
+	r, store := mountedTransferFixture(t, "RUNMYBOX_TEST_TRANSFER_VOLUME")
 	source := store.findDirectory("inbox", "")
 	target := store.findDirectory("transfers", "")
 	var plans []plannedTransfer
@@ -148,5 +150,43 @@ func TestMountedMoveRestoresOriginalsAfterPublishConflict(t *testing.T) {
 	}
 	if names, err := to.Readdirnames(-1); err != nil || len(names) != 1 || names[0] != "Occupied.txt" {
 		t.Fatalf("remaining destination files: %v, %v", names, err)
+	}
+}
+
+func TestBindMountIsADistinctDrive(t *testing.T) {
+	r, store := mountedTransferFixture(t, "RUNMYBOX_TEST_BIND_VOLUME")
+	robin := r.loginAs("robin", "review-test-only")
+	source := store.findDirectory("inbox", "")
+	target := store.findDirectory("transfers", "")
+	from, err := store.directoryStat(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	to, err := store.directoryStat(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if from.Dev != to.Dev {
+		t.Fatal("bind fixture must share the source device ID")
+	}
+	if err := unix.Renameat2(int(store.root.Fd()), source.dir, int(store.volumeFor(target).Fd()), "Unexpected", unix.RENAME_NOREPLACE); !errors.Is(err, syscall.EXDEV) {
+		t.Fatalf("expected the kernel to reject a direct rename across mounts, got %v", err)
+	}
+	listing := r.check(request("GET", sharesURL+"/transfers/entries", robin, ""), 200)
+	if listing.Header().Get("X-RunMyBox-Drive") != "transfers" {
+		t.Fatal("bind mount did not advertise a distinct drive")
+	}
+	file, err := store.create(source, "Bound.txt", []byte("across one device"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.transfer(robin, fileTransfer{
+		Mode: "move", Source: fileLocation{Share: "inbox"}, Destination: fileLocation{Share: "transfers"},
+		Items: []transferItem{{Name: file.name, Revision: file.revision}},
+	}, 204)
+	r.check(request("GET", sharesURL+"/inbox/entries/Bound.txt/content", robin, ""), 404)
+	result := r.check(request("GET", sharesURL+"/transfers/entries/Bound.txt/content", robin, ""), 200)
+	if result.Body.String() != "across one device" || target.files[file.name] != file {
+		t.Fatal("mount-boundary move changed the bytes or identity")
 	}
 }
