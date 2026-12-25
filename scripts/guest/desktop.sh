@@ -60,6 +60,20 @@ if [[ "$2" == smb || "$2" == smb-check ]]; then
   command='sudo -n python3 /run/runmybox/smb-review.py smb'
 fi
 
+if [[ "$2" == containers || "$2" == containers-check ]]; then
+  "${guest[@]}" useradd --system --no-create-home --shell /usr/sbin/nologin -G docker boxhelper
+  "${guest[@]}" install -d -m 755 /run/runmybox
+  COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C scripts/guest containers.py -C "$LIMA_HOME" container-helper sample |
+    "${guest[@]}" tar --no-same-owner -xf - -C /run/runmybox
+  "${guest[@]}" install -m 755 /run/runmybox/container-helper /usr/local/bin/container-helper
+  "${guest[@]}" chmod 755 /run/runmybox/sample
+  if [[ "$2" == containers-check ]]; then
+    "${guest[@]}" python3 /run/runmybox/containers.py containers-check
+    exit
+  fi
+  command='sudo -n python3 /run/runmybox/containers.py containers'
+fi
+
 # SSH reaches the VM socket without bringing the virtual NIC back up.
 ssh -F "$LIMA_HOME/review/ssh.config" -T -o ControlPath=none -o ExitOnForwardFailure=yes \
   -L 127.0.0.1:8443:127.0.0.1:8443 lima-review "$command"

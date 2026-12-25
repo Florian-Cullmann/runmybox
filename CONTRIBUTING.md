@@ -32,6 +32,7 @@ To review [local sign-in](docs/development/local-sessions.md#how-to-test), also 
 - **Debian guest.** Run `npm run dev -- --server check` twice, sequentially. Expect matching fixture hashes, passing access and move checks and a discarded guest after each run.
 - **Local sessions.** Run `go test ./...` and `go vet ./...`. Run `npm test -- session/ apps/settings` for the UI and `npm run dev -- --server auth-check` for the offline Debian checks. Expect rejected invalid sessions and a discarded guest. Follow the [two-account review](docs/development/folder-access.md#how-to-test) for permissions changes.
 - **SMB and file API.** Run `npm run dev -- --server smb-check` on the [guest setup](docs/development/smb.md#how-to-test). It downloads Debian packages before isolation. Expect paired file comparisons, conflict and revocation checks, and guest cleanup. Run guest checks one at a time.
+- **Custom containers.** Run `go test ./server/containers && go test ./server -run TestContainers` and `npm test -- apps/containers`. The [container review](docs/development/custom-containers.md#how-to-test) uses Debian packages, generated data and a separate Docker helper in the disposable guest.
 - **Documentation.** Follow the changed links and instructions from a contributor's perspective. Update the quickstart when prerequisites, commands or expected results change.
 
 ## Find a small first contribution

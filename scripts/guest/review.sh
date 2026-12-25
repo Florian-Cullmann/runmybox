@@ -2,8 +2,8 @@
 # Host launcher. Every checkout reserves the same private Lima home for one run.
 set -euo pipefail
 mode=${1:-shell}
-if [[ $# -gt 1 || ! "$mode" =~ ^(shell|check|measure|desktop|auth-check|smb|smb-check)$ ]]; then
-  echo 'Usage: npm run dev -- --server [check|measure|desktop|auth-check|smb|smb-check]' >&2
+if [[ $# -gt 1 || ! "$mode" =~ ^(shell|check|measure|desktop|auth-check|smb|smb-check|containers|containers-check)$ ]]; then
+  echo 'Usage: npm run dev -- --server [check|measure|desktop|auth-check|smb|smb-check|containers|containers-check]' >&2
   exit 2
 fi
 if [[ $(uname -sm) != 'Darwin arm64' ]] || ! command -v limactl >/dev/null; then
@@ -20,7 +20,7 @@ fi
 
 cleanup() {
   trap '' INT TERM HUP
-  rm -f "$LIMA_HOME"/{runmybox,auth.test}
+  rm -f "$LIMA_HOME"/{runmybox,auth.test,container-helper,sample}
   if [[ -d "$LIMA_HOME/review" ]]; then
     limactl stop --log-level=warn review
     limactl delete --log-level=warn -y review
@@ -41,10 +41,14 @@ measure() {
 }
 
 if [[ "$mode" == measure ]]; then measure stopped; fi
-if [[ "$mode" =~ ^(desktop|auth-check|smb|smb-check)$ ]]; then
+if [[ "$mode" =~ ^(desktop|auth-check|smb|smb-check|containers|containers-check)$ ]]; then
   command -v go >/dev/null || { echo 'Install Go 1.25 or newer to build the service.' >&2; exit 1; }
   node scripts/ensure-dependencies.mjs
   node node_modules/vite/bin/vite.js build
+  if [[ "$mode" == containers* ]]; then
+    GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o "$LIMA_HOME/container-helper" ./server/containers/helper
+    GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o "$LIMA_HOME/sample" ./server/containers/sample
+  fi
   if [[ "$mode" != auth-check ]]; then
     binary=runmybox
     GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o "$LIMA_HOME/$binary" ./server
@@ -56,22 +60,22 @@ fi
 echo 'Starting disposable Debian. Changes disappear when this command exits.'
 limactl start --log-level=warn -y --name=review --timeout=3m scripts/guest/debian.yaml
 guest=(limactl shell --workdir / review sudo -n)
-# Only the explicit SMB modes need Debian packages. Fetch before isolation,
+# Only explicit SMB and container modes fetch packages before isolation,
 # install offline, and never expose either service during network setup.
 packages() {
-  "${guest[@]}" bash -s -- "$1" < scripts/guest/smb-packages.sh | tail -1
+  "${guest[@]}" bash -s -- "$1" "${mode%-check}" < scripts/guest/packages.sh | tail -1
 }
-if [[ "$mode" == smb* ]]; then
-  echo 'Downloading SMB packages from the Debian repositories…'
+if [[ "$mode" == smb* || "$mode" == containers* ]]; then
+  echo "Downloading ${mode%-check} packages from the Debian repositories…"
   packages fetch
 fi
 "${guest[@]}" bash -se < scripts/guest/isolate.sh
-if [[ "$mode" == smb* ]]; then packages install; fi
+if [[ "$mode" == smb* || "$mode" == containers* ]]; then packages install; fi
 "${guest[@]}" unshare --net -- bash -ec "$(cat scripts/guest/fixtures.sh)" < ui/src/desktop/lake.webp
 
 robin=("${guest[@]}" unshare --net -- runuser -u robin --)
 case "$mode" in
-  desktop|auth-check|smb|smb-check)
+  desktop|auth-check|smb|smb-check|containers|containers-check)
     bash scripts/guest/desktop.sh "$binary" "$mode"
     ;;
   shell)

@@ -11,6 +11,8 @@ import (
 	"path"
 	"strings"
 	"time"
+
+	"github.com/Florian-Cullmann/runmybox/server/containers"
 )
 
 const (
@@ -23,12 +25,13 @@ const (
 )
 
 type service struct {
-	origin     string
-	directory  *directory
-	sessions   *sessions
-	fileRoutes func(*http.ServeMux)
-	site       fs.FS
-	index      string
+	origin        string
+	directory     *directory
+	sessions      *sessions
+	containerCall func(containers.Request) containers.Reply
+	fileRoutes    func(*http.ServeMux)
+	site          fs.FS
+	index         string
 }
 
 func newService(site fs.FS, origin string, data *os.Root, robin, morgan string) (*service, error) {
@@ -71,6 +74,8 @@ func setCookie(w http.ResponseWriter, name, handle string) {
 func (app *service) handler() http.Handler {
 	mux := http.NewServeMux()
 	app.accessRoutes(mux)
+	mux.HandleFunc("GET "+containersPath, app.containers)
+	mux.HandleFunc("POST "+containersPath, app.containers)
 	mux.HandleFunc("GET "+layoutPath, app.layout)
 	mux.HandleFunc("PUT "+layoutPath, app.layout)
 	if app.fileRoutes != nil {

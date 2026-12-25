@@ -8,12 +8,15 @@ import (
 	"log"
 	"net/http"
 	"os"
+
+	"github.com/Florian-Cullmann/runmybox/server/containers"
 )
 
 func main() {
 	review := flag.Bool("review", false, "create temporary accounts for a disposable guest")
 	shares := flag.Bool("shares", false, "serve the guest's pre-mounted SMB view")
 	mountedTransfers := flag.Bool("mounted-transfers", false, "use the guest's dedicated transfer filesystem")
+	helperFD := flag.Uint("containers-fd", 0, "private channel to the disposable container helper")
 	flag.Parse()
 	if !*review || os.Geteuid() == 0 {
 		log.Fatal("Use the unprivileged Debian review launcher.")
@@ -36,6 +39,12 @@ func main() {
 	app, err := newService(root.FS(), localOrigin, data, robin, morgan)
 	if err != nil {
 		log.Fatal("The desktop build is unavailable.")
+	}
+	if *helperFD != 0 {
+		app.containerCall, err = containers.Connect(uintptr(*helperFD))
+		if err != nil {
+			log.Fatal("The container helper is unavailable.")
+		}
 	}
 	var transferVolume *os.File
 	if *mountedTransfers {
