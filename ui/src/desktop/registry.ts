@@ -11,11 +11,13 @@ export function appName(app: RegisteredApp, language: string) {
 
 function isManifest(value: unknown): value is AppManifest {
   if (!value || typeof value !== 'object') return false
-  const { appId, nameKey, englishName, localizedName, icon, fromText, initialSize, load, requiresSession } = value as Partial<AppManifest>
+  const { appId, nameKey, englishName, localizedName, icon, fromText, recover, initialSize, load, requiresSession } = value as Partial<AppManifest>
+  if (typeof appId !== 'string' || !/^[a-z][a-z0-9-]{0,63}$/.test(appId)) return false
   if (requiresSession !== undefined && typeof requiresSession !== 'boolean') return false
+  if (recover !== undefined && typeof recover !== 'function') return false
   if (fromText !== undefined && typeof fromText !== 'function') return false
   if (initialSize !== undefined && ![initialSize?.width, initialSize?.height].every(n => Number.isFinite(n) && n > 0)) return false
-  return [appId, nameKey, englishName, icon].every(
+  return [nameKey, englishName, icon].every(
     field => typeof field === 'string' && field.trim() !== '' && field === field.trim(),
   ) && typeof load === 'function' && (localizedName === undefined || typeof localizedName === 'function')
 }
@@ -46,8 +48,8 @@ export function createRegistry(entries: Record<string, unknown>) {
       errors.push(`Invalid app manifest at ${sources[0]}`)
       continue
     }
-    const { appId, nameKey, englishName, localizedName, icon, fromText, initialSize, load, requiresSession } = entry
-    apps.push({ appId, nameKey, englishName, localizedName, icon, fromText, initialSize, requiresSession, Window: lazy(load) })
+    const { appId, nameKey, englishName, localizedName, icon, fromText, recover, initialSize, load, requiresSession } = entry
+    apps.push({ appId, nameKey, englishName, localizedName, icon, fromText, recover, initialSize, requiresSession, Window: lazy(load) })
   }
   return { apps, errors }
 }

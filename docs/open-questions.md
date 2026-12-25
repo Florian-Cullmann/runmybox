@@ -151,7 +151,7 @@ Related [development requirements](requirements.md#contribution-and-development)
 
 **Design selected**
 
-- **Q-30** The [local examples](development/built-in-apps.md#local-examples) exercise discovery, independent window state and resource cleanup. The [browser checks](development/built-in-apps.md#browser-sample) cover local pages and a separate-tab fallback. Cross-device recovery still needs implementation and testing. Q-07 and Q-08 remain open.
+- **Q-30** The [local examples](development/built-in-apps.md#local-examples) exercise discovery, independent window state and resource cleanup. The [browser checks](development/built-in-apps.md#browser-sample) cover local pages and a separate-tab fallback. The [layout review](development/desktop-layout.md) covers separate browser sessions, window placement and selected module context. Recovery of unsaved editor input still needs testing. Q-07 and Q-08 remain open.
 
 **Unverified assumptions**
 

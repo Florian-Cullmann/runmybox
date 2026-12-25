@@ -1,4 +1,5 @@
 import { useReducer, useRef } from 'react'
+import { fit, type Bounds, type Mode, type Size } from './bounds'
 import type { WindowSnapshot } from './app'
 import { appName, type RegisteredApp } from './registry'
 
@@ -7,6 +8,8 @@ export interface WindowInstance {
   app: RegisteredApp
   number: number
   slot: number
+  normal: Bounds
+  mode: Mode
   title?: string
   activation?: number
   initialState?: WindowSnapshot
@@ -17,7 +20,7 @@ export function windowLabel(win: WindowInstance, language: string) {
   return `${win.title ?? appName(win.app, language)} ${win.number}`
 }
 
-interface Workspace {
+export interface Workspace {
   windows: WindowInstance[]
   stack: string[]
 }
@@ -27,6 +30,7 @@ export type WindowEvent =
   | { type: 'focus' | 'minimize' | 'close', id: string }
   | { type: 'activate', id: string }
   | { type: 'title', id: string, title: string }
+  | { type: 'place', id: string, mode: Mode, normal: Bounds }
   | { type: 'publish', id: string, snapshot: WindowSnapshot }
 
 function update(state: Workspace, event: WindowEvent): Workspace {
@@ -57,6 +61,11 @@ function update(state: Workspace, event: WindowEvent): Workspace {
         stack: others,
       }
     }
+    case 'place':
+      return {
+        stack,
+        windows: windows.map(win => win.id === event.id ? { ...win, mode: event.mode, normal: event.normal } : win),
+      }
     case 'publish':
       return {
         stack,
@@ -65,18 +74,30 @@ function update(state: Workspace, event: WindowEvent): Workspace {
   }
 }
 
-export function useWindows() {
-  const [workspace, dispatch] = useReducer(update, { windows: [], stack: [] })
+export function useWindows(
+  area: Size = { width: window.innerWidth, height: window.innerHeight },
+  initial: Workspace = { windows: [], stack: [] },
+) {
+  const [workspace, dispatch] = useReducer(update, initial)
   const counts = useRef(new Map<string, number>())
 
   function open(app: RegisteredApp, initialState?: WindowSnapshot) {
-    const number = (counts.current.get(app.appId) ?? 0) + 1
+    const last = counts.current.get(app.appId) ?? initial.windows.reduce((max, win) =>
+      win.app.appId === app.appId ? Math.max(max, win.number) : max, 0)
+    const number = last + 1
     counts.current.set(app.appId, number)
     const id = `${app.appId}-${number}`
     const used = new Set(workspace.windows.map(win => win.slot))
     let slot = 0
     while (used.has(slot)) slot++
-    dispatch({ type: 'open', instance: { id, number, slot, app, initialState } })
+    const preferred = app.initialSize ?? { width: 420, height: 276 }
+    const offset = (slot % 7) * 32
+    const normal = fit({
+      ...preferred,
+      left: Math.round((area.width - preferred.width) / 2) + offset,
+      top: Math.round((area.height - preferred.height) / 2) + offset,
+    }, area)
+    dispatch({ type: 'open', instance: { id, number, slot, app, initialState, normal, mode: 'normal' } })
     return id
   }
 

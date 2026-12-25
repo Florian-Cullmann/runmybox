@@ -1,0 +1,92 @@
+package main
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+)
+
+const sampleLayout = `{"version":1,"revision":0,"windows":[
+	{"appId":"browser","number":2,"layer":1,"mode":"left","normal":{"left":20,"top":40,"width":740,"height":460},"context":{"version":1,"data":"guide"}},
+	{"appId":"browser","number":3,"layer":0,"mode":"maximized","normal":{"left":120,"top":60,"width":630,"height":380}}
+]}`
+
+func (r *review) readLayout(auth ticket) desktopLayout {
+	r.Helper()
+	res := r.check(request("GET", layoutPath, auth, ""), 200)
+	var result desktopLayout
+	if json.Unmarshal(res.Body.Bytes(), &result) != nil || !result.valid() {
+		r.Fatal("invalid layout response")
+	}
+	return result
+}
+
+func TestLayoutAcrossSessions(t *testing.T) {
+	r := setup(t)
+	first := r.signIn()
+	second := r.signIn()
+	other := r.loginAs("morgan", "morgan-test-only")
+	r.check(request("PUT", layoutPath, first, sampleLayout), 204)
+	r.check(request("DELETE", api, first, ""), 204)
+	r.check(request("GET", layoutPath, first, ""), 401)
+	got := r.readLayout(second)
+	if got.Revision != 1 || len(got.Windows) != 2 || got.Windows[0].Number != 2 ||
+		got.Windows[0].Mode != "left" || got.Windows[1].Layer != 0 ||
+		got.Windows[1].Normal.Width != 630 || string(got.Windows[0].Context.Data) != `"guide"` {
+		t.Fatal("second device lost window state")
+	}
+	if layout := r.readLayout(other); len(layout.Windows) != 0 || layout.Revision != 0 {
+		t.Fatal("another account inherited the layout")
+	}
+	switched := ticket{other.cookie, second.token}
+	r.check(request("GET", layoutPath+"?user=robin", switched, ""), 403)
+	r.check(request("PUT", layoutPath, switched, sampleLayout), 403)
+	r.check(request("PUT", layoutPath, second, sampleLayout), 409)
+	r.check(request("PUT", layoutPath, second, `{"version":1,"revision":1,"windows":[]}`), 204)
+	if layout := r.readLayout(r.signIn()); len(layout.Windows) != 0 || layout.Revision != 2 {
+		t.Fatal("closed windows reappeared")
+	}
+}
+
+func TestLayoutAuthorization(t *testing.T) {
+	r := setup(t)
+	auth := r.signIn()
+	r.check(request("GET", layoutPath, ticket{}, ""), 401)
+	r.check(request("PUT", layoutPath, ticket{cookie: auth.cookie}, sampleLayout), 403)
+	foreign := request("PUT", layoutPath, auth, sampleLayout)
+	foreign.Header.Set("Origin", "https://example.invalid")
+	r.check(foreign, 403)
+	user := r.app.directory.users["robin"]
+	user.desktop = false
+	r.check(request("GET", layoutPath, auth, ""), 403)
+	r.check(request("PUT", layoutPath, auth, sampleLayout), 403)
+	user.desktop = true
+	r.now = r.now.Add(idleTTL - time.Second)
+	r.check(request("PUT", layoutPath, auth, sampleLayout), 204)
+	r.readLayout(auth)
+	r.now = r.now.Add(time.Second)
+	r.check(request("GET", layoutPath, auth, ""), 401)
+	r.check(request("PUT", layoutPath, auth, sampleLayout), 401)
+}
+
+func TestLayoutValidation(t *testing.T) {
+	r := setup(t)
+	auth := r.signIn()
+	for _, change := range [][2]string{
+		{`"version":1`, `"version":2`},
+		{`"revision":0`, `"revision":0,"user":"morgan"`},
+		{`"number":3`, `"number":2`},
+		{`"layer":0`, `"layer":1`},
+		{`"left"`, `"hidden"`},
+		{`"width":740`, `"width":-10`},
+		{`"browser"`, `"../example"`},
+		{`"guide"`, `"` + strings.Repeat("x", 4097) + `"`},
+		{`"guide"`, `"` + strings.Repeat("x", 65536) + `"`},
+	} {
+		r.check(request("PUT", layoutPath, auth, strings.Replace(sampleLayout, change[0], change[1], 1)), 400)
+	}
+	if layout := r.readLayout(auth); len(layout.Windows) > 0 || layout.Revision != 0 {
+		t.Fatal("invalid data replaced the layout")
+	}
+}

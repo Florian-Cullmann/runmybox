@@ -76,13 +76,14 @@ Each manifest exports a default descriptor. Importing it must leave the desktop 
 
 | Field | Contract |
 | --- | --- |
-| `appId` | Stable, unique identifier such as `file-manager`. Keep it independent of the display name and locale. Never reuse a retired ID for a different app. |
+| `appId` | Stable, unique identifier such as `file-manager`. Use up to 64 lowercase ASCII letters, digits or hyphens, starting with a letter. Keep it independent of the display name and locale. Never reuse a retired ID for a different app. |
 | `nameKey`, `englishName`, `icon` | A label key scoped by app ID, its fallback from the app's English translations and a bundled icon. The launcher can show the app before a window loads. |
 | `localizedName(language)` | Optional. Read the name from the [app's own language pack](localization.md). The launcher and default window title use the English name when the translation is missing. |
 | `fromText(text)` | Optional. Convert a plain text drop on the shortcut into state for a new window. |
+| `recover(snapshot)` | Optional. Select safe, versioned [context](#session-recovery) for saving and reopening. Return `undefined` for unsupported data. |
 | `initialSize` | Optional starting width and height in CSS pixels. The desktop fits them to its usable area. |
 | `requiresSession` | Optional boolean. The Vite preview omits apps that require a signed-in session. The server independently checks authorization. Trusted built-ins use the [request token](../../ui/src/desktop/SessionToken.ts) in memory only. |
-| `load()` | A deferred [local import](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import) returning the window component and the app's recovery logic. Multiple opens may reuse the loaded code. |
+| `load()` | A deferred [local import](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import) returning the window component. Multiple opens may reuse the loaded code. |
 
 Validate descriptors before exposing them. Report missing fields and duplicate IDs with their source paths during development. Reject conflicting entries together so discovery order cannot select a winner. A failed window load must leave other windows usable.
 
@@ -121,19 +122,17 @@ On desktops narrower than 572 CSS pixels a tiled window fills the available spac
 
 ## Session recovery
 
-**Preview limit.** The [window manager](../../ui/src/desktop/windows.ts) accepts optional initial state and keeps published snapshots in memory until the window closes or the page reloads. Window IDs are local to the preview. The rest of this section describes planned cross-device behavior.
+The [window manager](../../ui/src/desktop/windows.ts) keeps published snapshots in memory in the Vite preview. The [authenticated desktop](desktop-layout.md) also restores the user's open instances, including their bounds, display state, stacking and focus. Window IDs combine the stable app ID and instance number.
 
-The desktop records the signed-in user's open windows by `windowId`, including `appId`, bounds, display state, stacking and focus. An app publishes a versioned, serializable description of its own work as it changes. The desktop stores this with the window without interpreting app fields. Keep callbacks, DOM nodes and credentials out of that description. [Page exit](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event) is unreliable as a final save opportunity.
+Use `services.publishState` for versioned JSON. Only modules with a `recover` hook opt into saving context. The [desktop](../../ui/src/desktop/layout.ts) calls the hook before saving and again before passing `initialState` to a restored instance. Return a fresh snapshot with only the fields needed to resume. Keep titles, callbacks, credentials, drafts and protected content out of the layout. Validate references against current permissions before displaying data. Skip unavailable content and allow other windows to load.
 
-On another device, the desktop retrieves only that user's records, resolves the app ID and fits the window to the available screen. Restore the saved `windowId` once, even if the same record arrives twice. The app validates its context version and data before using them. The server [checks current permissions](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html#validate-the-permissions-on-every-request) on each request. Skip unavailable apps and inaccessible content without exposing old titles or blocking unrelated windows. Report incompatible state without overwriting recoverable work.
-
-The editor owns its document reference, cursor and acknowledged draft revision. Pending input may still exist only on the originating device. [Layout recovery](https://github.com/Florian-Cullmann/runmybox/issues/24) and [draft recovery](https://github.com/Florian-Cullmann/runmybox/issues/25) are separate tasks. Retention and concurrent editing remain [open questions](../open-questions.md#desktop-and-sessions).
+[Stopwatch](../../ui/src/apps/stopwatch/recovery.ts) retains elapsed time and a start timestamp while running. [Browser](../../ui/src/apps/browser/manifest.ts) accepts only bundled example keys. Other apps reopen with their usual starting state. Notes text stays local to the page. [Editor recovery](https://github.com/Florian-Cullmann/runmybox/issues/25) will need to cover document references, cursor position and pending input. Retention and concurrent editing remain [open questions](../open-questions.md#desktop-and-sessions).
 
 The built-in browser owns its navigation controls. A third-party site owns its forms, cookies, playback and session. Never pass desktop services into page content or capture page state. Respect [cross-origin restrictions](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy) and [embedding restrictions](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors). Offer a new tab when embedding is unavailable. The same [content boundary](../technical-direction.md#app-boundaries) applies to Docker web interfaces. Closing a view leaves its service running.
 
 ## Review walkthrough
 
-The [local examples](#local-examples) cover the file manager and desktop. See the [browser sample](#browser-sample) for navigation. Cross-device recovery remains planned.
+The [local examples](#local-examples) cover the file manager and desktop. See the [browser sample](#browser-sample) for navigation. Use the [layout walkthrough](desktop-layout.md#how-to-test) for current recovery checks. Steps 3 and 4 below describe future File Manager context recovery.
 
 1. Compare the two columns in [Parallel contributions](#parallel-contributions). Discover `file-manager` and `browser` separately, then together in either order. Expect two unique entries and no shared file edits. As a negative check, give both manifests the same ID. Neither should win.
 2. Open `file-manager` twice. In window `w1` select `Lake.webp` in the [sample Photos folder](sample-workspace.md#starting-tree). In `w2` select `Notes.txt` in Documents. Activate `w1` from the taskbar, open its menu and press Escape. Focus returns to its selection. The selection in `w2` stays unchanged.

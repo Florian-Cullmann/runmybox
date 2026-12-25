@@ -9,17 +9,9 @@ interface Gesture {
   y: number
 }
 
-export function usePlacement(area: Size, slot: number, preferred: Size = { width: 420, height: 276 }) {
-  const [normal, setNormal] = useState<Bounds>()
-  const [mode, setMode] = useState<Mode>('normal')
+export function usePlacement(area: Size, base: Bounds, mode: Mode, commit: (mode: Mode, normal: Bounds) => void) {
   const [drag, setDrag] = useState<{ box: Bounds, target: Mode }>()
   const gesture = useRef<Gesture>(null)
-  const offset = (slot % 7) * 32
-  const base = normal ?? {
-    ...preferred,
-    left: Math.round((area.width - preferred.width) / 2) + offset,
-    top: Math.round((area.height - preferred.height) / 2) + offset,
-  }
   // Project stored bounds onto the current workspace without overwriting restore bounds.
   const layout = area.width < 572 && (mode === 'left' || mode === 'right') ? 'maximized' : mode
   const box = place(layout, area, base)
@@ -59,7 +51,7 @@ export function usePlacement(area: Size, slot: number, preferred: Size = { width
     box: drag?.box ?? box,
     normal: mode === 'normal',
     hint: drag && drag.target !== 'normal' ? place(drag.target, area, base) : undefined,
-    toggle: () => setMode(mode === 'normal' ? 'maximized' : 'normal'),
+    toggle: () => commit(mode === 'normal' ? 'maximized' : 'normal', base),
     begin,
     handlers: {
       onPointerMove(event: PointerEvent<HTMLElement>) {
@@ -68,10 +60,7 @@ export function usePlacement(area: Size, slot: number, preferred: Size = { width
       onPointerUp(event: PointerEvent<HTMLElement>) {
         if (gesture.current?.pointer !== event.pointerId) return
         const result = position(event)
-        if (result) {
-          if (result.target === 'normal') setNormal(result.box)
-          setMode(result.target)
-        }
+        if (result) commit(result.target, result.target === 'normal' ? result.box : base)
         cancel()
       },
       onLostPointerCapture: cancel,

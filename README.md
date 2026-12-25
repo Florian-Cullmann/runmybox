@@ -25,6 +25,8 @@ Open **Notes** twice, enter different sample text in each window and start **Sto
 
 For real file operations on Apple silicon, the [optional Debian guest](docs/development/debian-guest.md) provides a disposable copy of the sample workspace. Run `npm run dev -- --server desktop` for the [signed-in desktop](docs/development/local-sessions.md#how-to-test) with real guest files. Plain `npm run dev` keeps the in-memory samples.
 
+The [authenticated desktop](docs/development/desktop-layout.md) restores each account’s window layout across browser sessions while the Go service runs. Notes text still clears on reload.
+
 ## What working in RunMyBox should feel like
 
 Copy a folder of photos to a network drive. Open it in the browser, preview the photos and drag a selection into a second file manager window. Drop more files from your computer into the destination folder. Close the browser while your media server keeps running.

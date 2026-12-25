@@ -36,7 +36,8 @@ interface FrameProps {
 
 export const WindowFrame = memo(function WindowFrame({ instance, focused, layer, area, dispatch }: FrameProps) {
   const { id, app, initialState } = instance
-  const placement = usePlacement(area, instance.slot, app.initialSize)
+  const placement = usePlacement(area, instance.normal, instance.mode,
+    (mode, normal) => dispatch({ type: 'place', id, mode, normal }))
   const language = useContext(Language)
   const strings = messages.get(language)
   const [actions, setMenu] = useState<readonly MenuAction[]>([])

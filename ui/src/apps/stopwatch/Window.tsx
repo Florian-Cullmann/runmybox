@@ -1,14 +1,23 @@
 import { useContext, useEffect, useState } from 'react'
+import type { AppWindowProps } from '../../desktop/app'
+import { recover } from './recovery'
 import { Language } from '../../i18n'
 import { messages } from './messages'
 import styles from './Window.module.css'
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
-export default function Stopwatch() {
+export default function Stopwatch({ initialState, services }: AppWindowProps) {
   const strings = messages.get(useContext(Language))
-  const [elapsed, setElapsed] = useState(0)
-  const [origin, setOrigin] = useState<number | null>(null)
+  const [initial] = useState(() => {
+    const saved = initialState && recover(initialState)?.data
+    if (!saved) return { elapsed: 0, origin: null }
+    if (saved.started === null) return { elapsed: saved.elapsed, origin: null }
+    const elapsed = saved.elapsed + Math.max(0, Date.now() - saved.started)
+    return { elapsed, origin: performance.now() - elapsed }
+  })
+  const [elapsed, setElapsed] = useState(initial.elapsed)
+  const [origin, setOrigin] = useState(initial.origin)
 
   useEffect(() => {
     if (origin === null) return
@@ -20,15 +29,19 @@ export default function Stopwatch() {
   function toggle() {
     if (origin === null) {
       setOrigin(performance.now() - elapsed)
+      services.publishState({ version: 1, data: { elapsed, started: Date.now() } })
     } else {
-      setElapsed(performance.now() - origin)
+      const paused = performance.now() - origin
+      setElapsed(paused)
       setOrigin(null)
+      services.publishState({ version: 1, data: { elapsed: paused, started: null } })
     }
   }
 
   function reset() {
     setOrigin(null)
     setElapsed(0)
+    services.publishState({ version: 1, data: { elapsed: 0, started: null } })
   }
 
   const seconds = Math.floor(elapsed / 1000)
