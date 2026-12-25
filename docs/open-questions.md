@@ -103,18 +103,18 @@ The [storage and recovery requirements](requirements.md#storage-and-recovery) re
 
 | ID | Situation | Decision needed |
 | --- | --- | --- |
-| Q-14 | Add a drive | Prefer no redistribution and keep future standby possible. Which capacity trade-offs, workspace, growth time and slowdown are acceptable? No minimum percentage is set. How should placement account for metadata, reserves and background work? |
+| Q-14 | Add a drive | When gaining protected capacity requires redistribution, how much movement is worthwhile? Which limits on workspace, growth time and slowdown are acceptable? How should placement account for metadata, reserves, background work and future standby? |
 | Q-15 | Lose a data drive | Under DISK-04, where does each client receive a durable acknowledgement? Which hardware, sizes, loads and checks should qualify service restoration within the 48-hour limit? |
 | Q-16 | Overwrite a document | With the BACKUP-01 defaults, how should folder overrides, missed versions, retention transitions and restore conflicts work? |
 | Q-17 | Restore a backup | How should the system verify and show independence from all server storage, including keys and indexes? Which destinations and app-specific consistency checks should be supported first? |
-| Q-18 | Manage storage | Which distribution and health details, load limits or maintenance windows should expert mode expose? How should operators validate changes while preserving protection and confirmation requirements? |
+| Q-18 | Manage storage | How should expert mode measure and display reserve, health and progress? Which distribution details, load limits or maintenance windows should it offer? How should operators validate changes while preserving protection and confirmation requirements? |
 
 **Unverified assumptions**
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
 | A-07 | Drives of unequal capacity can be combined and added one at a time without first moving existing data off the system. | The [guest comparison](development/storage-comparison.md#measurements) covers one layout. Repeat at scale, measure redistribution and test placement and actual standby on hardware. |
-| A-08 | Recovery can meet the chosen objectives for each type of loss. | The [single-drive test](development/storage-comparison.md#measurements) covers a clean offline loss. Verify acknowledged writes under load and time full service recovery. Separately test version age and retention, then restore files, settings and consistent app data without the original storage. |
+| A-08 | Recovery can meet the chosen objectives for each type of loss. | The [guest tests](development/storage-comparison.md#single-drive-loss) cover offline loss and a live member fault during local writes. Verify acknowledgements on each client path under load and time full service recovery. Separately test version age and retention, then restore files, settings and consistent app data without the original storage. |
 
 ## Operations
 

@@ -16,8 +16,9 @@ from time import monotonic, sleep
 
 MIB = 1024**2
 SIZES = (512, 640, 1280, 896)
-# Fixed payload in MiB and index of the member to detach after unmount.
-CASES = {"default": (1024, 2), "--larger": (1152, 2), "--larger-loss-b": (1152, 1)}
+# Fixed payload in MiB and index of the member to lose.
+CASES = {"default": (1024, 2), "--larger": (1152, 2), "--larger-loss-b": (1152, 1),
+         "--loss-b-1144": (1144, 1), "--live-loss": (1024, 2)}
 MD = Path("/dev/md39")
 MD_SYS = Path("/sys/block/md39")
 
@@ -91,6 +92,55 @@ class Disk:
         require(not (self.sys / "loop/backing_file").exists(), "Loop still attached")
 
 
+class FaultMember:
+    """Expose just one generated loop through a switchable device-mapper target."""
+
+    name = "runmybox-storage-c"
+
+    def __init__(self, disk):
+        self.loop = disk
+        self.file, self.size = disk.file, disk.size
+        disk.check(unused=True)
+        require(not list(Path("/sys/block").glob("dm-*")), "Unexpected existing mapping")
+        self.table = f"0 {self.size // 512} linear {(disk.sys / 'dev').read_text().strip()} 0"
+        run("dmsetup", "create", self.name, "--table", self.table)
+        holder, = (disk.sys / "holders").iterdir()
+        self.sys = Path("/sys/block") / holder.name
+        self.dev = Path("/dev") / holder.name
+        self.check(unused=True)
+
+    def check(self, unused=False):
+        self.loop.check()
+        node = self.dev.lstat()
+        require(re.fullmatch(r"dm-[0-9]+", self.dev.name) and stat.S_ISBLK(node.st_mode)
+                and (self.sys / "dev").read_text().strip()
+                == f"{os.major(node.st_rdev)}:{os.minor(node.st_rdev)}"
+                and (self.sys / "dm/name").read_text().strip() == self.name
+                and run("dmsetup", "table", self.name) == self.table, "Changed mapping")
+        if unused:
+            require(not any((self.sys / "holders").iterdir())
+                    and not run("lsblk", "-nro", "MOUNTPOINTS", self.dev), "Mapping in use")
+        return self.dev
+
+    def writes(self):
+        return self.loop.writes()
+
+    def fail(self):
+        self.check()
+        start = monotonic()
+        run("dmsetup", "wipe_table", "--noflush", "--nolockfs", self.name)
+        end = monotonic()
+        self.table = f"0 {self.size // 512} error"
+        self.check()
+        return start, end
+
+    def detach(self):
+        self.check(unused=True)
+        run("dmsetup", "remove", self.name)
+        require(not self.sys.exists(), "Mapping still active")
+        self.loop.detach()
+
+
 def mount(device, target, degraded=False):
     options = "nodev,noexec,nosuid" + (",degraded" if degraded else "")
     run("mount", "-o", options, device, target)
@@ -125,7 +175,11 @@ class Mirror:
     def grow(self, pool, disks, extra):
         run("btrfs", "device", "add", "-K", extra.check(unused=True), pool)
 
-    def stop(self, pool, disks):
+    def stop(self, pool, disks, failed=None):
+        if failed:
+            stats = (self.sys / "devinfo/3/error_stats").read_text()
+            print("Btrfs member C", stats.strip())
+            require(re.search(r"write_errs\s+[1-9]", stats), "No Btrfs write error on C")
         run("umount", pool)
         run("btrfs", "device", "scan", "--forget", *(d.check() for d in disks))
 
@@ -188,9 +242,17 @@ class Parity:
         print("MD data offsets in KiB", prior, offsets())
         run("resize2fs", MD)
 
-    def stop(self, pool, disks):
+    def stop(self, pool, disks, failed=None):
         run("umount", pool)
-        self.ready(disks)
+        if failed:
+            require(self.valid_node() and (MD_SYS / "md/degraded").read_text().strip() == "1"
+                    and "faulty" in (MD_SYS / "md" / f"dev-{failed.dev.name}" / "state").read_text(),
+                    "MD did not mark C faulty")
+            run("mdadm", "--manage", MD, "--remove", failed.check())
+            self.ready([d for d in disks if d != failed], missing=1)
+            print("MD member C faulty, remaining members verified")
+        else:
+            self.ready(disks)
         run("mdadm", "--stop", MD)
         run("udevadm", "settle", "--timeout=10")
         # Kernel removal can still be in progress when mdadm returns.
@@ -214,6 +276,7 @@ class Parity:
 def write(pool, hashes, name, markers, mib=8):
     data = hashlib.shake_128(name.encode()).digest(mib * MIB)
     markers.update(data[i:i + 16] for i in range(0, len(data), 4096))
+    begin = monotonic()
     with (pool / name).open("xb") as stream:
         # Keep the allocation unit of the workload the same for the last file.
         for offset in range(0, len(data), 8 * MIB):
@@ -221,18 +284,23 @@ def write(pool, hashes, name, markers, mib=8):
             stream.flush()
             os.fsync(stream.fileno())
     hashes[name] = hashlib.sha256(data).hexdigest()
+    return begin
+
+
+def matching_blocks(file, markers):
+    # Compare 16-byte fingerprints at every 4 KiB boundary in the raw files.
+    # No compression or encryption. This may also find stale copies.
+    with file.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        return {(i, tag) for i in range(0, len(data), 4096)
+                if (tag := data[i:i + 16]) in markers}
 
 
 def placement(disks, markers):
-    # Compare 16-byte fingerprints at every 4 KiB boundary in the raw files.
-    # No compression or encryption. This may also find stale copies.
     positions = []
     seen = set()
     for disk in disks:
         disk.check()
-        with disk.file.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
-            found = {(i, tag) for i in range(0, len(data), 4096)
-                     if (tag := data[i:i + 16]) in markers}
+        found = matching_blocks(disk.file, markers)
         seen.update(tag for _, tag in found)
         positions.append(found)
     require(seen == markers, "Unaccounted payload blocks")
@@ -305,12 +373,46 @@ def measure_growth(design, pool, disks, extra, hashes, markers):
     print("MiB no longer in the same position", [len(a - b) / 256 for a, b in zip(original, current)])
 
 
-def compare(design, payload, member):
+def live_loss(pool, hashes, victim):
+    """Bracket the fault with file and directory fsyncs, retaining evidence in memory."""
+    intervals = []
+    directory = os.open(pool, os.O_DIRECTORY)
+
+    def record(index):
+        markers = set()
+        begin = write(pool, hashes, f"live-{index}", markers, mib=1)
+        os.fsync(directory)
+        intervals.append((begin, monotonic(), markers))
+
+    try:
+        record(0)
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            fault = executor.submit(victim.fail)
+            for i in range(1, 15):
+                record(i)
+            start, end = fault.result()
+        record(15)
+    finally:
+        os.close(directory)
+    before = [(ack, markers) for _, ack, markers in intervals if ack < start]
+    after = sum(begin > end for begin, _, _ in intervals)
+    overlap = len(intervals) - len(before) - after
+    print("live writes before / overlapping / after switch", len(before), overlap, after)
+    require(before and overlap and after, "Writes did not straddle the live fault")
+    last_ack, markers = before[-1]
+    print(f"last prior acknowledgement to switch {(start - last_ack) * 1000:.2f} ms,"
+          f" switch window {(end - start) * 1000:.2f} ms")
+    return start, markers
+
+
+def compare(design, payload, member, live):
     print(type(design).__name__, payload, "MiB")
     root = Path(tempfile.mkdtemp(dir="/var/tmp"))
     pool = root / "pool"
     pool.mkdir()
     disks = [Disk(root, i, size) for i, size in enumerate(SIZES[:3])]
+    if live:
+        disks[member] = FaultMember(disks[member])
     design.create(pool, disks)
     design.check(pool, disks)
     print("empty available MiB", available(pool) / MIB)
@@ -351,11 +453,16 @@ def compare(design, payload, member):
     print("recent SHA-256", hashes["recent"], "member MiB", victim.size / MIB)
     design.check(pool, disks)
     spare.check(unused=True)
-    sleep(max(0, ack + 2 - monotonic()))
-    start = monotonic()
-    design.stop(pool, disks)
+    if live:
+        start, last_markers = live_loss(pool, hashes, victim)
+        design.stop(pool, disks, failed=victim)
+    else:
+        sleep(max(0, ack + 2 - monotonic()))
+        start = monotonic()
+        design.stop(pool, disks)
     victim.detach()
-    print(f"loss {monotonic() - ack:.3f}s after file and directory fsync")
+    if not live:
+        print(f"loss {monotonic() - ack:.3f}s after file and directory fsync")
     design.start(pool, survivors, degraded=True)
     design.check(pool, survivors, missing=1)
     verify(pool, hashes)
@@ -384,13 +491,22 @@ def compare(design, payload, member):
     design.stop(pool, restored)
     for disk in restored:
         disk.detach()
+    if live:
+        # Inspect the failed backing file only after independent recovery is complete.
+        found = {tag for _, tag in matching_blocks(victim.file, last_markers)}
+        print("last pre-fault write: distinct 4 KiB markers on C", len(found), "/", len(last_markers))
+        require(found, "No evidence of the last pre-fault write on C")
 
 
 if __name__ == "__main__":
     preflight()
     run("modprobe", "raid456")
     run("modprobe", "btrfs")
-    compare(Parity(), *CASES[sys.argv[1]])
-    compare(Mirror(), *CASES[sys.argv[1]])
+    live = sys.argv[1] == "--live-loss"
+    if live:
+        run("modprobe", "dm_mod")
+        print(run("dmsetup", "version"))
+    compare(Parity(), *CASES[sys.argv[1]], live)
+    compare(Mirror(), *CASES[sys.argv[1]], live)
     require(not run("losetup", "-l", "-n") and not MD_SYS.exists(), "Devices left active")
     print("Both comparisons passed")
