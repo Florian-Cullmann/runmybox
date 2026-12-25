@@ -8,7 +8,7 @@ The design covers [APP-07](../requirements.md#applications-and-virtualization), 
 
 The [local preview](../../CONTRIBUTING.md#local-ui-quickstart) implements registration and independent window lifecycles for [#9](https://github.com/Florian-Cullmann/runmybox/issues/9). The [desktop](../images/windows-overlap.webp) uses the bundled RunMyBox logo, module icons and a local wallpaper reconstructed from the [concept](../vision.md#desktop-reference) with ImageGen. The green dot identifies the local preview. It does not measure server health.
 
-Select a shortcut or open the [Start menu](../images/start-apps.webp) from the RunMyBox logo on the taskbar. Press ↓ to browse the available apps with the arrow keys or type a localized or English name. Enter opens a new window. [All apps](../images/start-narrow.webp) clears the search and Escape returns focus to Start.
+Select a shortcut or open the [Start menu](../images/start-apps.webp) from the RunMyBox logo on the taskbar. Press ↓ to [browse the available apps](../images/start-de.webp) with the arrow keys or type a localized or English name. Enter opens a new window. [All apps](../images/start-narrow.webp) clears the search and Escape returns focus to Start.
 
 The magnifier and `/` outside an editor still open [global app search](../images/desktop-search.webp). The [taskbar](../images/windows-restored.webp) starts unopened apps and switches to specific running windows. A cyan line marks the active window. The globe changes the interface language.
 

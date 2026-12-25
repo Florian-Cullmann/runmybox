@@ -125,7 +125,10 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
                 )
               })}
             </div>
-            {preferences?.clock && <ClockWidget area={area} position={preferences.clock} />}
+            {preferences?.clock && <ClockWidget area={area} position={preferences.clock} onRemove={() => {
+              workspace.current?.focus({ preventScroll: true })
+              appearance.updatePreferences({ clock: undefined })
+            }} />}
             {windows.map(instance => (
               <WindowFrame key={instance.id} instance={instance} area={area}
                 layer={stack.indexOf(instance.id) + 1} focused={focusedId === instance.id} dispatch={dispatch} />
