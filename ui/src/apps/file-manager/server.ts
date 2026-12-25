@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { sharingChanged } from '../../sharing/messages'
 import { documentKind } from '../document-viewer/formats'
 import { mediaFormat } from '../media-viewer/formats'
 import { catalog, type Entry } from './workspace'
@@ -85,6 +86,7 @@ export interface UndoOffer { kind: 'rename' | 'move', token: string }
 export async function loadShares(token: string, signal: AbortSignal, rootName: string) {
   const response = await request('shares', token, signal)
   const shares: string[] = await response.json()
+  const policy = response.headers.get('X-RunMyBox-Sharing')
   const [undoKind, reference] = response.headers.get('X-RunMyBox-Undo')?.split(' ') ?? []
   const undo: UndoOffer | undefined = (undoKind === 'rename' || undoKind === 'move') && reference ?
     { kind: undoKind, token: reference } : undefined
@@ -116,7 +118,8 @@ export async function loadShares(token: string, signal: AbortSignal, rootName: s
   const branches = await Promise.all(shares.map(share => visit({
     id: 'share-' + share, name: share, parent: 'home', modified: '', kind: 'folder', server: { share },
   })))
-  return { ...catalog([{ id: 'home', name: rootName, modified: '', kind: 'folder' }, ...branches.flat()]), undo }
+  return { ...catalog([{ id: 'home', name: rootName, modified: '', kind: 'folder' }, ...branches.flat()]), undo,
+    sharing: policy === 'on' ? true : policy === 'off' ? false : undefined }
 }
 
 export async function readPreview(item: Entry, token: string, signal: AbortSignal) {
@@ -197,11 +200,13 @@ export function useShares(token: string, rootName: string) {
     channel?.addEventListener('message', refresh)
     listeners.add(refresh)
     window.addEventListener('focus', refresh)
+    window.addEventListener(sharingChanged, refresh)
     refresh()
     return () => {
       pending.current?.abort()
       listeners.delete(refresh)
       window.removeEventListener('focus', refresh)
+      window.removeEventListener(sharingChanged, refresh)
       channel?.removeEventListener('message', refresh)
       if (!listeners.size) {
         channel?.close()

@@ -1,0 +1,14 @@
+.dialog.dialog { width: min(100%, 25rem); overflow-wrap: anywhere; }
+.dialog label { display: grid; gap: .3rem; margin-top: .8rem; }
+.dialog label + p, .dialog strong + p { color: var(--secondary); margin-top: .35rem; }
+.dialog select {
+  color: inherit;
+  background: var(--field);
+  border: 1px solid var(--control-border);
+  border-radius: .375rem;
+  font: inherit;
+  padding: .4rem;
+}
+.dialog select:focus { outline: 2px solid var(--focus); }
+.dialog > div { flex-wrap: wrap; }
+.dialog input[readonly] { user-select: text; }

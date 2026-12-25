@@ -34,6 +34,7 @@ type shareStore struct {
 	nextFile  uint64
 	drafts    map[editorKey][]editorDraft
 	uploads   map[string]*uploadBatch
+	links     linkPolicy
 }
 
 // A subdirectory inherits its root share's policy. Only the server creates
@@ -46,6 +47,7 @@ type share struct {
 	inode          uint64
 	id, dir, owner string
 	revision       string
+	moves          uint64 // Also changes on undo, even if the original path returns.
 	group          string
 	volume         *os.File // Set on a share root with its own backing mount.
 	files          map[string]*document

@@ -303,7 +303,18 @@ func (s *shareStore) publishUpload(batch *uploadBatch, file *uploadFile, stage *
 	if err := stage.Sync(); err != nil {
 		return err
 	}
-	target := batch.destination
+	if err := s.publishNewFile(batch.destination, batch.scratch, name, file.Name, stat.Ino); err != nil {
+		return err
+	}
+	file.Done = true
+	batch.revision = batch.destination.revision
+	if !slices.ContainsFunc(batch.files, func(file uploadFile) bool { return !file.Done }) {
+		batch.close()
+	}
+	return nil
+}
+
+func (s *shareStore) publishNewFile(target *share, scratch *transferScratch, stage, name string, inode uint64) error {
 	if len(target.files)+len(target.children) >= maxEntries {
 		return syscall.ENOSPC
 	}
@@ -316,17 +327,12 @@ func (s *shareStore) publishUpload(batch *uploadBatch, file *uploadFile, stage *
 	if err != nil {
 		return err
 	}
-	if occupied[strings.ToLower(file.Name)] {
+	if occupied[strings.ToLower(name)] {
 		return destinationChanged
 	}
-	if err := unix.Renameat2(int(batch.scratch.dir.Fd()), name, int(dir.Fd()), file.Name, unix.RENAME_NOREPLACE); err != nil {
+	if err := unix.Renameat2(int(scratch.dir.Fd()), stage, int(dir.Fd()), name, unix.RENAME_NOREPLACE); err != nil {
 		return err
 	}
-	s.registerDocument(&document{parent: target, name: file.Name, id: rand.Text(), revision: rand.Text(), inode: stat.Ino})
-	file.Done = true
-	batch.revision = target.revision
-	if !slices.ContainsFunc(batch.files, func(file uploadFile) bool { return !file.Done }) {
-		batch.close()
-	}
+	s.registerDocument(&document{parent: target, name: name, id: rand.Text(), revision: rand.Text(), inode: inode})
 	return nil
 }

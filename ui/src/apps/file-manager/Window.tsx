@@ -7,6 +7,7 @@ import { ContentSearch, ContentToggle, searchMessages } from './search/ContentSe
 import { useSearch } from './search/search'
 import { Rename } from './Rename'
 import { actionMessages, useFileActions, type ActionNotice, type ActionProblem } from './actions/FileActions'
+import { ShareLink, ShareButton } from './sharing/ShareLink'
 import { ServerPreview } from './ServerPreview'
 import { TransferConflicts } from './TransferConflicts'
 import { problem, refreshFiles, transferFiles, useShares, type UndoOffer, type TransferChoice } from './server'
@@ -46,7 +47,7 @@ interface ConflictReview {
 
 interface ManagerProps {
   catalog: Catalog
-  server?: { token: string, busy: boolean, undo?: UndoOffer }
+  server?: { token: string, busy: boolean, undo?: UndoOffer, sharing?: boolean }
   transfer?(selection: Transfer, destination: string): Outcome
 }
 
@@ -56,6 +57,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
   const bridge = useTransfer()
   const [notice, setNotice] = useState<Outcome | ActionNotice | 'copied' | 'cutReady' | 'itemsCopied' | 'itemsMoved'>()
   const [renaming, setRenaming] = useState<Entry>()
+  const [sharing, setSharing] = useState<Entry>()
   const [result, setResult] = useState<ActionProblem | 'renamed'>()
   const [conflicts, setConflicts] = useState<ConflictReview>()
   const [transferring, setTransferring] = useState<Transfer['mode']>()
@@ -98,7 +100,10 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
   const picked = items.filter(item => pane.selections[folder.id]?.includes(item.id))
   const selected = picked[0]
   const phonePreview = phone && tab.preview && picked.length === 1 && selected.kind !== 'folder' ? selected : undefined
-  const modal = !!renaming || !!conflicts || actions.modal
+  const modal = !!renaming || !!conflicts || !!sharing || actions.modal
+  const shareTarget = picked.length === 0 ? folder : picked.length === 1 ? selected : undefined
+  const shareButton = server?.sharing !== undefined && <ShareButton target={shareTarget}
+    disabled={!!transferring || server.busy} open={setSharing} />
   const fileActions = server && actions.buttons(picked, folder, server.undo, !!transferring || server.busy)
   const pasteLabel = server && bridge.clipboard ? strings[bridge.clipboard.mode === 'copy' ? 'pasteCopy' : 'pasteMove'] : strings.paste
 
@@ -272,6 +277,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
           disabled={!!transferring || picked.length !== 1 || !selected?.server?.canRename} onClick={() => startRename(selected)}>
           <Icon name="rename" /><span>{strings.rename}</span>
         </button>}
+        {shareButton}
         {fileActions}
         <button aria-label={strings.cut} title={strings.cut} disabled={!canPick(picked, 'move', !!server)}
           onClick={() => copy(picked, 'move')}><Icon name="cut" /></button>
@@ -288,8 +294,8 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
           <Icon name="preview" /><span>{strings.preview}</span>
         </button>
       </div>}
-      {phone && server && !folders && (phonePreview || server.undo) &&
-        <div className={styles.tools} inert={modal}>{fileActions}</div>}
+      {phone && server && !folders && (phonePreview || server.undo || shareButton && shareTarget?.server) &&
+        <div className={styles.tools} inert={modal}>{shareButton}{fileActions}</div>}
       <div className={styles.body} inert={modal}>
         {(!phone || (folders && !phonePreview)) && <Sidebar current={folder.id} catalog={catalog} go={id => {
           go(id)
@@ -324,6 +330,8 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
         )}
       </div>
       {actions.overlay}
+      {server && sharing && <ShareLink item={sharing} token={server.token} enabled={!!server.sharing}
+        close={() => setSharing(undefined)} />}
       {server && renaming && <Rename item={renaming} token={server.token} finish={outcome => {
         setRenaming(undefined)
         setResult(outcome)
@@ -368,7 +376,7 @@ function LiveFiles({ token }: { token: string }) {
       </> : <p role="status">{strings.loading}</p>}
     </div>
   </div>
-  return <FileManager catalog={view} server={{ token, busy, undo: view.undo }} />
+  return <FileManager catalog={view} server={{ token, busy, undo: view.undo, sharing: view.sharing }} />
 }
 
 export default function Window() {
