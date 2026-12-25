@@ -3,6 +3,7 @@ import { ContextMenu, type MenuOrigin } from './desktop/ContextMenu'
 import { asText, Transfers, useDesktopTransfer } from './desktop/transfer'
 import { ErrorNotice } from './desktop/ErrorNotice'
 import { messages, withName } from './desktop/messages'
+import { useNotifications } from './desktop/notifications'
 import { appName, type RegisteredApp } from './desktop/registry'
 import { Taskbar } from './desktop/Taskbar'
 import { ClockWidget } from './desktop/widgets/ClockWidget'
@@ -34,10 +35,7 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
     },
   }), [preferences])
   const transfer = useDesktopTransfer()
-  const [notice, setNotice] = useState<'externalDrop' | 'incompatible' | LayoutIssue>()
-  useLayoutEffect(() => {
-    if (layoutIssue) setNotice(layoutIssue)
-  }, [layoutIssue])
+  const { notice, setNotice, center } = useNotifications(layoutIssue)
   const [menu, setMenu] = useState<{ origin: MenuOrigin, app: RegisteredApp }>()
   const strings = messages.get(language)
   const [background, setBackground] = useState<MenuOrigin>()
@@ -134,7 +132,7 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
             ))}
             {simulateDenied && <div className={styles.demo}><ErrorNotice kind="accessDenied" simulated /></div>}
           </div>
-          <Taskbar account={account} apps={apps} windows={windows} focusedId={focusedId} launch={launch}
+          <Taskbar account={account} notifications={center} apps={apps} windows={windows} focusedId={focusedId} launch={launch}
             activate={id => dispatch({ type: 'activate', id })} setLanguage={setLanguage} />
           {background && <ContextMenu origin={background} close={() => setBackground(undefined)}
             actions={[{

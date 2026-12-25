@@ -24,6 +24,14 @@
   "clockUnavailable": "Local time unavailable",
   "shortcuts": "Desktop shortcuts",
   "taskbar": "Taskbar",
+  "notifications": "Notifications",
+  "notificationsUnread": "Notifications, {count} unread",
+  "noNotifications": "No notifications",
+  "closeNotifications": "Close notifications",
+  "dismissNotification": "Dismiss notification about {name}",
+  "fileUpload": "File upload",
+  "openSelection": "Open selection",
+  "desktopLayout": "Desktop layout",
   "startMenu": "Start menu",
   "allApps": "All apps",
   "switchTo": "Switch to {name}",
@@ -33,7 +41,7 @@
   "minimize": "Minimize {name}",
   "maximize": "Maximize {name}",
   "restore": "Restore {name}",
-  "externalDrop": "File uploads aren’t available yet.",
+  "externalDrop": "File uploads aren’t available yet. Open an existing file in File Manager.",
   "incompatible": "This app cannot open that selection. Try a text file in Notes.",
   "dismiss": "Dismiss"
 }

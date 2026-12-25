@@ -4,12 +4,14 @@ import { Language } from '../i18n'
 import { Clock } from './Clock'
 import { AppSearch } from './AppSearch'
 import { messages, withName } from './messages'
+import { NotificationCenter, type NotificationCenterProps } from './NotificationCenter'
 import { appName, type RegisteredApp } from './registry'
 import { windowLabel, type WindowInstance } from './windows'
 import styles from './Taskbar.module.css'
 
 interface TaskbarProps {
   account?: { user: string, signOut(): void }
+  notifications: NotificationCenterProps
   apps: readonly RegisteredApp[]
   windows: WindowInstance[]
   focusedId?: string
@@ -18,7 +20,7 @@ interface TaskbarProps {
   setLanguage(language: string): void
 }
 
-export function Taskbar({ account, apps, windows, focusedId, launch, activate, setLanguage }: TaskbarProps) {
+export function Taskbar({ account, notifications, apps, windows, focusedId, launch, activate, setLanguage }: TaskbarProps) {
   const language = useContext(Language)
   const strings = messages.get(language)
   const tasks = useRef<HTMLDivElement>(null)
@@ -50,6 +52,7 @@ export function Taskbar({ account, apps, windows, focusedId, launch, activate, s
         </div>
       </div>
       <div className={styles.tray}>
+        <NotificationCenter {...notifications} />
         {!account && <div className={styles.status} title={strings.preview}><span>{strings.preview}</span></div>}
         <label className={styles.language} title={strings.language}>
           <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
