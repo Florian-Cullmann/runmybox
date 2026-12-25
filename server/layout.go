@@ -9,7 +9,14 @@ import (
 const layoutPath = "/api/v1/desktop/layout"
 
 type desktopPreferences struct {
-	Wallpaper string `json:"wallpaper,omitempty"`
+	Wallpaper string             `json:"wallpaper,omitempty"`
+	Shortcuts []shortcutPosition `json:"shortcuts,omitempty"`
+}
+
+type shortcutPosition struct {
+	AppID string `json:"appId"`
+	Left  *int   `json:"left"`
+	Top   *int   `json:"top"`
 }
 
 func (p *desktopPreferences) valid() bool {
@@ -18,10 +25,22 @@ func (p *desktopPreferences) valid() bool {
 	}
 	switch p.Wallpaper {
 	case "", "lake", "tide", "dusk", "iris":
-		return true
 	default:
 		return false
 	}
+	if len(p.Shortcuts) > 100 {
+		return false
+	}
+	seen := make(map[string]bool)
+	for _, s := range p.Shortcuts {
+		if !layoutAppID.MatchString(s.AppID) || seen[s.AppID] ||
+			s.Left == nil || *s.Left < 0 || *s.Left > 1e6 ||
+			s.Top == nil || *s.Top < 0 || *s.Top > 1e6 {
+			return false
+		}
+		seen[s.AppID] = true
+	}
+	return true
 }
 
 type desktopLayout struct {

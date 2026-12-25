@@ -3,8 +3,15 @@ import { createContext, useContext } from 'react'
 export const wallpapers = ['lake', 'tide', 'dusk', 'iris'] as const
 export type Wallpaper = typeof wallpapers[number]
 
+export interface ShortcutPosition {
+  appId: string
+  left: number
+  top: number
+}
+
 export interface DesktopPreferences {
   wallpaper?: Wallpaper
+  shortcuts?: ShortcutPosition[]
 }
 
 export const Preferences = createContext<{

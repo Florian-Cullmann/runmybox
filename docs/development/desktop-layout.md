@@ -17,13 +17,23 @@ In the signed-in desktop, open **Settings → Personalization** or search Settin
 
 The [personalization panel](../../ui/src/apps/settings/modules/personalization) and desktop use the same local artwork. Only the selected identifier travels with the account layout. The [server](../../server/layout.go) rejects external URLs. A missing or unrecognized choice falls back to the lake. Changes in a second session follow the same revision checks as window changes.
 
+## Desktop shortcuts
+
+Drag an app icon or focus it and press **M**. Use the arrow keys to move, **Shift** with an arrow for a one-pixel step, **Enter** to place or **Esc** to cancel. Right-click a shortcut or press **Shift+F10** for **Open**, **Move shortcut** and **Reset all shortcuts**.
+
+Try placing two shortcuts in the same spot near the taskbar. The second takes the nearest free space. In the [local preview](../../CONTRIBUTING.md#local-ui-quickstart), drop **Documents → Notes.txt** from File Manager on the moved Notes icon. Expect a new note containing the sample text.
+
+On the signed-in desktop, reload, shrink the workspace and widen it again. The account layout stores the app ID and preferred coordinates in CSS pixels for each moved shortcut. Fitting to a smaller screen leaves those coordinates intact. Reset clears only shortcut positions.
+
+The Safari check for [#74](https://github.com/Florian-Cullmann/runmybox/issues/74) covered [keyboard placement](../images/shortcuts-moving.webp) and a [sample file drop](../images/shortcuts-file-drop.webp). All five icons stayed clear of the taskbar at [510 × 450](../images/shortcuts-narrow.webp). After a reload and resize, the [restored desktop](../images/shortcuts-restored.webp) matched the [original positions](../images/shortcuts-before.webp) at 1280 × 720.
+
 ## Storage and access
 
 The [layout endpoint](../../server/layout.go) accepts `GET` and `PUT` at `/api/v1/desktop/layout`. Both require the current desktop grant, session cookie and matching request token. A stale tab cannot use a different account's new cookie with its old token. Neither operation renews the session. The service checks ownership through the session alone and keeps one versioned snapshot per account under the policy lock.
 
 Each record identifies an instance by app ID and number. It holds normal bounds, display mode, stacking layer and optional [module context](built-in-apps.md#session-recovery). Layer zero means minimized. The top visible layer has focus. Screen fitting leaves the original bounds intact. Side-by-side windows temporarily use the full workspace below 572 CSS pixels.
 
-The [client](../../ui/src/session/layout.ts) saves completed changes and sends only the latest pending layout after a successful write. Sign-out hides the desktop and waits for pending writes. A sudden disconnect can lose unacknowledged changes. A stale revision returns 409. The client pauses saving after a conflict, uncertain write or incomplete restore. Preserve unsaved input before reloading. The review limits a request to 60 KiB, 100 windows and 4 KiB of data per context.
+The [client](../../ui/src/session/layout.ts) saves completed changes and sends only the latest pending layout after a successful write. Sign-out hides the desktop and waits for pending writes. A sudden disconnect can lose unacknowledged changes. A stale revision returns 409. The client pauses saving after a conflict, uncertain write or incomplete restore. Preserve unsaved input before reloading. The review limits a request to 60 KiB, 100 windows, 100 shortcut positions and 4 KiB of data per context.
 
 ## Proof of Done
 

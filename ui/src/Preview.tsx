@@ -1,9 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ContextMenu, type MenuOrigin } from './desktop/ContextMenu'
-import { asText, Transfers, useDesktopTransfer } from './desktop/transfer'
+import { Shortcuts } from './desktop/Shortcuts'
+import type { WindowSnapshot } from './desktop/app'
+import { Transfers, useDesktopTransfer } from './desktop/transfer'
 import { ErrorNotice } from './desktop/ErrorNotice'
-import { messages, withName } from './desktop/messages'
-import { appName, type RegisteredApp } from './desktop/registry'
+import { messages } from './desktop/messages'
+import type { RegisteredApp } from './desktop/registry'
 import { Taskbar } from './desktop/Taskbar'
 import { WindowFrame } from './desktop/WindowFrame'
 import { useWindows } from './desktop/windows'
@@ -36,7 +37,6 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
   useLayoutEffect(() => {
     if (layoutIssue) setNotice(layoutIssue)
   }, [layoutIssue])
-  const [menu, setMenu] = useState<{ origin: MenuOrigin, app: RegisteredApp }>()
   const strings = messages.get(language)
   const workspace = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState({ width: window.innerWidth, height: window.innerHeight - 46 })
@@ -57,8 +57,8 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
 
   const launchers = useRef(new Map<string, HTMLButtonElement>())
 
-  function launch(app: RegisteredApp, button: HTMLButtonElement) {
-    launchers.current.set(open(app), button)
+  function launch(app: RegisteredApp, button: HTMLButtonElement, initialState?: WindowSnapshot) {
+    launchers.current.set(open(app, initialState), button)
   }
 
   useLayoutEffect(() => {
@@ -86,32 +86,7 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
           setNotice('externalDrop')
         }}>
           <div ref={workspace} className={styles.workspace}>
-            <div className={styles.shortcuts} role="group" aria-label={strings.shortcuts}>
-              {apps.map(app => {
-                const name = appName(app, language)
-                return (
-                  <button key={app.appId} aria-label={withName(strings.openApp, name)}
-                    onContextMenu={event => {
-                      event.preventDefault()
-                      setMenu({ app, origin: { x: event.clientX, y: event.clientY, target: event.currentTarget } })
-                    }}
-                    data-import=""
-                    ref={transfer.bind<HTMLButtonElement>((data, button) => {
-                      const text = asText(data)
-                      if (text === undefined || !app.fromText) {
-                        setNotice('incompatible')
-                        return
-                      }
-                      launchers.current.set(open(app, app.fromText(text)), button)
-                      setNotice(undefined)
-                    })}
-                    onClick={event => launch(app, event.currentTarget)}>
-                    <img src={app.icon} alt="" width="40" height="40" draggable={false} />
-                    {name}
-                  </button>
-                )
-              })}
-            </div>
+            <Shortcuts apps={apps} area={area} launch={launch} notice={setNotice} />
             {windows.map(instance => (
               <WindowFrame key={instance.id} instance={instance} area={area}
                 layer={stack.indexOf(instance.id) + 1} focused={focusedId === instance.id} dispatch={dispatch} />
@@ -120,10 +95,6 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
           </div>
           <Taskbar account={account} apps={apps} windows={windows} focusedId={focusedId} launch={launch}
             activate={id => dispatch({ type: 'activate', id })} setLanguage={setLanguage} />
-          {menu && <ContextMenu origin={menu.origin} close={() => setMenu(undefined)}
-            actions={[{ label: withName(strings.openApp, appName(menu.app, language)),
-              icon: <img alt="" src={menu.app.icon} width="18" height="18" />,
-              run: () => launch(menu.app, menu.origin.target as HTMLButtonElement) }]} />}
           {notice && <div role="alert" className={styles.notice}>{strings[notice]}
             <button aria-label={strings.dismiss} onClick={() => setNotice(undefined)}>×</button>
           </div>}
