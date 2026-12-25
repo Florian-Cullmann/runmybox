@@ -34,10 +34,11 @@ type editorDraft struct {
 }
 
 type editorState struct {
-	Name         string        `json:"name"`
-	FileRevision string        `json:"fileRevision"`
-	Saved        string        `json:"saved"`
-	Drafts       []editorDraft `json:"drafts"`
+	CanCollaborate bool          `json:"canCollaborate"`
+	Name           string        `json:"name"`
+	FileRevision   string        `json:"fileRevision"`
+	Saved          string        `json:"saved"`
+	Drafts         []editorDraft `json:"drafts"`
 }
 
 type editorUpdate struct {
@@ -56,6 +57,8 @@ type editorFile struct {
 var editorRevision = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
 
 func (s *shareStore) editorRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET "+sharedURL+"/{id}", s.sharedEditor)
+	mux.HandleFunc("POST "+sharedURL+"/{id}", s.sharedEditor)
 	mux.HandleFunc("GET "+editorURL, s.editor)
 	mux.HandleFunc("GET "+editorURL+"/{id}", s.editor)
 	mux.HandleFunc("POST "+editorURL+"/{id}", s.editor)
@@ -68,6 +71,10 @@ func (s *shareStore) editor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	result, status := s.edit(r, update)
+	writeEditorResult(w, result, status)
+}
+
+func writeEditorResult(w http.ResponseWriter, result any, status int) {
 	if result == nil {
 		problem(w, status, map[int]string{400: "INVALID_REQUEST", 401: "SIGN_IN_REQUIRED", 403: "ACCESS_DENIED",
 			404: "NOT_FOUND", 422: "UNSUPPORTED_TEXT", 507: "DRAFT_LIMIT", 503: "ACCESS_UNAVAILABLE"}[status])
@@ -109,6 +116,44 @@ func (s *shareStore) editorFiles(actor string) []editorFile {
 	return files
 }
 
+// Both editor modes call this under sessions.mu on every read and write.
+func (s *shareStore) editorDocument(actor, id string) (*document, string, bool, int) {
+	d := s.documents[id]
+	if d == nil || !s.allowed(actor, d.parent, true) {
+		return nil, "", false, 404
+	}
+	if d.writer != 0 {
+		return nil, "", false, 503
+	}
+	f, stat, err := s.open(d, unix.O_RDONLY)
+	if err != nil {
+		return nil, "", false, 404
+	}
+	defer f.Close()
+	if stat.Size > maxEditorBytes || !editableName(d.name) {
+		return nil, "", false, 422
+	}
+	data, err := io.ReadAll(io.LimitReader(f, maxEditorBytes+1))
+	if err != nil {
+		return nil, "", false, 503
+	}
+	text := string(data)
+	normalized := strings.ReplaceAll(text, "\r\n", "\n")
+	crlf := text != normalized
+	if len(data) > maxEditorBytes || !utf8.Valid(data) || strings.ContainsAny(normalized, "\x00\r") ||
+		crlf && strings.Count(text, "\r\n") != strings.Count(normalized, "\n") {
+		return nil, "", false, 422
+	}
+	return d, normalized, crlf, 200
+}
+
+func encodedText(text string, crlf bool) string {
+	if crlf {
+		return strings.ReplaceAll(text, "\n", "\r\n")
+	}
+	return text
+}
+
 func (s *shareStore) edit(r *http.Request, u editorUpdate) (any, int) {
 	s.app.sessions.mu.Lock()
 	defer s.app.sessions.mu.Unlock()
@@ -123,34 +168,12 @@ func (s *shareStore) edit(r *http.Request, u editorUpdate) (any, int) {
 	if id == "" {
 		return s.editorFiles(actor), 200
 	}
-	d := s.documents[id]
-	if d == nil || !s.allowed(actor, d.parent, true) {
-		return nil, 404
-	}
-	if d.writer != 0 {
-		return nil, 503
-	}
-	f, stat, err := s.open(d, unix.O_RDONLY)
-	if err != nil {
-		return nil, 404
-	}
-	defer f.Close()
-	if stat.Size > maxEditorBytes || !editableName(d.name) {
-		return nil, 422
-	}
-	data, err := io.ReadAll(io.LimitReader(f, maxEditorBytes+1))
-	if err != nil {
-		return nil, 503
-	}
-	text := string(data)
-	normalized := strings.ReplaceAll(text, "\r\n", "\n")
-	crlf := text != normalized
-	if len(data) > maxEditorBytes || !utf8.Valid(data) || strings.ContainsAny(normalized, "\x00\r") ||
-		crlf && strings.Count(text, "\r\n") != strings.Count(normalized, "\n") {
-		return nil, 422
+	d, normalized, crlf, status := s.editorDocument(actor, id)
+	if status != 200 {
+		return nil, status
 	}
 	key := editorKey{actor, d.id}
-	state := editorState{Name: d.name, FileRevision: d.revision, Saved: normalized,
+	state := editorState{CanCollaborate: canCollaborate(d), Name: d.name, FileRevision: d.revision, Saved: normalized,
 		Drafts: append([]editorDraft{}, s.drafts[key]...)}
 	if r.Method == http.MethodGet {
 		return state, 200
@@ -178,10 +201,7 @@ func (s *shareStore) edit(r *http.Request, u editorUpdate) (any, int) {
 		if len(state.Drafts) != 1 || draft.FileRevision != d.revision {
 			return state, 409
 		}
-		contents := draft.Text
-		if crlf {
-			contents = strings.ReplaceAll(contents, "\n", "\r\n")
-		}
+		contents := encodedText(draft.Text, crlf)
 		if len(contents) > maxEditorBytes {
 			return nil, 422
 		}

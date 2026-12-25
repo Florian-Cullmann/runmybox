@@ -33,6 +33,7 @@ type shareStore struct {
 	documents map[string]*document
 	nextFile  uint64
 	drafts    map[editorKey][]editorDraft
+	shared    map[string]sharedDraft
 	uploads   map[string]*uploadBatch
 }
 
@@ -95,7 +96,8 @@ func newStore(app *service, transferVolume *os.File) (*shareStore, error) {
 		return nil, err
 	}
 	s := &shareStore{app: app, root: root, viewerKey: rand.Text(), documents: make(map[string]*document),
-		drafts: make(map[editorKey][]editorDraft), uploads: make(map[string]*uploadBatch), shares: []*share{
+		drafts: make(map[editorKey][]editorDraft), shared: make(map[string]sharedDraft),
+		uploads: make(map[string]*uploadBatch), shares: []*share{
 			{id: "robin", dir: d.users["robin"].home.ID, owner: "robin"},
 			{id: "morgan", dir: d.users["morgan"].home.ID, owner: "morgan"},
 			{id: "inbox", dir: group, group: group},
