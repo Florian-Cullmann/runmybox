@@ -35,3 +35,10 @@ body {
 .desktop [data-shortcut][data-drop-target] { background: #1d5e99cc; outline-color: white; }
 .notice button:focus-visible { outline: 2px solid #b1efff; }
 html[data-theme="dark"] .notice { background: var(--raised); border: 1px solid var(--control-border); }
+
+.desktop[data-phone] {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.desktop[data-phone] .notice { width: min(80%, 24rem); bottom: 1rem; }
+.desktop[data-phone] .notice button { min-width: 2.75rem; min-height: 2.75rem; }

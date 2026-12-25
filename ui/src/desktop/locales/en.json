@@ -50,6 +50,7 @@
   "switchTo": "Switch to {name}",
   "search": "Search apps",
   "apps": "Apps",
+  "openWindows": "Open windows",
   "noResults": "No matching apps",
   "minimize": "Minimize {name}",
   "maximize": "Maximize {name}",

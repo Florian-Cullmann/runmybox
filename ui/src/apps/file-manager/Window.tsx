@@ -1,6 +1,8 @@
 import { useContext, useRef, useState } from 'react'
 import { Language } from '../../i18n'
 import { SessionToken } from '../../desktop/SessionToken'
+import { PhoneView } from '../../desktop/phone/view'
+import { PhoneNavigation } from './PhoneNavigation'
 import { Rename } from './Rename'
 import { ServerPreview } from './ServerPreview'
 import { refreshFiles, useShares, type FileProblem } from './server'
@@ -37,6 +39,8 @@ interface ManagerProps {
 }
 
 export function FileManager({ catalog, transfer, server }: ManagerProps) {
+  const phone = useContext(PhoneView)
+  const [folders, setFolders] = useState(false)
   const bridge = useTransfer()
   const [notice, setNotice] = useState<Outcome | 'copied' | 'cutReady'>()
   const [renaming, setRenaming] = useState<Entry>()
@@ -53,9 +57,12 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
     setPrevious(catalog)
     if (server) {
       setTabs(tabs.map(item => ({ ...item, panes: item.panes.map(view => reconcile(view, catalog)) })))
-      if (renaming && catalog.get(renaming.id)?.server?.revision !== renaming.server?.revision) {
-        setRenaming(undefined)
-        setResult('missing')
+      if (renaming) {
+        const current = catalog.get(renaming.id)?.server
+        if (!current?.canRename || current.revision !== renaming.server?.revision) {
+          setRenaming(undefined)
+          setResult(current && !current.canRename ? 'forbidden' : 'missing')
+        }
       }
       return null
     }
@@ -67,6 +74,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
   const items = visible(catalog, pane, language)
   const picked = items.filter(item => pane.selections[folder.id]?.includes(item.id))
   const selected = picked[0]
+  const phonePreview = phone && tab.preview && picked.length === 1 && selected.kind !== 'folder' ? selected : undefined
 
   function refresh() {
     setResult(undefined)
@@ -104,6 +112,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
 
   function go(destination: string | number) {
     change(tab.active, navigate(pane, destination))
+    if (phone) update({ preview: false })
   }
 
   function open(index: number, item: Entry) {
@@ -125,8 +134,14 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
   }
 
   return (
-    <div ref={manager} className={styles.manager} data-sidebar={toggleSidebar}>
-      <div className={styles.navigation} inert={!!renaming}>
+    <div ref={manager} className={styles.manager} data-sidebar={toggleSidebar} data-phone={phone || undefined}>
+      {phone && <div inert={!!renaming}>
+        <PhoneNavigation key={folder.id} pane={pane} folder={folder} preview={phonePreview} folders={folders}
+          toggleFolders={() => setFolders(!folders)} go={go} closePreview={() => update({ preview: false })}
+          filter={query => change(tab.active, { ...pane, query })}
+          server={server && { busy: server.busy, refresh, rename: startRename }} />
+      </div>}
+      {!phone && <div className={styles.navigation} inert={!!renaming}>
         <button aria-label={strings.folders} title={strings.folders} onClick={() => setToggleSidebar(!toggleSidebar)}>
           <Icon name="sidebar" />
         </button>
@@ -150,8 +165,8 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
           <input type="search" placeholder={strings.search} aria-label={strings.filter} value={pane.query}
             onChange={event => change(tab.active, { ...pane, query: event.target.value })} />
         </label>
-      </div>
-      <div className={styles.tools} inert={!!renaming}>
+      </div>}
+      {!phone && <div className={styles.tools} inert={!!renaming}>
         <div className={styles.tabs}>
           {tabs.map(item => {
             const current = catalog.get(location(item.panes[item.active]))
@@ -187,16 +202,17 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
           onClick={() => update({ preview: !tab.preview })}>
           <Icon name="preview" /><span>{strings.preview}</span>
         </button>
-      </div>
+      </div>}
       <div className={styles.body} inert={!!renaming}>
-        <Sidebar current={folder.id} catalog={catalog} go={id => {
+        {(!phone || (folders && !phonePreview)) && <Sidebar current={folder.id} catalog={catalog} go={id => {
           go(id)
-          if (manager.current && manager.current.clientWidth <= 660) setToggleSidebar(false)
-        }} />
-        <div className={styles.panes}>
-          {tab.panes.map((view, index) => (
+          if (phone) setFolders(false)
+          else if (manager.current && manager.current.clientWidth <= 660) setToggleSidebar(false)
+        }} />}
+        <div className={styles.panes} hidden={phone && (folders || !!phonePreview)}>
+          {tab.panes.map((view, index) => (!phone || index === tab.active) && (
             <Listing filtered={!!view.query.trim()} key={`${active}-${index}`} title={index ? strings.secondary : strings.primary}
-              folder={catalog.get(location(view))} active={index === tab.active} split={split}
+              folder={catalog.get(location(view))} active={index === tab.active} split={!phone && split}
               entries={visible(catalog, view, language)} selected={view.selections[location(view)] ?? []}
               server={server && { rename: startRename, refresh }}
               bridge={bridge} copy={copy} paste={paste}
@@ -204,8 +220,8 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
               choose={ids => change(index, select(view, ids))} open={item => open(index, item)} />
           ))}
         </div>
-        {tab.preview && (
-          <aside className={styles.preview} aria-label={strings.preview}>
+        {tab.preview && (!phone || phonePreview) && (
+          <aside className={styles.preview} aria-label={strings.preview} tabIndex={phone ? -1 : undefined}>
             {selected ? (
               <>
                 <strong>{selected.name}</strong>
@@ -222,6 +238,10 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
         setResult(outcome)
         requestAnimationFrame(() => {
           const pane = manager.current?.querySelector('[data-active=true]')
+          if (phone && phonePreview) {
+            manager.current?.querySelector<HTMLElement>('aside')?.focus()
+            return
+          }
           const target = pane?.querySelector<HTMLElement>('[aria-selected=true]') ?? pane?.querySelector('button')
           target?.focus()
         })
@@ -242,8 +262,9 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
 
 function LiveFiles({ token }: { token: string }) {
   const strings = messages.get(useContext(Language))
+  const phone = useContext(PhoneView)
   const { view, error, busy } = useShares(token, strings.shares)
-  if (!view) return <div className={styles.manager}>
+  if (!view) return <div className={styles.manager} data-phone={phone || undefined}>
     <div className={styles.state}>
       {error ? <>
         <p role="alert">{strings[error]}</p>

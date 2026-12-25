@@ -47,7 +47,7 @@ The user should be able to predict which files will move, which will be copied a
 
 A user starts writing in the built-in editor on a Mac and moves to a PC before saving. On signing in, they expect to find their windows and continue typing where they left off, with the last sentence intact.
 
-Draft retention and simultaneous edits on two devices are [open questions](open-questions.md#desktop-and-sessions). A phone should offer a dedicated mobile view. Its most important tasks remain undecided.
+Draft retention and simultaneous edits on two devices are [open questions](open-questions.md#desktop-and-sessions). In the [phone view](development/phone.md), a user switches apps, browses folders, previews a file and renames it. Back on the computer, the windows should be where the user left them.
 
 ### Run a service for other people
 

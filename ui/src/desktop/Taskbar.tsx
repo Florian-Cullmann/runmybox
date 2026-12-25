@@ -6,7 +6,7 @@ import { AppSearch } from './AppSearch'
 import { messages } from './messages'
 import { TaskList, type TaskListProps } from './TaskList'
 import { NotificationCenter, type NotificationCenterProps } from './NotificationCenter'
-import { SessionLock } from './SessionToken'
+import { SessionControls } from './SessionControls'
 import styles from './Taskbar.module.css'
 
 interface TaskbarProps extends TaskListProps {
@@ -18,7 +18,6 @@ interface TaskbarProps extends TaskListProps {
 export function Taskbar({ account, notifications, apps, windows, focusedId, launch, activate, setLanguage }: TaskbarProps) {
   const language = useContext(Language)
   const strings = messages.get(language)
-  const lock = useContext(SessionLock)
 
   return (
     <nav className={styles.bar} aria-label={strings.taskbar}>
@@ -44,23 +43,7 @@ export function Taskbar({ account, notifications, apps, windows, focusedId, laun
           </select>
         </label>
         <Clock language={language} />
-        {lock && <button className={styles.account} type="button" aria-label={strings.lock} title={strings.lock}
-          onClick={() => { if (window.confirm(strings.confirmLock)) lock() }}>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="4.5" y="10" width="15" height="11" rx="3" />
-            <path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14.5v2" />
-          </svg>
-        </button>}
-        {account && <button className={styles.account} type="button" aria-label={strings.signOut}
-          title={`${account.user} · ${strings.signOut}`}
-          onClick={() => { if (window.confirm(strings.confirmSignOut)) account.signOut() }}>
-          <span>{account.user}</span>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5" />
-          </svg>
-        </button>}
+        <SessionControls account={account} className={styles.account} />
       </div>
     </nav>
   )

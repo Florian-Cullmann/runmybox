@@ -151,3 +151,17 @@ html[data-theme="dark"] .bar { box-shadow: none; }
 html[data-theme="dark"] .frame[data-focused="false"] .bar { background: var(--subtle); }
 html[data-theme="dark"] .bar button:not(.close):hover,
 html[data-theme="dark"] .menu:hover { background: #d3ecff21; }
+
+.frame[data-phone] { inset: 0; border: 0; box-shadow: none; transition: none; }
+.frame[data-phone] .bar { touch-action: manipulation; cursor: auto; padding: .125rem .375rem; }
+.frame[data-phone] .bar button, .frame[data-phone] .menu { width: 2.75rem; height: 2.75rem; }
+.frame[data-phone] .bar .apps {
+  display: flex;
+  gap: .375rem;
+  width: auto;
+  padding-inline: .5rem;
+  margin-right: .5rem;
+  font: 550 .9375rem system-ui, sans-serif;
+  background: var(--selected);
+  color: var(--selected-text);
+}

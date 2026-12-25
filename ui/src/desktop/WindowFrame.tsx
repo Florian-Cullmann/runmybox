@@ -31,12 +31,13 @@ interface FrameProps {
   focused: boolean
   area: Size
   layer: number
+  showApps?(): void
   dispatch: Dispatch<WindowEvent>
 }
 
 // Unmount the app immediately. Only an empty, non-interactive outline fades out.
 function showCloseOutline(frame: HTMLElement) {
-  if (frame.hidden || !frame.isConnected) return
+  if (frame.hidden || frame.hasAttribute('data-phone') || !frame.isConnected) return
   const outline = document.createElement('div')
   outline.className = styles.outline
   outline.inert = true
@@ -48,8 +49,9 @@ function showCloseOutline(frame: HTMLElement) {
   else remove()
 }
 
-export const WindowFrame = memo(function WindowFrame({ instance, focused, layer, area, dispatch }: FrameProps) {
+export const WindowFrame = memo(function WindowFrame({ instance, focused, layer, area, showApps, dispatch }: FrameProps) {
   const { id, app, initialState } = instance
+  const phone = !!showApps
   const placement = usePlacement(area, instance.normal, instance.mode,
     (mode, normal) => dispatch({ type: 'place', id, mode, normal }))
   const language = useContext(Language)
@@ -87,14 +89,15 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, layer,
 
   return (
     <>
-      {placement.hint && <div className={styles.hint} style={{ ...placement.hint, zIndex: layer }} />}
+      {!phone && placement.hint && <div className={styles.hint} style={{ ...placement.hint, zIndex: layer }} />}
       <section
         ref={frame}
-        style={{ ...placement.box, zIndex: layer }}
-        hidden={!layer}
-        inert={!layer}
-        data-mode={instance.mode}
-        {...placement.handlers}
+        style={phone ? undefined : { ...placement.box, zIndex: layer }}
+        hidden={phone ? !focused : !layer}
+        inert={phone ? !focused : !layer}
+        data-mode={phone ? undefined : instance.mode}
+        data-phone={phone || undefined}
+        {...(!phone && placement.handlers)}
         className={styles.frame}
         aria-label={label}
         data-focused={focused}
@@ -106,10 +109,17 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, layer,
           services.requestFocus()
         }}
       >
-        <header className={styles.bar} onPointerDown={event => placement.begin(event)}
+        <header className={styles.bar} onPointerDown={event => { if (!phone) placement.begin(event) }}
           onDoubleClick={event => {
-            if (!(event.target as Element).closest('button, label')) placement.toggle()
+            if (!phone && !(event.target as Element).closest('button, label')) placement.toggle()
           }}>
+          {showApps && <button className={styles.apps} onClick={showApps}>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <rect x="2" y="2" width="6" height="6" rx="1.5" /><rect x="12" y="2" width="6" height="6" rx="1.5" />
+              <rect x="2" y="12" width="6" height="6" rx="1.5" /><rect x="12" y="12" width="6" height="6" rx="1.5" />
+            </svg>
+            {strings.apps}
+          </button>}
           <img src={app.icon} alt="" width="20" height="20" draggable={false} />
           <h2>{label}</h2>
           {actions.length > 0 && (
@@ -132,17 +142,17 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, layer,
               </select>
             </label>
           )}
-          <button aria-label={withName(strings.minimize, label)} onClick={() => dispatch({ type: 'minimize', id })}>
+          {!phone && <button aria-label={withName(strings.minimize, label)} onClick={() => dispatch({ type: 'minimize', id })}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M2 8h12" stroke="currentColor" strokeWidth="1.4" />
             </svg>
-          </button>
-          <button aria-label={withName(placement.normal ? strings.maximize : strings.restore, label)} onClick={placement.toggle}>
+          </button>}
+          {!phone && <button aria-label={withName(placement.normal ? strings.maximize : strings.restore, label)} onClick={placement.toggle}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3">
               {placement.normal ? <rect x="3" y="3" width="10" height="10" rx="0.5" /> :
                 <path d="M5 5V2h9v9h-3M2 5h9v9H2Z" />}
             </svg>
-          </button>
+          </button>}
           <button className={styles.close} aria-label={withName(strings.closeWindow, label)} onClick={services.requestClose}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -154,7 +164,7 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, layer,
             <app.Window windowId={id} focused={focused} services={services} initialState={initialState} />
           </Suspense>
         </WindowErrorBoundary>
-        {placement.normal && edges.map(edge => (
+        {!phone && placement.normal && edges.map(edge => (
           <div key={edge} aria-hidden="true" data-resize={edge}
             onPointerDown={event => placement.begin(event, edge)} />
         ))}

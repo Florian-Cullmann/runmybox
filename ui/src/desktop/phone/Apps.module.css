@@ -1,0 +1,66 @@
+.home {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: .5rem 1rem 1.5rem;
+  color: #fff;
+  background: linear-gradient(165deg, #04192ed9, #07244270 65%, #06192d38);
+  user-select: none;
+}
+
+.home > header, .content { max-width: 54rem; margin-inline: auto; }
+.home > header, .home :where(.content button, .account) { display: flex; align-items: center; gap: .5rem; }
+.home > header picture { margin-right: auto; }
+.home > header img { display: block; }
+.home > header > button {
+  justify-content: center;
+  min-width: 2.75rem;
+  max-width: 11rem;
+}
+.home > header select { min-width: 0; }
+@media (max-width: 24rem) {
+  .home > header { gap: .25rem; }
+  .home > header .account span { display: none; }
+}
+.home :where(.content button, .account), .home select {
+  min-height: 2.75rem;
+  padding: .5rem;
+  border: 0;
+  border-radius: .75rem;
+  color: inherit;
+  background: transparent;
+  font: 550 1rem system-ui, sans-serif;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.home select, .home > header > button { background: #051d36a6; color-scheme: dark; }
+.home :where(.content button, .account):active { background: #82caff44; }
+.home :is(.content button, .account, select):focus-visible { outline: 2px solid white; outline-offset: -2px; }
+.home :where(.content button, .account) span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home :where(.content button, .account) svg { flex: none; }
+.content h2 { font-size: 1.1875rem; margin: 1.5rem 0 .75rem; font-weight: 620; }
+.content { display: grid; gap: 0 2rem; grid-template-columns: minmax(0, 1fr); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); row-gap: .625rem; }
+.grid button {
+  flex-direction: column;
+  padding: .375rem .125rem;
+  overflow-wrap: anywhere;
+  font-size: .8125rem;
+  text-shadow: 0 1px 5px #001729;
+}
+.grid img { filter: drop-shadow(0 3px 4px #00172960); }
+
+.windows {
+  background: #061e36c9;
+  backdrop-filter: blur(1rem);
+  border-radius: 1rem;
+  border: 1px solid #d5f1ff47;
+}
+.windows button { width: 100%; padding: .75rem 1rem; gap: .875rem; }
+.windows button + button { border-top: 1px solid #d5f1ff30; border-radius: 0; }
+.windows svg { margin-left: auto; color: #c1e1ff; }
+.windows button[aria-current=true] { color: #99e2ff; }
+@media (min-width: 38rem) {
+  .content:has(.windows) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .content h2 { margin-top: .75rem; }
+}

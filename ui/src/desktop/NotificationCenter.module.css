@@ -100,3 +100,14 @@ html[data-theme="dark"] .panel {
   color: var(--secondary);
 }
 .empty svg { padding: 0.875rem; background: var(--tint); color: var(--accent); border-radius: 50%; }
+
+main[data-phone] .toggle, main[data-phone] .panel button { width: 2.75rem; height: 2.75rem; }
+main[data-phone] .panel {
+  position: fixed;
+  z-index: 1;
+  top: calc(4.5rem + env(safe-area-inset-top));
+  bottom: auto;
+  right: calc(.625rem + env(safe-area-inset-right));
+  max-width: calc(100vw - 1.25rem - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-height: calc(100dvh - 5.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}

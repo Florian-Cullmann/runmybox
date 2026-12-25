@@ -74,7 +74,7 @@ Use the [development workflow](workflow.md) for separate task worktrees, sequent
 
 ## M4 Personal workspace
 
-[Milestone 4](https://github.com/Florian-Cullmann/runmybox/milestone/4) · Resume built-in apps and unsaved editor work on another device. Exercise simultaneous edits, file previews, search and the agreed mobile tasks.
+[Milestone 4](https://github.com/Florian-Cullmann/runmybox/milestone/4) · Resume built-in apps and unsaved editor work on another device. Exercise simultaneous edits, file previews, search and the [initial phone tasks](phone.md).
 
 | Task | Requires | Reference IDs |
 | --- | --- | --- |

@@ -267,3 +267,32 @@ html[data-theme="dark"] .sidebar { background: linear-gradient(110deg, #1b2c3f, 
 html[data-theme="dark"] .pane { background: linear-gradient(#172435, var(--surface)); }
 html[data-theme="dark"] .manager { --row-selection: linear-gradient(105deg, var(--selected), #20456a); }
 html[data-theme="dark"] .overlay { background: #050b1577; }
+
+.manager[data-phone] { font-size: 1rem; }
+.manager[data-phone] button { min-width: 2.75rem; min-height: 2.75rem; touch-action: manipulation; }
+.manager[data-phone] .panes[hidden] { display: none; }
+.manager[data-phone][data-sidebar] .sidebar {
+  position: static;
+  display: block;
+  width: 100%;
+  max-width: none;
+  box-shadow: none;
+  border: none;
+}
+.manager[data-phone] .branch > :first-child { flex-basis: 2.75rem; }
+.manager[data-phone] .sidebar > button { padding-left: 3.25rem; }
+.manager[data-phone] .list { padding-inline: .75rem; }
+.manager[data-phone] .row { min-height: 3.5rem; }
+.manager[data-phone] .row > span:first-child { gap: .75rem; }
+.manager[data-phone] .row > span:first-child > :is(img, svg) { width: 1.625rem; height: 1.625rem; object-fit: contain; }
+.manager[data-phone] .row > span:last-child { text-align: right; }
+.manager[data-phone] .columns button:last-child { justify-content: flex-end; }
+.manager[data-phone] .preview { flex: 1; border: 0; padding: 1rem; }
+.manager[data-phone] .preview img { object-fit: contain; max-height: max(8rem, 100dvh - 12rem); }
+.manager[data-phone] .rename button { min-width: 5.25rem; }
+.manager[data-phone] .rename input { min-height: 2.75rem; }
+.manager[data-phone] footer span:last-child:not(:only-child) { display: block; }
+@media (max-height: 25rem) {
+  .manager[data-phone] .columns { position: static; }
+  .manager[data-phone] .preview { padding-block: .5rem; }
+}

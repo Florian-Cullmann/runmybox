@@ -19,7 +19,7 @@ For an automated review, run `go test ./...` on the host. Run `npm run dev -- --
 
 [Issue #79](https://github.com/Florian-Cullmann/runmybox/issues/79) covers DESK-17 and the saved layout part of DESK-06. **Lock desktop** covers all tabs and windows sharing the current session cookie. A separate sign-in on another device or in a different browser profile remains active, even for the same account. SMB clients and external sites have their own sessions.
 
-1. In two Safari tabs sharing a sign-in, preview a generated file and open Notes. Enter sample text. Choose the padlock beside the account in the taskbar and confirm. Wait for **Desktop locked** before leaving. If the server cannot confirm the lock, reconnect and retry.
+1. In two Safari tabs sharing a sign-in, preview a generated file and open Notes. Enter sample text. Choose the padlock on the taskbar or in [Apps on a phone](phone.md) and confirm. Wait for **Desktop locked** before leaving. If the server cannot confirm the lock, reconnect and retry.
 2. Both tabs should hide the desktop, account name and file contents. Reload or open the desktop in another tab. Expect the same password-only screen. A wrong password should clear the field and leave the desktop hidden.
 3. Enter the original account's password. The desktop should reopen the [last saved layout](desktop-layout.md). File Manager starts at **Shares** and Notes opens empty. Lock again, choose **Sign out** and sign in as the other account. Only that account's windows should appear.
 4. Lock **morgan** and use an independent **robin** session to [disable the account](folder-access.md#how-to-test). The old form must no longer unlock. Reload to sign in again.

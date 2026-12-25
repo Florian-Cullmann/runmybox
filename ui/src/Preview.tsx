@@ -7,6 +7,8 @@ import { ContextMenu, type MenuOrigin } from './desktop/ContextMenu'
 import { messages } from './desktop/messages'
 import type { RegisteredApp } from './desktop/registry'
 import { useNotifications } from './desktop/notifications'
+import { Apps } from './desktop/phone/Apps'
+import { PhoneView, usePhoneView } from './desktop/phone/view'
 import { Taskbar } from './desktop/Taskbar'
 import { ClockWidget } from './desktop/widgets/ClockWidget'
 import { initialClock, visibleClockBounds } from './desktop/widgets/placement'
@@ -50,8 +52,20 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
   const [background, setBackground] = useState<MenuOrigin>()
   const workspace = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState({ width: window.innerWidth, height: window.innerHeight - 46 })
+  const { phone, switching, showApps, resume } = usePhoneView()
 
   const { windows, stack, focusedId, open, dispatch } = useWindows(area, layout?.workspace)
+  useLayoutEffect(() => {
+    if (phone) setBackground(undefined)
+  }, [phone])
+
+  // An active phone window hides the entire launcher, including the bell.
+  // New messages still need an unread badge when the user returns to Apps.
+  const { open: centerOpen, setOpen: setCenterOpen } = center
+  useLayoutEffect(() => {
+    if (phone && focusedId && !switching && centerOpen) setCenterOpen(false)
+  }, [phone, focusedId, switching, centerOpen, setCenterOpen])
+
   useLayoutEffect(() => {
     layout?.save({ windows, stack }, preferences)
   }, [layout, windows, stack, preferences])
@@ -89,41 +103,49 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
     <Preferences value={appearance}>
     <Transfers value={transfer}>
       <Language value={language}>
-        <main className={styles.desktop + ' ' + backgrounds.surface}
+        <main className={styles.desktop + ' ' + backgrounds.surface} data-phone={phone || undefined}
           data-wallpaper={wallpaperName(preferences?.wallpaper)} onDragOver={event => event.preventDefault()} onDrop={event => {
           if (event.defaultPrevented) return
           event.preventDefault()
           setNotice('externalDrop')
         }}>
-          <div ref={workspace} className={styles.workspace} tabIndex={0} role="group" aria-label={strings.desktop}
+          <div ref={workspace} className={styles.workspace} tabIndex={phone ? undefined : 0} role="group" aria-label={strings.desktop}
             onContextMenu={event => {
               const emptyLayer = event.target instanceof HTMLElement && event.target.hasAttribute('data-shortcut-layer')
-              if (event.target !== event.currentTarget && !emptyLayer) return
+              if (phone || (event.target !== event.currentTarget && !emptyLayer)) return
               event.preventDefault()
               setBackground({ target: event.currentTarget, x: event.clientX, y: event.clientY })
             }}
             onKeyDown={event => {
-              if (event.target !== event.currentTarget) return
+              if (phone || event.target !== event.currentTarget) return
               if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
                 event.preventDefault()
                 setBackground({ target: event.currentTarget, x: area.width / 2, y: area.height / 2 })
               }
             }}>
-            <Shortcuts apps={apps} area={area} launch={launch} notice={setNotice}
-              reserved={preferences?.clock && visibleClockBounds(area, preferences.clock)} />
-            {preferences?.clock && <ClockWidget area={area} position={preferences.clock} onRemove={() => {
-              workspace.current?.focus({ preventScroll: true })
-              appearance.updatePreferences({ clock: undefined })
-            }} />}
-            {windows.map(instance => (
-              <WindowFrame key={instance.id} instance={instance} area={area}
-                layer={stack.indexOf(instance.id) + 1} focused={focusedId === instance.id} dispatch={dispatch} />
-            ))}
+            {phone ? (switching || !focusedId) && (
+              <Apps account={account} notifications={center} apps={apps} windows={windows} focusedId={focusedId}
+                launch={app => { open(app); resume() }}
+                activate={id => { dispatch({ type: 'activate', id }); resume() }} setLanguage={setLanguage} />
+            ) : <>
+              <Shortcuts apps={apps} area={area} launch={launch} notice={setNotice}
+                reserved={preferences?.clock && visibleClockBounds(area, preferences.clock)} />
+              {preferences?.clock && <ClockWidget area={area} position={preferences.clock} onRemove={() => {
+                workspace.current?.focus({ preventScroll: true })
+                appearance.updatePreferences({ clock: undefined })
+              }} />}
+            </>}
+            <PhoneView value={phone}>
+              {windows.map(instance => (
+                <WindowFrame key={instance.id} instance={instance} area={area} showApps={phone ? showApps : undefined}
+                  layer={stack.indexOf(instance.id) + 1} focused={!switching && focusedId === instance.id} dispatch={dispatch} />
+              ))}
+            </PhoneView>
             {simulateDenied && <div className={styles.demo}><ErrorNotice kind="accessDenied" simulated /></div>}
           </div>
-          <Taskbar account={account} notifications={center} apps={apps} windows={windows} focusedId={focusedId} launch={launch}
-            activate={id => dispatch({ type: 'activate', id })} setLanguage={setLanguage} />
-          {background && <ContextMenu origin={background} close={() => setBackground(undefined)}
+          {!phone && <Taskbar account={account} notifications={center} apps={apps} windows={windows} focusedId={focusedId} launch={launch}
+            activate={id => dispatch({ type: 'activate', id })} setLanguage={setLanguage} />}
+          {!phone && background && <ContextMenu origin={background} close={() => setBackground(undefined)}
             actions={[{
               label: preferences?.clock ? strings.removeClock : strings.addClock,
               icon: <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor"
