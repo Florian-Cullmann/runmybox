@@ -127,12 +127,15 @@ it('skips missing apps, duplicate IDs and unsafe context without replaying or re
   expect(put).not.toHaveBeenCalled()
 })
 
-it('stops after a revision conflict and never retries over the other session', async () => {
+it('keeps saving paused after dismissing a revision conflict', async () => {
   const put = server()
   put.mockResolvedValueOnce(new Response(null, { status: 409 }))
   await desktop()
   click('Close Stopwatch 5')
   expect((await screen.findByRole('alert')).textContent).toContain('Another session')
+  click('Notifications, 1 unread')
+  click('Dismiss notification about Desktop layout')
+  click('Close notifications')
   click('Close Stopwatch 2')
   expect(put).toHaveBeenCalledTimes(1)
 })

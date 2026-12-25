@@ -117,7 +117,7 @@ export function Shortcuts({ apps, area, reserved, launch, notice }: ShortcutProp
   }
 
   return (
-    <div className={styles.shortcuts} role="group" aria-label={strings.shortcuts} data-overflow={overflow}>
+    <div className={styles.shortcuts} role="group" aria-label={strings.shortcuts} data-shortcut-layer="" data-overflow={overflow}>
       {apps.map(app => {
         const name = appName(app, language)
         const id = app.appId

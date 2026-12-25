@@ -73,6 +73,25 @@ function drag(target: HTMLElement, x: number, y: number) {
   return end
 }
 
+it('fits shortcuts around the clock without overwriting their saved position', () => {
+  render(<Preview apps={registry.apps} />)
+  const icon = screen.getByLabelText('Open Browser')
+  const box = (el: HTMLElement) => ({
+    left: parseInt(el.style.left), top: parseInt(el.style.top),
+    width: parseInt(el.style.width), height: parseInt(el.style.height),
+  })
+  fireEvent.pointerUp(icon, drag(icon, window.innerWidth - 268 - box(icon).left, 24 - box(icon).top))
+  const preferred = box(icon)
+  const desktop = screen.getByRole('group', { name: 'Desktop' })
+  fireEvent.contextMenu(desktop)
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Add clock widget' }))
+  const clock = screen.getByRole('complementary', { name: 'Clock and date' })
+  expect(box(clock).left).toBe(preferred.left)
+  separate(box(clock), box(icon))
+  fireEvent.click(screen.getByLabelText('Remove clock widget'))
+  expect(box(icon)).toEqual(preferred)
+})
+
 it('cancels interrupted drags and suppresses only the click produced by a drag', async () => {
   render(<Preview apps={registry.apps} />)
   const button = screen.getByLabelText('Open Notes')

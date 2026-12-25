@@ -23,9 +23,15 @@ Drag an app icon or focus it and press **M**. Use the arrow keys to move, **Shif
 
 Try placing two shortcuts in the same spot near the taskbar. The second takes the nearest free space. In the [local preview](../../CONTRIBUTING.md#local-ui-quickstart), drop **Documents → Notes.txt** from File Manager on the moved Notes icon. Expect a new note containing the sample text.
 
-On the signed-in desktop, reload, shrink the workspace and widen it again. The account layout stores the app ID and preferred coordinates in CSS pixels for each moved shortcut. Fitting to a smaller screen leaves those coordinates intact. Reset clears only shortcut positions.
+On the signed-in desktop, reload, shrink the workspace and widen it again. The account layout stores the app ID and preferred coordinates in CSS pixels for each moved shortcut. Fitting to a smaller screen leaves those coordinates intact. The [clock widget takes priority](../images/shortcuts-clock.webp) when a shortcut would overlap it. Removing or moving the clock restores the preferred position when space permits. Reset clears only shortcut positions.
 
 The Safari check for [#74](https://github.com/Florian-Cullmann/runmybox/issues/74) covered [keyboard placement](../images/shortcuts-moving.webp) and a [sample file drop](../images/shortcuts-file-drop.webp). All five icons stayed clear of the taskbar at [510 × 450](../images/shortcuts-narrow.webp). After a reload and resize, the [restored desktop](../images/shortcuts-restored.webp) matched the [original positions](../images/shortcuts-before.webp) at 1280 × 720.
+
+## Clock widget
+
+Right-click empty desktop space or focus the desktop and press **Shift+F10**. Choose [Add clock widget](../images/desktop-clock.webp). Drag the clock or use the arrow keys on its move control. Hold **Shift** for smaller steps. Use the close button or the desktop menu to remove it. Focus returns to the desktop so **Shift+F10** works again.
+
+The week starts on Monday. The clock reads the device's date and time once per minute and when the page becomes visible. It has no location or server data source. Only its position is saved in the account layout. A [smaller screen](../images/desktop-clock-compact.webp) fits the clock inside the available space or hides it when there is too little room. Returning to a larger screen restores its position. The standalone preview keeps changes in memory until reload.
 
 ## Storage and access
 
@@ -45,5 +51,7 @@ Safari 27.2 used the compiled UI and the Go HTTPS test server with generated acc
 | [Fresh session at 760 × 500](../images/layout-narrow-after.webp) and [510 × 450](../images/layout-compact.webp) | The halves became 380 × 454. At 510 px, each taskbar entry activated a 510 × 404 window. |
 | 760 × 500 [before sign-out](../images/layout-narrow-before.webp) and [after returning](../images/layout-narrow-return.webp) | Stopwatch 2 remained focused and within the screen. Enlarging and restoring returned the original 526 × 334 and 476 × 316 bounds. |
 | [Morgan's desktop](../images/layout-morgan-notes.webp) | Morgan saw no stopwatches. Robin saw no Notes window. Morgan's next login restored an empty Notes window. |
+
+After removing the clock, reloading kept the [desktop clear with Start open in German](../images/start-de.webp). The widget test also checks the unavailable state with an invalid date.
 
 The service tests also cover expired, revoked and switched sessions, stale revisions and invalid records. The UI tests cover unavailable modules, duplicate instances, unsafe context, delayed responses and sign-out during a save. Running stopwatches use device wall clocks for the handoff, so clock skew can affect elapsed time. [Editor drafts](https://github.com/Florian-Cullmann/runmybox/issues/25), retention and simultaneous editing remain open under [Q-07 and Q-08](../open-questions.md#desktop-and-sessions).

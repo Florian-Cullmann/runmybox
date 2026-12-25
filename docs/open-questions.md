@@ -58,7 +58,7 @@ Related [desktop requirements](requirements.md#personal-desktop) include session
 - **Q-08** What should happen when both devices stay active or edit the same draft? Where does session restoration end and app-managed collaboration begin?
 - **Q-31** [Wallpaper choices](development/desktop-layout.md#personalization) and [shortcut positions](development/desktop-layout.md#desktop-shortcuts) follow the account and use the same revision checks as saved windows. Which other preferences should follow an account across devices, and which should be specific to the screen?
 - **Q-32** Which local events belong in the notification center? How long should messages remain available, and what should dismissal mean for an active warning from [system monitoring](development/plan.md#m7-server-operation-and-usb-boot)?
-- **Q-33** Which widget should ship first? What local data, permissions and refresh frequency does it need?
+- **Q-33** The first [clock widget](development/desktop-layout.md#clock-widget) uses the local date and time. What permission and refresh rules should apply to future widgets that need protected server data?
 - **Q-34** Which tabs and devices should a manual lock cover? How should locking interact with session expiry, pending edits and active transfers?
 
 **Unverified assumptions**
