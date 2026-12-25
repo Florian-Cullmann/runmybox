@@ -18,6 +18,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Sign in offline, check session expiry and sign out in Safari | [Local sessions](development/local-sessions.md) |
 | Change the theme or wallpaper and check account isolation | [Personalization](development/desktop-layout.md#personalization) |
 | Move and reset icons with a pointer or keyboard | [Desktop shortcuts](development/desktop-layout.md#desktop-shortcuts) |
+| Recover an unsaved text draft across sessions | [Text Editor](development/editor-drafts.md) |
 | Create local accounts and review who gains or loses folder access | [Settings → Accounts](development/folder-access.md) |
 | Browse, rename and transfer files and compare SMB and HTTPS results | [Shared file review](development/smb.md#file-manager) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |

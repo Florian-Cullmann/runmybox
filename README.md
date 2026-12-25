@@ -27,7 +27,7 @@ Open **Notes** twice, enter different sample text in each window and start **Sto
 
 For real file operations on Apple silicon, the [optional Debian guest](docs/development/debian-guest.md) provides a disposable copy of the sample workspace. Run `npm run dev -- --server desktop` for the [signed-in desktop](docs/development/local-sessions.md#how-to-test) with real guest files. Plain `npm run dev` keeps the in-memory samples.
 
-The [authenticated desktop](docs/development/desktop-layout.md) restores each account’s window layout across browser sessions while the Go service runs. Choose a theme and wallpaper in [Settings → Personalization](docs/development/desktop-layout.md#personalization). The [session lock](docs/development/local-sessions.md#lock-the-desktop) covers all tabs sharing a sign-in. Unsaved Notes text clears on lock or reload.
+The [authenticated desktop](docs/development/desktop-layout.md) restores each account’s window layout across browser sessions while the Go service runs. Choose a theme and wallpaper in [Settings → Personalization](docs/development/desktop-layout.md#personalization). The [session lock](docs/development/local-sessions.md#lock-the-desktop) covers all tabs sharing a sign-in. The [Text Editor](docs/development/editor-drafts.md) restores confirmed drafts and cursor positions across sessions for the same account. Unsaved Notes text clears on lock or reload.
 
 ## What working in RunMyBox should feel like
 

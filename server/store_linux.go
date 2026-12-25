@@ -29,6 +29,8 @@ type shareStore struct {
 	viewerKey string
 	shares    []*share
 	dirs      []*share
+	documents map[string]*document
+	drafts    map[editorKey][]editorDraft
 }
 
 // A subdirectory inherits its root share's policy. Only the server creates
@@ -47,7 +49,7 @@ type share struct {
 type document struct {
 	parent             *share
 	id, name, revision string
-	inode              uint64
+	inode, node        uint64
 	writer             uint64
 	protected          bool // Only the original notes are fixed, regardless of other files’ names.
 }
@@ -73,12 +75,13 @@ func newStore(app *service) (*shareStore, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &shareStore{app: app, root: root, viewerKey: rand.Text(), shares: []*share{
-		{id: "robin", dir: d.users["robin"].home.ID, owner: "robin"},
-		{id: "morgan", dir: d.users["morgan"].home.ID, owner: "morgan"},
-		{id: "inbox", dir: group, group: group},
-		{id: "transfers", dir: transfers, group: group},
-	}}
+	s := &shareStore{app: app, root: root, viewerKey: rand.Text(), documents: make(map[string]*document),
+		drafts: make(map[editorKey][]editorDraft), shares: []*share{
+			{id: "robin", dir: d.users["robin"].home.ID, owner: "robin"},
+			{id: "morgan", dir: d.users["morgan"].home.ID, owner: "morgan"},
+			{id: "inbox", dir: group, group: group},
+			{id: "transfers", dir: transfers, group: group},
+		}}
 	for _, sh := range s.shares {
 		if err := s.register(sh); err != nil {
 			root.Close()
@@ -336,7 +339,9 @@ func (s *shareStore) create(sh *share, name string, data []byte) (*document, err
 }
 
 func (s *shareStore) registerDocument(d *document) {
+	d.node = uint64(100 + len(s.documents))
 	d.parent.files[d.name] = d
+	s.documents[d.id] = d
 }
 
 func (s *shareStore) rename(sh *share, d *document, name string) error {
