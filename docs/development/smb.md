@@ -17,7 +17,7 @@ LIMA_HOME="$HOME/.runmybox-lima" limactl shell --workdir / review smbclient //12
 
 At the SMB prompt, run `ls`, then `get "Read me.txt" -`. Expect the same field notes. In Settings as Robin, remove Morgan from Field team, review the impact and confirm. Repeat the read and reconnect. Both attempts should fail. Use `quit` to leave the client. Press Enter in the launcher to discard the guest.
 
-Only the two SMB modes need access to Debian package repositories on **each** fresh run. The [launcher](../../scripts/guest/review.sh) downloads signed repository metadata and packages during boot. It disables the guest network before installing the packages, generating data or starting services. The [guest supervisor](../../scripts/guest/smb-review.py) verifies that Samba listens only on guest loopback. The interactive mode forwards HTTPS to Mac loopback. No SMB port is forwarded. Existing desktop and Linux checks do not install Samba.
+The two SMB modes and the [container modes](custom-containers.md) need access to Debian package repositories on **each** fresh run. The [launcher](../../scripts/guest/review.sh) downloads signed repository metadata and packages during boot. It disables the guest network before installing the packages, generating data or starting services. The [guest supervisor](../../scripts/guest/smb-review.py) verifies that Samba listens only on guest loopback. The interactive mode forwards HTTPS to Mac loopback. No SMB port is forwarded. Existing desktop and Linux checks do not install Samba.
 
 ## File Manager
 

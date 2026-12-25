@@ -52,7 +52,7 @@ The [package trust decision](development/package-trust.md) defines the review pr
 
 ## Local testing on Apple silicon
 
-**Local file reviews · TEST-01 to TEST-05, Q-25.** Use the local frontend in Safari for interface work. For real file operations, the [optional Debian ARM64 guest](development/debian-guest.md) runs one headless Lima VM at a time with the accepted file review settings of two vCPUs and 4 GiB of RAM. Each review starts with a fresh virtual disk. The [SMB modes](development/smb.md) install Samba in the disposable guest. Docker still needs separate integration checks.
+**Local file reviews · TEST-01 to TEST-05, Q-25.** Use the local frontend in Safari for interface work. For real file operations, the [optional Debian ARM64 guest](development/debian-guest.md) runs one headless Lima VM at a time with the accepted file review settings of two vCPUs and 4 GiB of RAM. Each review starts with a fresh virtual disk. The [SMB modes](development/smb.md) install Samba in the disposable guest. The [custom container review](development/custom-containers.md) tests one generated ARM64 image in a separate guest run.
 
 [Lima's VZ driver](https://lima-vm.io/docs/config/vmtype/vz/) uses Apple's [Virtualization framework](https://developer.apple.com/documentation/virtualization/running-linux-in-a-virtual-machine). Lima provides a [Debian ARM64 image definition](https://github.com/lima-vm/lima/blob/master/templates/_images/debian-13.yaml). The review profile disables [host directory sharing](https://lima-vm.io/docs/config/plain/) and uses generated files.
 

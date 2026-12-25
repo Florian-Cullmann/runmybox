@@ -28,6 +28,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Upload local files and resume or discard interrupted uploads | [Local file uploads](development/smb.md#local-file-uploads) |
 | Create or extract ZIP files, undo a move or review permanent deletion | [File Manager actions](development/file-actions.md) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |
+| Install a custom image and verify data withdrawal in Debian | [Custom containers](development/custom-containers.md) |
 | Review a Docker package, its permissions and its update path | [Package trust and catalog updates](development/package-trust.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
 | Translate the interface, review a language pack or write a safe error message | [Localization guide](development/localization.md) |
