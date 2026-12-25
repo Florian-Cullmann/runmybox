@@ -1,5 +1,10 @@
 {
   "title": "Anmelden",
+  "locked": "Desktop gesperrt",
+  "unlock": "Entsperren",
+  "unlockFailed": "Entsperren fehlgeschlagen. Prüfe dein Passwort oder melde dich ab.",
+  "lockFailed": "Sperre nicht bestätigt. Stelle die Verbindung wieder her und versuche es erneut, bevor du gehst.",
+  "retryLock": "Erneut sperren",
   "username": "Benutzername",
   "password": "Passwort",
   "show": "Passwort anzeigen",

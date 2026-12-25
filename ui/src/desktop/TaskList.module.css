@@ -1,0 +1,86 @@
+.controls { flex: none; }
+.toggle {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.375rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #d7edff;
+  cursor: pointer;
+}
+
+.toggle:hover, .toggle[aria-expanded="true"] { background: #a7d6ff36; color: white; }
+.toggle:focus-visible { outline: 2px solid #b1efff; outline-offset: -2px; }
+
+.panel {
+  --pin-color: #0369b6;
+  --line: #b6cadb;
+  --hover: #cde7ff;
+  position: absolute;
+  bottom: calc(100% + 0.625rem);
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(21rem, 100vw - 1.25rem);
+  max-height: calc(100dvh - 5rem);
+  overflow: auto;
+  padding: 0.5rem;
+  border: 1px solid #fff9;
+  border-radius: 0.875rem;
+  background: linear-gradient(#e2f1ff, #f8fbff);
+  box-shadow: 0 10px 40px #00142752, 0 1px 5px #07132347;
+  color: #152b42;
+  font: 500 0.875rem system-ui, sans-serif;
+}
+
+:global(html[data-theme="dark"]) .panel {
+  --pin-color: #8ed4ff;
+  --line: #45627e;
+  --hover: #284968;
+  color: #e6f4ff;
+  border-color: #45627e;
+  background: linear-gradient(#19344f, #0d2034);
+}
+
+.panel h2 { margin: 0.375rem 0.5rem 0.5rem; font-size: 0.9375rem; }
+.row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) repeat(2, 2rem);
+  gap: 0.125rem;
+}
+
+.row[data-pinned="true"] + .row[data-pinned="false"] {
+  margin-top: 0.375rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--line);
+}
+
+.row button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  background: transparent;
+  border: none;
+  border-radius: 0.5rem;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.row .pin {
+  justify-content: start;
+  gap: 0.625rem;
+  padding: 0.5rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.pin svg { flex: none; margin-left: auto; }
+.row[data-pinned="true"] .pin svg { fill: currentColor; color: var(--pin-color); }
+.row button:disabled { opacity: 0.3; cursor: default; }
+.row button:hover:enabled { background: var(--hover); }
+.row button:focus-visible { outline: 2px solid var(--pin-color); outline-offset: -2px; }
