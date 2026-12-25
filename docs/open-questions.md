@@ -55,7 +55,7 @@ Related [desktop requirements](requirements.md#personal-desktop) include session
 
 - **Q-06** Which browsers and devices should support the desktop? The [first phone tasks](development/phone.md) cover app switching, folder navigation, preview and rename in both orientations. Which additional tasks need touch support?
 - **Q-07** For built-in apps, how recent must [restored input](technical-feasibility.md#session-recovery) be, how long should drafts survive, and who can access them? The [Text Editor decision](development/editor-drafts.md#retention-and-access) covers its confirmed drafts in the disposable service.
-- **Q-08** What should happen when both devices stay active or edit the same draft? Where does session restoration end and app-managed collaboration begin? The [Text Editor](development/editor-drafts.md#retention-and-access) retains conflicting versions for explicit resolution. Real-time collaboration stays under [#26](https://github.com/Florian-Cullmann/runmybox/issues/26).
+- **Q-08** What should happen when both devices stay active or edit the same draft? Where does session restoration end and app-managed collaboration begin? The guest Text Editor keeps [private drafts](development/editor-drafts.md#retention-and-access) separate from [shared editing](development/editor-collaboration.md#conflicts-and-reconnection). The desktop restores the document in private mode. The editor checks revisions and asks users to resolve competing changes.
 - **Q-31** [Theme and wallpaper choices](development/desktop-layout.md#personalization), [taskbar pins](development/desktop-layout.md#taskbar-apps), [clock placement](development/desktop-layout.md#clock-widget) and [shortcut positions](development/desktop-layout.md#desktop-shortcuts) follow the account and use the same revision checks as saved windows. Which other preferences should follow an account across devices, and which should be specific to the screen?
 - **Q-32** Which local events belong in the notification center? How long should messages remain available, and what should dismissal mean for an active warning from [system monitoring](development/plan.md#m7-server-operation-and-usb-boot)?
 - **Q-33** The first [clock widget](development/desktop-layout.md#clock-widget) uses the local date and time. What permission and refresh rules should apply to future widgets that need protected server data?
@@ -73,6 +73,8 @@ Related [desktop requirements](requirements.md#personal-desktop) include session
 Related [file requirements](requirements.md#files-and-collaboration) and [access requirements](requirements.md#access-and-sharing)
 
 **Q-10 · Guest decision.** The [preview formats](development/file-previews.md#formats) apply to readable files on the signed-in desktop’s registered shares, up to 1 MiB per file.
+
+**Q-10 · Guest collaboration.** [Shared editing](development/editor-collaboration.md#supported-files-and-access) covers writable UTF-8 `.txt` files up to 64 KiB on group shares. Other formats and production storage remain open.
 
 **Q-10 · Guest search.** [Content search](development/file-search.md) covers saved UTF-8 TXT and CSV files directly in the current folder on an authorized registered share. Production formats and locations remain open.
 

@@ -10,6 +10,7 @@ export default {
   localizedName: language => messages.get(language).name,
   icon,
   requiresSession: true,
+  initialSize: { width: 640, height: 494 },
   recover,
   load: () => import('./Window'),
 } satisfies AppManifest

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Preview } from '../Preview'
+import { messages } from '../desktop/messages'
 import type { RegisteredApp } from '../desktop/registry'
 import { SessionLock, SessionToken, SessionUser } from '../desktop/SessionToken'
 import { channelName, endpoint, leaveDesktop } from './access'
@@ -24,12 +25,15 @@ export function AuthenticatedDesktop({ apps }: { apps: readonly RegisteredApp[] 
   const [layoutIssue, setLayoutIssue] = useState<LayoutIssue>()
   const [failure, setFailure] = useState<'unavailable' | 'denied' | 'signOutFailed' | 'lockFailed'>()
   const [leaving, setLeaving] = useState(false)
+  const [reconnecting, setReconnecting] = useState(false)
   const controller = useRef<AbortController | null>(null)
   const channel = useRef<BroadcastChannel | null>(null)
 
   useLayoutEffect(() => {
-    if (failure || (session && !document.hidden)) document.body.style.visibility = ''
-  }, [session, failure])
+    // Cover portals in document.body as well as the inert workspace.
+    if (reconnecting && session && !failure && !leaving) document.body.style.visibility = 'hidden'
+    else if (failure || (session && !document.hidden)) document.body.style.visibility = ''
+  }, [session, failure, leaving, reconnecting])
 
   useEffect(() => {
     const lifetime = new AbortController()
@@ -56,6 +60,9 @@ export function AuthenticatedDesktop({ apps }: { apps: readonly RegisteredApp[] 
     }
     const { signal } = lifetime
     let timeout: number
+    let retry: number
+    let suspended = false
+    let deadline = 0
     let lastActivity = performance.now()
     let current: Session | undefined
     let layout: LayoutSession | undefined
@@ -70,13 +77,16 @@ export function AuthenticatedDesktop({ apps }: { apps: readonly RegisteredApp[] 
 
     async function validate(renew = false) {
       if (pending || signal.aborted) return
+      window.clearTimeout(retry)
       pending = true
+      let awaitingResponse = true
       try {
         const response = await fetch(renew ? endpoint + '/activity' : endpoint, {
           method: renew ? 'POST' : 'GET',
           headers: renew && current ? { 'X-CSRF-Token': current.csrf } : {},
           signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
         })
+        awaitingResponse = false
         if (signal.aborted) return
         if (response.status === 401) {
           revoke()
@@ -84,13 +94,18 @@ export function AuthenticatedDesktop({ apps }: { apps: readonly RegisteredApp[] 
         }
         if (response.status === 403) {
           lifetime.abort()
+          setSession(undefined)
           setFailure('denied')
           return
         }
         if (!response.ok) throw new Error()
         const next: Session = await response.json()
         if (signal.aborted) return
-        if (!next.user || !next.csrf || !(next.remainingMs > 0)) throw new Error()
+        if (!next.user || !next.csrf || !Number.isFinite(next.remainingMs) || next.remainingMs <= 0) throw new Error()
+        if (suspended && Date.now() >= deadline) {
+          revoke()
+          return
+        }
         if (current && (current.csrf !== next.csrf || current.user !== next.user)) {
           lifetime.abort()
           setSession(undefined)
@@ -104,18 +119,34 @@ export function AuthenticatedDesktop({ apps }: { apps: readonly RegisteredApp[] 
         if (signal.aborted) return
         current = next
         if (recheck) return
+        suspended = false
+        setReconnecting(false)
         setSession({ ...next, layout })
         window.clearTimeout(timeout)
+        deadline = Date.now() + next.remainingMs
         timeout = window.setTimeout(() => {
+          if (suspended) {
+            revoke()
+            return
+          }
           setSession(undefined)
           layout = undefined
           void validate()
         }, next.remainingMs)
-      } catch {
-        if (!signal.aborted) {
-          lifetime.abort()
-          setFailure('unavailable')
+      } catch (error) {
+        if (signal.aborted) return
+        // Only a failed transport can suspend an already validated desktop.
+        // Keep the original deadline. Retry with a read, never an activity POST.
+        if (awaitingResponse && current && layout && deadline > 0 &&
+            (error instanceof TypeError || error instanceof DOMException && error.name === 'TimeoutError')) {
+          suspended = true
+          setReconnecting(true)
+          retry = window.setTimeout(check, 1500)
+          return
         }
+        lifetime.abort()
+        setSession(undefined)
+        setFailure('unavailable')
       } finally {
         pending = false
         if (recheck) {
@@ -128,11 +159,16 @@ export function AuthenticatedDesktop({ apps }: { apps: readonly RegisteredApp[] 
     // Only recent user input can extend the idle deadline. Focus and expiry
     // checks are reads, including when a second tab has renewed the session.
     function activity() {
-      if (!current || pending || performance.now() - lastActivity < 60000) return
+      if (suspended || !current || pending || performance.now() - lastActivity < 60000) return
       lastActivity = performance.now()
       void validate(true)
     }
     const check = () => { void validate() }
+    // The app search shortcut listens on document, outside the inert subtree.
+    window.addEventListener('keydown', event => {
+      if (suspended) event.stopImmediatePropagation()
+    }, { capture: true, signal })
+    window.addEventListener('online', () => { if (suspended) check() }, { signal })
     window.addEventListener('keydown', activity, { signal })
     window.addEventListener('pointerdown', activity, { signal })
     window.addEventListener('focus', check, { signal })
@@ -146,13 +182,17 @@ export function AuthenticatedDesktop({ apps }: { apps: readonly RegisteredApp[] 
     function hidePage() {
       document.body.hidden = true
       lifetime.abort()
+      setSession(undefined)
     }
     function restorePage(event: PageTransitionEvent) {
       if (event.persisted) location.reload()
     }
     window.addEventListener('pagehide', hidePage)
     window.addEventListener('pageshow', restorePage)
-    signal.addEventListener('abort', () => window.clearTimeout(timeout))
+    signal.addEventListener('abort', () => {
+      window.clearTimeout(timeout)
+      window.clearTimeout(retry)
+    })
     if (document.hidden) document.body.style.visibility = 'hidden'
     check()
     return () => {
@@ -188,15 +228,21 @@ export function AuthenticatedDesktop({ apps }: { apps: readonly RegisteredApp[] 
   if (failure) return <SignIn key={failure} issue={failure}
     retry={failure === 'signOutFailed' ? signOut : failure === 'lockFailed' && session ? lock : undefined} />
   if (!session || leaving) return null
-  return (
-    <SessionToken value={session.csrf}>
-      <SessionUser value={session.user}>
-        <SessionLock value={lock}>
-          <Preview key={session.user} apps={apps} layout={session.layout} layoutIssue={layoutIssue}
-            initialLanguage={sessionStorage.getItem('language') ?? 'en'}
-            account={{ user: session.user, signOut }} />
-        </SessionLock>
-      </SessionUser>
-    </SessionToken>
-  )
+  const language = sessionStorage.getItem('language') ?? 'en'
+  return <>
+    {reconnecting && <div role="status" style={{ visibility: 'visible', position: 'fixed', inset: 0, display: 'grid', placeItems: 'center' }}>
+      RunMyBox · {messages.get(language).opening}
+    </div>}
+    <div inert={reconnecting} aria-hidden={reconnecting || undefined}>
+      <SessionToken value={session.csrf}>
+        <SessionUser value={session.user}>
+          <SessionLock value={lock}>
+            <Preview key={session.user} apps={apps} layout={session.layout} layoutIssue={layoutIssue}
+              initialLanguage={language}
+              account={{ user: session.user, signOut }} />
+          </SessionLock>
+        </SessionUser>
+      </SessionToken>
+    </div>
+  </>
 }

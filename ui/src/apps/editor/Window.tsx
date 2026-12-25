@@ -4,6 +4,7 @@ import { SessionToken } from '../../desktop/SessionToken'
 import { Language } from '../../i18n'
 import { failure, listFiles, readDocument, type DocumentState, type Failure, type FileChoice } from './api'
 import { Editor } from './Editor'
+import { SharedEditor } from './SharedEditor'
 import { messages } from './messages'
 import { documentID } from './recovery'
 import styles from './Window.module.css'
@@ -50,25 +51,31 @@ function OpenDocument({ id, token, services, focused, back }: {
 }) {
   const t = messages.get(useContext(Language))
   const [initial, setInitial] = useState<DocumentState>()
+  const [shared, setShared] = useState(false)
   const [error, setError] = useState<Failure>()
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    if (shared) return
     const { signal, abort } = lifetime()
     readDocument(id, token, signal).then(result => {
       if (!signal.aborted) setInitial(result)
     }, error => { if (!signal.aborted) setError(failure(error)) })
     return abort
-  }, [id, token, attempt])
+  }, [id, token, attempt, shared])
   const deny = useCallback(() => {
     setError('denied')
     setInitial(undefined)
   }, [])
+  if (shared && !error) return <SharedEditor {...{ id, token, services, deny }} leave={() => setShared(false)} />
   return error || !initial ? <>
     <button className={styles.back} onClick={back}>{t.back}</button>
     {error ? <div role="alert">{t[error]} {error === 'unavailable' &&
       <button onClick={() => { setError(undefined); setAttempt(attempt + 1) }}>{t.retry}</button>}</div>
       : <p role="status">{t.loading}</p>}
-  </> : <Editor {...{ id, token, initial, focused, services, back, deny }} />
+  </> : <Editor {...{ id, token, initial, focused, services, back, deny }} join={() => {
+    setInitial(undefined)
+    setShared(true)
+  }} />
 }
 
 function lifetime() {

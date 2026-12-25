@@ -181,3 +181,101 @@ it('can sign out directly from the lock screen in both tabs', async () => {
     method: 'DELETE', headers: { 'X-CSRF-Token': 'sample' },
   }))
 })
+
+it('covers open apps during a failed focus check and resumes the same input after a session read', async () => {
+  const { request } = server()
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
+  request.mockResolvedValueOnce(session()).mockResolvedValueOnce(emptyLayout())
+    .mockResolvedValueOnce(Response.json({ revision: 1 }))
+    .mockRejectedValueOnce(new TypeError('offline')).mockResolvedValueOnce(session())
+  render(<AuthenticatedDesktop apps={registry.apps} />)
+  fireEvent.click(await screen.findByLabelText('Open Notes'))
+  const input = await screen.findByLabelText<HTMLTextAreaElement>('Note text')
+  fireEvent.change(input, { target: { value: 'Unsaved while offline' } })
+  await act(async () => { fireEvent.focus(window) })
+  expect(document.body.style.visibility).toBe('hidden')
+  expect(input.closest('[inert][aria-hidden=true]')).toBeTruthy()
+  expect(screen.queryByRole('textbox')).toBeNull()
+  clock.mockReturnValue(61000)
+  fireEvent.keyDown(document, { key: '/' })
+  fireEvent.pointerDown(window)
+  expect(request).toHaveBeenCalledTimes(4)
+  await act(async () => { fireEvent(window, new Event('online')) })
+  expect(request).toHaveBeenCalledTimes(5)
+  expect(request).toHaveBeenLastCalledWith('/api/v1/session', expect.objectContaining({ method: 'GET' }))
+  expect(document.body.style.visibility).toBe('')
+  expect(input.closest('[inert]')).toBeNull()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('textbox')).toBe(input)
+  expect(input.value).toBe('Unsaved while offline')
+  expect(Object.keys(sessionStorage)).toEqual(['language'])
+})
+
+it.each([
+  ['revocation', () => new Response(null, { status: 401 })],
+  ['withdrawn grant', () => new Response(null, { status: 403 })],
+  ['new account', () => Response.json({ user: 'morgan', csrf: 'sample', remainingMs: 10000 })],
+  ['new session', () => Response.json({ user: 'robin', csrf: 'other', remainingMs: 10000 })],
+  ['bad response', () => new Response(null, { status: 503 })],
+  ['invalid session', () => Response.json({ user: 'robin', csrf: 'sample', remainingMs: 0 })],
+] as const)('discards the suspended workspace on %s', async (reason, result) => {
+  const { request, replace, reload } = server()
+  request.mockResolvedValueOnce(session()).mockResolvedValueOnce(emptyLayout())
+    .mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError')).mockResolvedValueOnce(result())
+  render(<AuthenticatedDesktop apps={registry.apps} />)
+  await screen.findByLabelText('Taskbar')
+  await act(async () => { fireEvent.focus(window) })
+  expect(document.body.style.visibility).toBe('hidden')
+  await act(async () => { fireEvent.focus(window) })
+  expect(screen.queryByText('robin')).toBeNull()
+  expect(screen.queryByLabelText('Taskbar')).toBeNull()
+  if (reason === 'revocation') expect(replace).toHaveBeenCalledWith('/login?expired')
+  else if (reason.startsWith('new')) expect(reload).toHaveBeenCalledOnce()
+  else expect(screen.getByRole('alert')).toBeTruthy()
+})
+
+it('retries activity transport failures as reads and never resumes past the original deadline', async () => {
+  vi.useFakeTimers()
+  try {
+    const { request, replace } = server()
+    const reply = deferredResponse()
+    request.mockResolvedValueOnce(Response.json({ user: 'robin', csrf: 'sample', remainingMs: 63000 }))
+      .mockResolvedValueOnce(emptyLayout()).mockRejectedValueOnce(new TypeError('offline')).mockReturnValueOnce(reply.promise)
+    await act(async () => { render(<AuthenticatedDesktop apps={registry.apps} />) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(61000) })
+    await act(async () => { fireEvent.pointerDown(window) })
+    expect(request).toHaveBeenLastCalledWith('/api/v1/session/activity', expect.objectContaining({ method: 'POST' }))
+    expect(document.body.style.visibility).toBe('hidden')
+    await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+    expect(request).toHaveBeenLastCalledWith('/api/v1/session', expect.objectContaining({ method: 'GET' }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+    expect(replace).toHaveBeenCalledWith('/login?expired')
+    await act(async () => { reply.resolve(session()) })
+    expect(screen.queryByLabelText('Taskbar')).toBeNull()
+    expect(request).toHaveBeenCalledTimes(4)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it.each(['locking', 'locked', 'signed-in', 'signed-out', 'pagehide'])('discards the covered desktop on %s even with a pending retry', async event => {
+  const { request } = server()
+  const reply = deferredResponse()
+  request.mockResolvedValueOnce(session()).mockResolvedValueOnce(emptyLayout())
+    .mockRejectedValueOnce(new TypeError('offline')).mockReturnValueOnce(reply.promise)
+  render(<AuthenticatedDesktop apps={registry.apps} />)
+  await screen.findByLabelText('Taskbar')
+  await act(async () => { fireEvent.focus(window) })
+  fireEvent.focus(window)
+  if (event === 'pagehide') fireEvent(window, new Event(event))
+  else {
+    const tabs = new BroadcastChannel('runmybox-session')
+    tabs.postMessage(event)
+    await waitFor(() => expect(screen.queryByLabelText('Taskbar')).toBeNull())
+    tabs.close()
+  }
+  await act(async () => { reply.resolve(session()) })
+  expect(request.mock.calls[3][1]?.signal?.aborted).toBe(true)
+  expect(screen.queryByLabelText('Taskbar')).toBeNull()
+  expect(screen.queryByText('robin')).toBeNull()
+})

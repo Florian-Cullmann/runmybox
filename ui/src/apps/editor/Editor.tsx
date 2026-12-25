@@ -1,12 +1,11 @@
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { WindowServices } from '../../desktop/app'
 import { Language } from '../../i18n'
-import { failure, updateDocument, type Buffer, type DocumentState, type Draft, type Failure, type Update } from './api'
+import { failure, invalidText, updateDocument, type Buffer, type DocumentState, type Draft, type Failure, type Update } from './api'
 import { messages } from './messages'
 import styles from './Window.module.css'
 
 const checkpointDelay = 600
-const maxBytes = 64 * 1024
 
 type Checkpoint = Extract<Update, { action: 'checkpoint' }>
 
@@ -27,8 +26,8 @@ function editState(state: DocumentState): Edit {
   }
 }
 
-export function Editor({ id, initial, token, focused, services, back, deny }: {
-  id: string, initial: DocumentState, token: string, focused: boolean, services: WindowServices, back(): void, deny(): void
+export function Editor({ id, initial, token, focused, services, back, deny, join }: {
+  id: string, initial: DocumentState, token: string, focused: boolean, services: WindowServices, back(): void, deny(): void, join(): void
 }) {
   const t = messages.get(useContext(Language))
   const [state, setState] = useState(initial)
@@ -46,7 +45,7 @@ export function Editor({ id, initial, token, focused, services, back, deny }: {
   const pending = buffer.text !== (acknowledged?.text ?? edit.original) ||
     !!acknowledged && buffer.cursor !== acknowledged.cursor || !!unconfirmed.current
   const conflicted = state.drafts.length > 1 || state.drafts.some(draft => draft.fileRevision !== state.fileRevision)
-  const invalid = new TextEncoder().encode(buffer.text).length > maxBytes || buffer.text.includes('\0')
+  const invalid = invalidText(buffer.text)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -135,10 +134,12 @@ export function Editor({ id, initial, token, focused, services, back, deny }: {
     <header className={styles.toolbar}>
       <button onClick={() => { if (!pending || confirm(t.closePending)) back() }}>{t.back}</button>
       <strong>{state.name}</strong>
+      {state.canCollaborate && <button disabled={pending || busy} onClick={join}>{t.join}</button>}
       {!conflicted && <button disabled={pending || busy || !acknowledged} onClick={() => finish('save')}>{t.save}</button>}
       {!!state.drafts.length && <button disabled={pending || busy} onClick={() => finish('discard')}>{t.discard}</button>}
     </header>
     <div role="status" className={styles.status}>
+      {state.canCollaborate && <span className={styles.mode}>{t.privateMode}</span>}
       {pending ? t.pending : saved ? t.saved : state.drafts.length ? t.confirmed : ''}
     </div>
     {invalid ? <p role="alert">{t.unsupported}</p> : error && <div role="alert" className={styles.status}>

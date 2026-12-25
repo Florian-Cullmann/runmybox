@@ -120,6 +120,9 @@ type deleteReview struct {
 }
 
 func (s *shareStore) hasDraft(doc *document) bool {
+	if _, ok := s.shared[doc.id]; ok {
+		return true
+	}
 	for key := range s.drafts {
 		if key.document == doc.id {
 			return true
