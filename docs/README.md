@@ -19,6 +19,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Change the theme or wallpaper and check account isolation | [Personalization](development/desktop-layout.md#personalization) |
 | Move and reset icons with a pointer or keyboard | [Desktop shortcuts](development/desktop-layout.md#desktop-shortcuts) |
 | Recover an unsaved text draft across sessions | [Text Editor](development/editor-drafts.md) |
+| Edit a text file together and resolve overlapping changes | [Shared editing](development/editor-collaboration.md) |
 | Create local accounts and review who gains or loses folder access | [Settings → Accounts](development/folder-access.md) |
 | Preview documents and media from two panes and check access after revocation | [File previews](development/file-previews.md) |
 | Search saved text in one folder and filter by name or file type | [File content search](development/file-search.md) |
