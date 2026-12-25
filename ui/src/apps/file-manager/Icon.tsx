@@ -3,6 +3,10 @@ import type { Entry } from './workspace'
 
 const paths = {
   refresh: 'M20 5v6h-6m6-1a8 8 0 1 0-1 7',
+  archive: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4',
+  extract: 'M3 14v6h18v-6M12 3v12m-5-5 5 5 5-5',
+  undo: 'M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3',
+  trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   rename: 'M14 5l5 5M3 21l5-1 13-13a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16ZM4 16l4 4',
   open: 'M12 5H4v15h16v-8M14 3h7v7M21 3 10 14',
   copy: 'M9 8h11v13H9zM15 5V3H4v13h2',

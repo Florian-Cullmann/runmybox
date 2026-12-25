@@ -226,6 +226,7 @@ func (app *service) authorize(r *http.Request, handle string) (session, string) 
 			// Block new work immediately without prolonging this session.
 			entry.locked = true
 			entry.pending = nil
+			entry.files = fileActions{}
 		} else {
 			entry.idle = store.now().Add(idleTTL)
 		}

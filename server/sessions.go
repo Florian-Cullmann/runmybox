@@ -46,6 +46,7 @@ type session struct {
 	user, csrf     string
 	idle, deadline time.Time
 	pending        *confirmation
+	files          fileActions
 	locked         bool
 }
 

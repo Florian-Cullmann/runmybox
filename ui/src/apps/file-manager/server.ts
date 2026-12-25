@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { documentKind } from '../document-viewer/formats'
 import { mediaFormat } from '../media-viewer/formats'
-import { catalog, type Catalog, type Entry } from './workspace'
+import { catalog, type Entry } from './workspace'
 import type { FileSelection } from './transfer'
 
 interface Metadata {
@@ -78,10 +78,16 @@ export function query(folder?: string, revision?: string) {
   return search.size ? '?' + search : ''
 }
 
+export interface UndoOffer { kind: 'rename' | 'move', token: string }
+
 // The review has a bounded, registered tree. Publish metadata in one update
 // so split panes, background tabs and the sidebar use the same listing.
 export async function loadShares(token: string, signal: AbortSignal, rootName: string) {
-  const shares: string[] = await (await request('shares', token, signal)).json()
+  const response = await request('shares', token, signal)
+  const shares: string[] = await response.json()
+  const [undoKind, reference] = response.headers.get('X-RunMyBox-Undo')?.split(' ') ?? []
+  const undo: UndoOffer | undefined = (undoKind === 'rename' || undoKind === 'move') && reference ?
+    { kind: undoKind, token: reference } : undefined
   async function visit(root: Entry): Promise<Entry[]> {
     const { share, folder } = root.server!
     const url = 'shares/' + encodeURIComponent(share) + '/entries' + query(folder)
@@ -110,7 +116,7 @@ export async function loadShares(token: string, signal: AbortSignal, rootName: s
   const branches = await Promise.all(shares.map(share => visit({
     id: 'share-' + share, name: share, parent: 'home', modified: '', kind: 'folder', server: { share },
   })))
-  return catalog([{ id: 'home', name: rootName, modified: '', kind: 'folder' }, ...branches.flat()])
+  return { ...catalog([{ id: 'home', name: rootName, modified: '', kind: 'folder' }, ...branches.flat()]), undo }
 }
 
 export async function readPreview(item: Entry, token: string, signal: AbortSignal) {
@@ -165,7 +171,7 @@ export async function transferFiles(selection: FileSelection, source: Entry, des
 }
 
 export function useShares(token: string, rootName: string) {
-  const [view, setView] = useState<Catalog>()
+  const [view, setView] = useState<Awaited<ReturnType<typeof loadShares>>>()
   const [error, setError] = useState<FileProblem>()
   const [busy, setBusy] = useState(true)
   const pending = useRef<AbortController>(null)

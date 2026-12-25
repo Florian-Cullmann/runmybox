@@ -48,7 +48,7 @@ func (s *shareStore) transferFiles(w http.ResponseWriter, r *http.Request) {
 	var conflicts []string
 	var err error
 	if status == 200 {
-		conflicts, err = s.transfer(r.Context(), actor, input)
+		conflicts, err = s.transfer(r.Context(), actor, cookie(r, authCookie), input)
 	}
 	s.app.sessions.mu.Unlock()
 	if status != 200 {
@@ -56,21 +56,7 @@ func (s *shareStore) transferFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		switch {
-		case errors.Is(err, syscall.EINVAL):
-			status = 400
-		case errors.Is(err, syscall.EACCES):
-			status = 403
-		case errors.Is(err, syscall.ENOENT):
-			status = 404
-		case errors.Is(err, syscall.EBUSY), errors.Is(err, syscall.EEXIST):
-			status = 409
-		case errors.Is(err, syscall.ENOSPC), errors.Is(err, syscall.EDQUOT):
-			status = 507
-		default:
-			status = 503
-		}
-		fileProblem(w, status)
+		fileProblem(w, mutationStatus(err))
 		return
 	}
 	if len(conflicts) != 0 {
@@ -82,9 +68,26 @@ func (s *shareStore) transferFiles(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(204)
 }
 
+func mutationStatus(err error) int {
+	switch {
+	case errors.Is(err, syscall.EINVAL):
+		return 400
+	case errors.Is(err, syscall.EACCES):
+		return 403
+	case errors.Is(err, syscall.ENOENT):
+		return 404
+	case errors.Is(err, syscall.EBUSY), errors.Is(err, syscall.EEXIST):
+		return 409
+	case errors.Is(err, syscall.ENOSPC), errors.Is(err, syscall.EDQUOT):
+		return 507
+	default:
+		return 503
+	}
+}
+
 // The session lock covers validation, disk changes and publication to both
 // SMB and HTTPS callers.
-func (s *shareStore) transfer(ctx context.Context, actor string, input fileTransfer) ([]string, error) {
+func (s *shareStore) transfer(ctx context.Context, actor, handle string, input fileTransfer) ([]string, error) {
 	move := input.Mode == "move"
 	source := s.findDirectory(input.Source.Share, input.Source.Folder)
 	target := s.findDirectory(input.Destination.Share, input.Destination.Folder)
@@ -96,10 +99,7 @@ func (s *shareStore) transfer(ctx context.Context, actor string, input fileTrans
 	}
 	plans := make([]plannedTransfer, len(input.Items))
 	var budget transferBudget
-	depth := 1
-	for dir := target; dir.parent != nil; dir = dir.parent {
-		depth++
-	}
+	depth := entryDepth(target)
 	seen := make(map[string]bool, len(plans))
 	for i, item := range input.Items {
 		if !validName(item.Name) || item.Revision == "" || seen[item.Name] {
@@ -160,7 +160,17 @@ func (s *shareStore) transfer(ctx context.Context, actor string, input fileTrans
 			plans[i].target = name
 		}
 	}
-	return nil, s.commitTransfer(ctx, from, to, target, plans, move)
+	if err := s.commitTransfer(ctx, from, to, target, plans, move); err != nil {
+		return nil, err
+	}
+	if move {
+		items := make([]undoItem, len(plans))
+		for i, plan := range plans {
+			items[i] = undoItem{input.Items[i].Name, plan.target, plan.entry.revision()}
+		}
+		s.rememberUndo(handle, source, target, items)
+	}
+	return nil, nil
 }
 
 func unusedTransferName(name string, folder bool, occupied map[string]bool) string {
@@ -190,13 +200,20 @@ func (s *shareStore) stageCopy(doc *document, dir int, stage string) (uint64, er
 		return 0, err
 	}
 	defer source.Close()
+	return stageFile(dir, stage, func(file io.Writer) error {
+		_, err := io.CopyN(file, source, stat.Size)
+		return err
+	})
+}
+
+func stageFile(dir int, stage string, write func(io.Writer) error) (uint64, error) {
 	fd, err := unix.Openat(dir, stage, unix.O_WRONLY|unix.O_CREAT|unix.O_EXCL|unix.O_CLOEXEC, 0600)
 	if err != nil {
 		return 0, err
 	}
 	file := os.NewFile(uintptr(fd), "staged transfer")
 	var copied unix.Stat_t
-	_, err = io.CopyN(file, source, stat.Size)
+	err = write(file)
 	if err == nil {
 		err = file.Sync()
 	}
@@ -229,7 +246,7 @@ func (s *shareStore) commitTransfer(ctx context.Context, from, to *os.File, targ
 		defer scratch.close()
 		origin = scratch.dir
 		for i := range plans {
-			if err := s.stageEntry(ctx, &plans[i].entry, int(origin.Fd()), plans[i].target); err != nil {
+			if err := stageEntry(ctx, &plans[i].entry, int(origin.Fd()), plans[i].target, s.stageCopy); err != nil {
 				return err
 			}
 		}
