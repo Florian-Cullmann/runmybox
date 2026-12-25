@@ -124,6 +124,6 @@ Use a fresh [starting tree](sample-workspace.md#starting-tree) for each row. The
 
 ## Open risks
 
-- The [offline checks for #16](local-sessions.md#proof-of-done) use disposable accounts, a self-signed certificate and provisional timeouts. First-run setup and trust for deployed systems remain open. [#23](https://github.com/Florian-Cullmann/runmybox/issues/23) covers guest credentials and link expiry.
+- The [offline checks for #16](local-sessions.md#proof-of-done) use disposable accounts, a self-signed certificate and provisional timeouts. [First administrator setup](persistent-accounts.md) checks trust on loopback. Certificate lifecycle and LAN access remain open. [#23](https://github.com/Florian-Cullmann/runmybox/issues/23) covers guest credentials and link expiry.
 - The [#17 checks](folder-access.md#proof-of-done) verify membership changes through the local service. The [#18 checks](smb.md#proof-of-done) cover fixed identities, existing handles, filesystem isolation and conflicting changes. In-place edits remain open. Denying irreversible deletes may affect clients that save by replacing files. Test that workflow explicitly.
 - The [package trust policy](package-trust.md) covers package permissions and device access. An app with an independent grant can redistribute what it reads. Its own authentication and data handling need review.

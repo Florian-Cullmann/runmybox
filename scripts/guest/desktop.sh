@@ -46,6 +46,9 @@ fi
   openssl x509 -in cert.pem -noout -fingerprint -sha256
 '
 command='sudo -n setpriv --reuid=runmybox --regid=runmybox --init-groups --no-new-privs sh -ec "cd /srv/desktop && exec ./runmybox -review -mounted-transfers"'
+if [[ "$2" == accounts ]]; then
+  command='sudo -n setpriv --reuid=runmybox --regid=runmybox --init-groups --no-new-privs sh -ec "cd /srv/desktop && exec ./runmybox -review -state accounts -initialize"'
+fi
 if [[ "$2" == smb || "$2" == smb-check ]]; then
   "${guest[@]}" useradd --system --no-create-home --shell /usr/sbin/nologin inboxviewer
   "${guest[@]}" install -d -m 755 /run/runmybox /run/samba /srv/exports

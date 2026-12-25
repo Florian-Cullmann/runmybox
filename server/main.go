@@ -1,4 +1,4 @@
-// RunMyBox's first offline service runs only in the disposable Debian review.
+// The offline desktop serves the existing disposable review or a local account store.
 package main
 
 import (
@@ -13,19 +13,28 @@ import (
 )
 
 func main() {
-	review := flag.Bool("review", false, "create temporary accounts for a disposable guest")
+	review := flag.Bool("review", false, "use the interactive disposable guest launcher")
+	state := flag.String("state", "", "private local account directory")
+	initialize := flag.Bool("initialize", false, "offer first setup for a new account directory")
 	shares := flag.Bool("shares", false, "serve the guest's pre-mounted SMB view")
 	mountedTransfers := flag.Bool("mounted-transfers", false, "use the guest's dedicated transfer filesystem")
 	helperFD := flag.Uint("containers-fd", 0, "private channel to the disposable container helper")
 	flag.Parse()
-	if !*review || os.Geteuid() == 0 {
-		log.Fatal("Use the unprivileged Debian review launcher.")
+	if os.Geteuid() == 0 || flag.NArg() != 0 || (*state == "" && (!*review || *initialize)) ||
+		(*state != "" && (*shares || *mountedTransfers || *helperFD != 0)) {
+		log.Fatal("Use an unprivileged account and select one desktop mode.")
 	}
 	root, err := os.OpenRoot("ui/dist")
 	if err != nil {
 		log.Fatal("Build the desktop before starting the service.")
 	}
 	defer root.Close()
+	if *state != "" {
+		if err := runAccounts(root.FS(), *state, *initialize, *review); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	// Never attach fresh policy to an existing set of directories.
 	if err := os.Mkdir("folders", 0700); err != nil {
 		log.Fatal("Start a fresh disposable guest for the account review.")

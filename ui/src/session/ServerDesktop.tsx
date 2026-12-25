@@ -11,6 +11,8 @@ interface Session { user: string, csrf: string, remainingMs: number }
 
 export function ServerDesktop({ apps }: { apps: readonly RegisteredApp[] }) {
   if (location.pathname === '/login') {
+    const setup = document.querySelector<HTMLMetaElement>('meta[name=runmybox-setup]')?.content
+    if (setup) return <SignIn token={setup} setup />
     const unlock = document.querySelector<HTMLMetaElement>('meta[name=runmybox-unlock]')?.content
     if (unlock) return <SignIn token={unlock} locked />
     const token = document.querySelector<HTMLMetaElement>('meta[name=runmybox-login]')?.content

@@ -139,6 +139,8 @@ func (app *service) layout(w http.ResponseWriter, r *http.Request) {
 		problem(w, 401, code)
 	case "LAYOUT_CHANGED":
 		problem(w, 409, code)
+	case "ACCESS_UNAVAILABLE":
+		problem(w, 503, code)
 	case "":
 		if r.Method == http.MethodPut {
 			w.WriteHeader(http.StatusNoContent)
@@ -171,6 +173,9 @@ func (app *service) layoutOperation(r *http.Request, next desktopLayout) (deskto
 		}
 		next.Revision++
 		user.layout = next
+		if code := app.directory.persist(); code != "" {
+			return desktopLayout{}, code
+		}
 	}
 	if user.layout.Version == 0 {
 		return desktopLayout{Version: 1, Windows: []layoutWindow{}}, ""

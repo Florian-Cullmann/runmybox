@@ -1,6 +1,6 @@
 # Restore a desktop layout
 
-[Issue #24](https://github.com/Florian-Cullmann/runmybox/issues/24) covers DESK-01, the window layout part of DESK-06 and ACCESS-02. Each signed-in account has one layout in the Go service. It survives sign-out, expiry and a new browser session while the service runs. Restarting the disposable service clears accounts and layouts. The Vite preview has no account storage.
+[Issue #24](https://github.com/Florian-Cullmann/runmybox/issues/24) covers DESK-01, the window layout part of DESK-06 and ACCESS-02. Each signed-in account has one layout in the Go service. It survives sign-out, expiry and a new browser session while the service runs. The default disposable review clears accounts and layouts on restart. The [first administrator review](persistent-accounts.md) retains confirmed layouts across service restarts. The Vite preview has no account storage.
 
 ## How to test
 

@@ -16,6 +16,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Review and dismiss local taskbar messages | [Desktop notifications](development/notifications.md) |
 | Reproduce folder, permission and transfer examples | [Sample workspace](development/sample-workspace.md) |
 | Test real files on Apple silicon and compare host resource use | [Disposable Debian guest](development/debian-guest.md) |
+| Create the first administrator and verify access after restarting the service | [Persistent local accounts](development/persistent-accounts.md) |
 | Sign in offline, check session expiry and sign out in Safari | [Local sessions](development/local-sessions.md) |
 | Change the theme or wallpaper and check account isolation | [Personalization](development/desktop-layout.md#personalization) |
 | Move and reset icons with a pointer or keyboard | [Desktop shortcuts](development/desktop-layout.md#desktop-shortcuts) |

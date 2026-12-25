@@ -24,8 +24,7 @@ type review struct {
 	now     time.Time
 }
 
-func setup(t *testing.T) *review {
-	t.Helper()
+func testSite() fs.FS {
 	var site fs.FS = fstest.MapFS{
 		"index.html":    {Data: []byte(`<head><script src="/assets/app.js"></script></head><body></body>`)},
 		"assets/app.js": {Data: []byte("/* sample */")},
@@ -33,12 +32,17 @@ func setup(t *testing.T) *review {
 	if dir := os.Getenv("RUNMYBOX_TEST_SITE"); dir != "" {
 		site = os.DirFS(dir)
 	}
+	return site
+}
+
+func setup(t *testing.T) *review {
+	t.Helper()
 	data, err := os.OpenRoot(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { data.Close() })
-	app, err := newService(site, localOrigin, data, "review-test-only", "morgan-test-only")
+	app, err := newService(testSite(), localOrigin, data, "review-test-only", "morgan-test-only")
 	if err != nil {
 		t.Fatal(err)
 	}
