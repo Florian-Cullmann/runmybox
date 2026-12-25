@@ -1,10 +1,20 @@
 # Development plan
 
-The [GitHub overview](https://github.com/Florian-Cullmann/runmybox/issues/51) tracks 59 tasks across [eight milestones](https://github.com/Florian-Cullmann/runmybox/milestones). Each milestone has a demonstrable outcome. There are no target dates or release commitments. Follow the [review policy](workflow.md#review-and-merge) and confirm the scope of each task before starting implementation.
+The [GitHub overview](https://github.com/Florian-Cullmann/runmybox/issues/51) tracks 63 tasks across [nine milestones](https://github.com/Florian-Cullmann/runmybox/milestones). Each milestone has a demonstrable outcome. There are no target dates or release commitments. Follow the [review policy](workflow.md#review-and-merge) and confirm the scope of each task before starting implementation.
 
 ## Where to start
 
-The four tasks below have no technical prerequisites. Work on the design and examples can proceed independently of repository setup. The owner approves the initial publication and each subsequent merge.
+The current priority is the [first home server deployment](#m9-first-home-server-deployment). Review the [storage comparison](storage-comparison.md) in [#39](https://github.com/Florian-Cullmann/runmybox/issues/39) and prepare offline administrator setup in [#106](https://github.com/Florian-Cullmann/runmybox/issues/106) independently. The storage architecture and system update mechanism remain open.
+
+| Priority | Scope |
+| --- | --- |
+| [P0](https://github.com/Florian-Cullmann/runmybox/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22priority%3A%20P0%22) | Required for M9, including a complete deployment and recovery test on isolated hardware. |
+| [P1](https://github.com/Florian-Cullmann/runmybox/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22priority%3A%20P1%22) | Docker apps, operator tools, shared workload checks and distribution preparation. Complete [#50](https://github.com/Florian-Cullmann/runmybox/issues/50) before distribution. |
+| [P2](https://github.com/Florian-Cullmann/runmybox/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22priority%3A%20P2%22) | App-provided backup destinations and virtual machines can follow later. |
+
+### Project foundations
+
+The original four tasks have no technical prerequisites.
 
 | Task | Independent result |
 | --- | --- |
@@ -103,28 +113,21 @@ Use the [development workflow](workflow.md) for separate task worktrees, sequent
 
 ## M6 Storage and recovery
 
-[Milestone 6](https://github.com/Florian-Cullmann/runmybox/milestone/6) · Grow a mixed-capacity pool, recover from a failed drive, restore an overwritten file and verify an independent backup against agreed recovery objectives.
+[Milestone 6](https://github.com/Florian-Cullmann/runmybox/milestone/6) · Allow apps to add backup destinations with restricted, revocable access. Mixed-drive expansion, independent backups and recovery tests are tracked in [M9](#m9-first-home-server-deployment).
 
 | Task | Requires | Reference IDs |
 | --- | --- | --- |
-| [#39 Set recovery objectives and compare mixed-drive storage designs](https://github.com/Florian-Cullmann/runmybox/issues/39) | [#6](https://github.com/Florian-Cullmann/runmybox/issues/6) | DISK-01, DISK-02, DISK-04, BACKUP-01, BACKUP-03, Q-14, Q-15, Q-16, Q-17, Q-18, A-07, A-08, REVIEW-04 |
-| [#40 Expand mixed-capacity storage without moving data off the server](https://github.com/Florian-Cullmann/runmybox/issues/40) | [#17](https://github.com/Florian-Cullmann/runmybox/issues/17), [#39](https://github.com/Florian-Cullmann/runmybox/issues/39) | DISK-01, DISK-02, DISK-03, DISK-04, ACCESS-04, OPS-01, A-07 |
-| [#41 Keep recoverable file versions and restore independent backups](https://github.com/Florian-Cullmann/runmybox/issues/41) | [#40](https://github.com/Florian-Cullmann/runmybox/issues/40) | BACKUP-01, BACKUP-02, BACKUP-03, OPS-01, Q-16, Q-17, A-08 |
 | [#42 Allow apps to add backup destinations with restricted access](https://github.com/Florian-Cullmann/runmybox/issues/42) | [#32](https://github.com/Florian-Cullmann/runmybox/issues/32), [#41](https://github.com/Florian-Cullmann/runmybox/issues/41) | BACKUP-02, BACKUP-03, APP-05, CORE-05 |
-| [#43 Prove drive failure, full storage and restore behavior](https://github.com/Florian-Cullmann/runmybox/issues/43) | [#20](https://github.com/Florian-Cullmann/runmybox/issues/20), [#41](https://github.com/Florian-Cullmann/runmybox/issues/41) | DISK-04, BACKUP-01, BACKUP-03, TEST-04, CORE-05, A-07, A-08 |
 
 ## M7 Server operation and USB boot
 
-[Milestone 7](https://github.com/Florian-Cullmann/runmybox/milestone/7) · Demonstrate Debian USB boot on target hardware, restricted administration, warnings, update recovery, VM management, offline operation and distribution checks. No release date is implied.
+[Milestone 7](https://github.com/Florian-Cullmann/runmybox/milestone/7) · Use the USB system from [M9](#m9-first-home-server-deployment) to verify restricted administration, VM management, offline workloads and distribution checks. Boot, health warnings and system update recovery are tracked in [M9](#m9-first-home-server-deployment).
 
 | Task | Requires | Reference IDs |
 | --- | --- | --- |
-| [#44 Show system health and deliver actionable warnings](https://github.com/Florian-Cullmann/runmybox/issues/44) | [#40](https://github.com/Florian-Cullmann/runmybox/issues/40) | OPS-01, OPS-02, UX-03, CORE-03, Q-19, A-09 |
 | [#45 Restrict terminal and process tools to authorized operators](https://github.com/Florian-Cullmann/runmybox/issues/45) | [#17](https://github.com/Florian-Cullmann/runmybox/issues/17) | OPS-03, ACCESS-02, CORE-05, APP-07, Q-22 |
-| [#46 Boot Debian from a persistent USB system drive on test hardware](https://github.com/Florian-Cullmann/runmybox/issues/46) | [#17](https://github.com/Florian-Cullmann/runmybox/issues/17), [#39](https://github.com/Florian-Cullmann/runmybox/issues/39) | HOST-02, DISK-04, CORE-03, ACCESS-04, Q-02, A-01 |
-| [#47 Recover from an interrupted system update and an unavailable desktop](https://github.com/Florian-Cullmann/runmybox/issues/47) | [#43](https://github.com/Florian-Cullmann/runmybox/issues/43), [#44](https://github.com/Florian-Cullmann/runmybox/issues/44), [#46](https://github.com/Florian-Cullmann/runmybox/issues/46) | HOST-02, OPS-01, OPS-02, TEST-04, CORE-05, Q-20, A-01, A-09 |
 | [#48 Run and manage virtual machines on supported server hardware](https://github.com/Florian-Cullmann/runmybox/issues/48) | [#46](https://github.com/Florian-Cullmann/runmybox/issues/46) | VM-01, OPS-01, ACCESS-02, CORE-02, Q-24 |
-| [#49 Verify offline use and responsiveness under a shared workload](https://github.com/Florian-Cullmann/runmybox/issues/49) | [#15](https://github.com/Florian-Cullmann/runmybox/issues/15), [#21](https://github.com/Florian-Cullmann/runmybox/issues/21), [#23](https://github.com/Florian-Cullmann/runmybox/issues/23), [#38](https://github.com/Florian-Cullmann/runmybox/issues/38), [#41](https://github.com/Florian-Cullmann/runmybox/issues/41), [#46](https://github.com/Florian-Cullmann/runmybox/issues/46) | CORE-01, CORE-02, CORE-03, CORE-04, HOST-01, UX-02, Q-03, Q-04, A-02, TEST-05 |
+| [#49 Verify offline use and responsiveness under a shared workload](https://github.com/Florian-Cullmann/runmybox/issues/49) | [#15](https://github.com/Florian-Cullmann/runmybox/issues/15), [#21](https://github.com/Florian-Cullmann/runmybox/issues/21), [#23](https://github.com/Florian-Cullmann/runmybox/issues/23), [#38](https://github.com/Florian-Cullmann/runmybox/issues/38), [#41](https://github.com/Florian-Cullmann/runmybox/issues/41), [#46](https://github.com/Florian-Cullmann/runmybox/issues/46), [#107](https://github.com/Florian-Cullmann/runmybox/issues/107) | CORE-01, CORE-02, CORE-03, CORE-04, HOST-01, UX-02, Q-03, Q-04, A-02, TEST-05 |
 | [#50 Document source access, component licenses and distribution obligations](https://github.com/Florian-Cullmann/runmybox/issues/50) | [#35](https://github.com/Florian-Cullmann/runmybox/issues/35), [#46](https://github.com/Florian-Cullmann/runmybox/issues/46) | CORE-01, CORE-07, CORE-09, DEV-01, Q-01, REVIEW-04 |
 
 ## M8 Desktop Experience & Personalization
@@ -144,3 +147,23 @@ The desktop and local session prerequisites are in place. Start and taskbar chan
 | [#77 Add and arrange optional desktop widgets](https://github.com/Florian-Cullmann/runmybox/issues/77) | [#24](https://github.com/Florian-Cullmann/runmybox/issues/24) | DESK-15, UX-01, CORE-05, CORE-06, Q-31, Q-33 |
 | [#78 Refine window transitions and visual states](https://github.com/Florian-Cullmann/runmybox/issues/78) | [#12](https://github.com/Florian-Cullmann/runmybox/issues/12), [#15](https://github.com/Florian-Cullmann/runmybox/issues/15) | DESK-16, DESK-02, UX-02, UX-04, Q-06 |
 | [#79 Lock and unlock the signed-in desktop](https://github.com/Florian-Cullmann/runmybox/issues/79) | [#16](https://github.com/Florian-Cullmann/runmybox/issues/16), [#24](https://github.com/Florian-Cullmann/runmybox/issues/24) | DESK-17, DESK-06, CORE-05, ACCESS-02, Q-13, Q-34 |
+
+## M9 First home server deployment
+
+[Milestone 9](https://github.com/Florian-Cullmann/runmybox/milestone/9) · Boot from USB, set up a local administrator and access the same persistent files through SMB and the browser. Verify drive recovery, warnings and independent restores. Update without reinstalling and recover from an interrupted update with accounts, permissions, settings and data intact.
+
+Use generated files and expendable media on isolated hardware. Keep live disks disconnected. The final check in [#109](https://github.com/Florian-Cullmann/runmybox/issues/109) covers the core server. The broader workload in [#49](https://github.com/Florian-Cullmann/runmybox/issues/49) also needs the Docker app checks.
+
+| Task | Requires | Reference IDs |
+| --- | --- | --- |
+| [#39 Set recovery objectives and compare mixed-drive storage designs](https://github.com/Florian-Cullmann/runmybox/issues/39) | [#6](https://github.com/Florian-Cullmann/runmybox/issues/6) | DISK-01, DISK-02, DISK-04, BACKUP-01, BACKUP-03, Q-14, Q-15, Q-16, Q-17, Q-18, A-07, A-08, REVIEW-04 |
+| [#106 Set up the first local administrator offline and keep accounts across restarts](https://github.com/Florian-Cullmann/runmybox/issues/106) | [#16](https://github.com/Florian-Cullmann/runmybox/issues/16), [#17](https://github.com/Florian-Cullmann/runmybox/issues/17) | CORE-03, CORE-05, ACCESS-01, ACCESS-02, OPS-01, Q-02, Q-13, Q-29 |
+| [#40 Expand mixed-capacity storage without moving data off the server](https://github.com/Florian-Cullmann/runmybox/issues/40) | [#17](https://github.com/Florian-Cullmann/runmybox/issues/17), [#39](https://github.com/Florian-Cullmann/runmybox/issues/39) | DISK-01, DISK-02, DISK-03, DISK-04, ACCESS-04, OPS-01, A-07 |
+| [#46 Boot Debian from a persistent USB system drive on test hardware](https://github.com/Florian-Cullmann/runmybox/issues/46) | [#17](https://github.com/Florian-Cullmann/runmybox/issues/17), [#39](https://github.com/Florian-Cullmann/runmybox/issues/39) | HOST-02, DISK-04, CORE-03, ACCESS-04, Q-02, A-01 |
+| [#107 Share persistent folders over SMB and the browser on the local network](https://github.com/Florian-Cullmann/runmybox/issues/107) | [#18](https://github.com/Florian-Cullmann/runmybox/issues/18), [#20](https://github.com/Florian-Cullmann/runmybox/issues/20), [#21](https://github.com/Florian-Cullmann/runmybox/issues/21), [#40](https://github.com/Florian-Cullmann/runmybox/issues/40), [#46](https://github.com/Florian-Cullmann/runmybox/issues/46), [#106](https://github.com/Florian-Cullmann/runmybox/issues/106) | CORE-03, CORE-04, CORE-05, FILE-01, FILE-02, FILE-08, ACCESS-01, ACCESS-02, Q-09, Q-11, Q-12, Q-29, A-05 |
+| [#41 Keep recoverable file versions and restore independent backups](https://github.com/Florian-Cullmann/runmybox/issues/41) | [#40](https://github.com/Florian-Cullmann/runmybox/issues/40) | BACKUP-01, BACKUP-02, BACKUP-03, OPS-01, Q-16, Q-17, A-08 |
+| [#44 Show system health and deliver actionable warnings](https://github.com/Florian-Cullmann/runmybox/issues/44) | [#40](https://github.com/Florian-Cullmann/runmybox/issues/40) | OPS-01, OPS-02, UX-03, CORE-03, Q-19, A-09 |
+| [#43 Prove drive failure, full storage and restore behavior](https://github.com/Florian-Cullmann/runmybox/issues/43) | [#20](https://github.com/Florian-Cullmann/runmybox/issues/20), [#41](https://github.com/Florian-Cullmann/runmybox/issues/41) | DISK-04, BACKUP-01, BACKUP-03, TEST-04, CORE-05, A-07, A-08 |
+| [#108 Update RunMyBox from Settings without reinstalling the server](https://github.com/Florian-Cullmann/runmybox/issues/108) | [#41](https://github.com/Florian-Cullmann/runmybox/issues/41), [#46](https://github.com/Florian-Cullmann/runmybox/issues/46), [#106](https://github.com/Florian-Cullmann/runmybox/issues/106) | HOST-02, OPS-01, CORE-03, CORE-05, BACKUP-03, TEST-04, Q-02, Q-20, A-01, A-09 |
+| [#47 Recover from an interrupted system update and an unavailable desktop](https://github.com/Florian-Cullmann/runmybox/issues/47) | [#43](https://github.com/Florian-Cullmann/runmybox/issues/43), [#44](https://github.com/Florian-Cullmann/runmybox/issues/44), [#46](https://github.com/Florian-Cullmann/runmybox/issues/46), [#108](https://github.com/Florian-Cullmann/runmybox/issues/108) | HOST-02, OPS-01, OPS-02, TEST-04, CORE-05, Q-20, A-01, A-09 |
+| [#109 Verify the first home server deployment on isolated hardware](https://github.com/Florian-Cullmann/runmybox/issues/109) | [#47](https://github.com/Florian-Cullmann/runmybox/issues/47), [#107](https://github.com/Florian-Cullmann/runmybox/issues/107) | HOST-02, CORE-03, CORE-05, FILE-01, ACCESS-02, DISK-04, BACKUP-03, OPS-02, TEST-03, TEST-04, Q-02, Q-15, Q-17, Q-20, A-01, A-07, A-08, A-09 |
