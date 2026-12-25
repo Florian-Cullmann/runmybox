@@ -14,6 +14,7 @@ export interface DesktopPreferences {
   wallpaper?: Wallpaper
   clock?: Position
   shortcuts?: ShortcutPosition[]
+  pins?: string[]
 }
 
 export const Preferences = createContext<{

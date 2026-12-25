@@ -17,6 +17,8 @@ type desktopPreferences struct {
 	Clock     *widgetPosition    `json:"clock,omitempty"`
 	Wallpaper string             `json:"wallpaper,omitempty"`
 	Shortcuts []shortcutPosition `json:"shortcuts,omitempty"`
+	// Omit nil for the registry defaults, but preserve an explicit empty list.
+	Pins []string `json:"pins,omitzero"`
 }
 
 type shortcutPosition struct {
@@ -28,6 +30,13 @@ type shortcutPosition struct {
 func (p *desktopPreferences) valid() bool {
 	if p == nil {
 		return true
+	}
+	pinned := make(map[string]bool, len(p.Pins))
+	for _, id := range p.Pins {
+		if !layoutAppID.MatchString(id) || pinned[id] {
+			return false
+		}
+		pinned[id] = true
 	}
 	if pos := p.Clock; pos != nil && (pos.Left < 0 || pos.Left > 1e6 || pos.Top < 0 || pos.Top > 1e6) {
 		return false
