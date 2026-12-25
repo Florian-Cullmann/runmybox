@@ -35,9 +35,7 @@ def run(*args):
 
 
 def preflight():
-    require(sys.platform == "linux" and os.geteuid() == 0 and len(sys.argv) == 2
-            and sys.argv[0] == "-" and sys.argv[1] in CASES,
-            "Use the storage guest launcher")
+    require(sys.platform == "linux" and os.geteuid() == 0, "Use the storage guest launcher")
     require(os.uname().nodename == "lima-review" and os.uname().machine == "aarch64"
             and Path("/etc/debian_version").read_text().startswith("13."), "Unexpected guest")
     require(all(os.readlink(f"/proc/self/ns/{ns}") != os.readlink(f"/proc/1/ns/{ns}")
@@ -230,16 +228,20 @@ class Parity:
         require(run("findmnt", "-rn", "-o", "SOURCE,FSTYPE", "-M", pool) == f"{MD} ext4",
                 "Unexpected MD mount")
 
-    def grow(self, pool, disks, extra):
+    def grow(self, pool, disks, extra, phase=None):
         def offsets():
             return [int((MD_SYS / "md" / f"dev-{d.dev.name}" / "offset").read_text()) // 2
                     for d in disks + [extra]]
 
         run("mdadm", "--manage", MD, "--add", extra.check(unused=True))
         prior = offsets()
+        if phase:
+            phase("reshaping")
         run("mdadm", "--grow", MD, "--raid-devices=4")
         self.ready(disks + [extra])
         print("MD data offsets in KiB", prior, offsets())
+        if phase:
+            phase("resizing")
         run("resize2fs", MD)
 
     def stop(self, pool, disks, failed=None):
@@ -499,6 +501,8 @@ def compare(design, payload, member, live):
 
 
 if __name__ == "__main__":
+    require(len(sys.argv) == 2 and sys.argv[0] == "-" and sys.argv[1] in CASES,
+            "Use the storage guest launcher")
     preflight()
     run("modprobe", "raid456")
     run("modprobe", "btrfs")

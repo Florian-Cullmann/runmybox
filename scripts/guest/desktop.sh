@@ -20,11 +20,13 @@ COPYFILE_DISABLE=1 tar --no-xattrs -cf - ui/dist -C "$LIMA_HOME" "$1" |
   grep -Eq "^CapEff:[[:space:]]+0+$" /proc/self/status
   echo "Service checks passed: no effective capabilities, share access, Docker socket or network routes."
 '
-volume_size=16m
-if [[ "$1" == auth.test ]]; then volume_size=2m; fi
-service_uid=$("${guest[@]}" id -u runmybox)
-"${guest[@]}" install -d -m 700 /srv/desktop/transfer-volume
-"${guest[@]}" mount -t tmpfs -o "size=$volume_size,uid=$service_uid,mode=0700,nodev,nosuid,noexec" tmpfs /srv/desktop/transfer-volume
+if [[ "$2" != storage* ]]; then
+  volume_size=16m
+  if [[ "$1" == auth.test ]]; then volume_size=2m; fi
+  service_uid=$("${guest[@]}" id -u runmybox)
+  "${guest[@]}" install -d -m 700 /srv/desktop/transfer-volume
+  "${guest[@]}" mount -t tmpfs -o "size=$volume_size,uid=$service_uid,mode=0700,nodev,nosuid,noexec" tmpfs /srv/desktop/transfer-volume
+fi
 if [[ "$1" == auth.test ]]; then
   "${guest[@]}" install -d -o runmybox -m 700 /srv/desktop/test-tmp /srv/desktop/bind-source /srv/desktop/transfer-bind
   "${guest[@]}" mount --bind /srv/desktop/bind-source /srv/desktop/transfer-bind
@@ -75,6 +77,17 @@ if [[ "$2" == containers || "$2" == containers-check ]]; then
     exit
   fi
   command='sudo -n python3 /run/runmybox/containers.py containers'
+fi
+
+if [[ "$2" == storage || "$2" == storage-check ]]; then
+  "${guest[@]}" install -d -m 700 /run/runmybox
+  COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C scripts/guest storage.py storage_worker.py storage_desktop.py |
+    "${guest[@]}" tar --no-same-owner -xf - -C /run/runmybox
+  if [[ "$2" == storage-check ]]; then
+    "${guest[@]}" python3 -I -u /run/runmybox/storage_desktop.py storage-check
+    exit
+  fi
+  command='sudo -n python3 -I -u /run/runmybox/storage_desktop.py storage'
 fi
 
 # SSH reaches the VM socket without bringing the virtual NIC back up.

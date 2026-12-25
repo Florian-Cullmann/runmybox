@@ -29,6 +29,7 @@ type service struct {
 	directory     *directory
 	sessions      *sessions
 	containerCall func(containers.Request) containers.Reply
+	storageCall   func(storageRequest) storageReply
 	fileRoutes    func(*http.ServeMux)
 	site          fs.FS
 	index         string
@@ -78,6 +79,7 @@ func setCookie(w http.ResponseWriter, name, handle string) {
 func (app *service) handler() http.Handler {
 	mux := http.NewServeMux()
 	app.accessRoutes(mux)
+	app.storageRoutes(mux)
 	mux.HandleFunc("GET "+containersPath, app.containers)
 	mux.HandleFunc("POST "+containersPath, app.containers)
 	mux.HandleFunc("GET "+layoutPath, app.layout)
