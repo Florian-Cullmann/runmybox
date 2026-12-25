@@ -5,8 +5,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #f9fbff;
-  color: #132d47;
+  background: var(--surface);
+  color: var(--text);
   border: 1px solid #ffffffac;
   border-radius: 0.625rem;
   box-shadow: 0 12px 36px #00153240, 0 1px 5px #03142b30;
@@ -26,10 +26,10 @@
   gap: 0.5rem;
   background: #e8eff7;
   padding: 0.125rem 0.25rem 0.125rem 0.625rem;
-  border-bottom: 1px solid #d0deee;
+  border-bottom: 1px solid var(--border);
 }
 
-.frame[data-focused="true"] .bar { background: linear-gradient(115deg, #d6ebff, #bfddfa); }
+.frame[data-focused="true"] .bar { background: var(--active-title); }
 
 .bar h2 {
   flex: 1;
@@ -54,7 +54,7 @@
 .close:hover { color: white; background: #bb253b; }
 .menu { position: relative; font-size: 0.75rem; }
 .bar button:not(.close):hover, .menu:hover { background: #173a6014; }
-.menu:focus-within, .bar button:focus-visible { outline: 2px solid #0663bb; }
+.menu:focus-within, .bar button:focus-visible { outline: 2px solid var(--focus); }
 
 .menu select {
   position: absolute;
@@ -81,3 +81,9 @@
 .frame [data-resize$="e"] { right: 0; }
 .frame [data-resize="nw"], .frame [data-resize="se"] { width: 11px; height: 11px; cursor: nwse-resize; }
 .frame [data-resize="ne"], .frame [data-resize="sw"] { width: 11px; height: 11px; cursor: nesw-resize; }
+
+html[data-theme="dark"] .frame { border-color: var(--border); box-shadow: 0 12px 36px #0006; }
+html[data-theme="dark"] .frame[data-focused="true"] { border-color: var(--selected-border); box-shadow: 0 16px 42px #0008; }
+html[data-theme="dark"] .bar { background: var(--subtle); }
+html[data-theme="dark"] .bar button:not(.close):hover,
+html[data-theme="dark"] .menu:hover { background: #d3ecff21; }

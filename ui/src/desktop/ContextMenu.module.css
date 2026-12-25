@@ -10,7 +10,7 @@
   border: 1px solid #aeb9ca;
   border-radius: 0.5rem;
   box-shadow: 0 7px 24px #041e4040, 0 2px 6px #041e4033;
-  color: #10233b;
+  color: var(--text);
   backdrop-filter: blur(16px);
 }
 
@@ -31,9 +31,9 @@
 }
 
 .menu button:first-child { font-weight: 600; }
-.menu button:disabled { opacity: 0.48; cursor: default; }
-.menu button:focus-visible, .menu button:hover:enabled { outline: none; background: #c6e4ff; }
-.menu:has(button:hover:enabled) button:focus-visible:not(:hover) { background: transparent; }
+.menu button:disabled { color: var(--disabled); cursor: default; }
+.menu button:hover:enabled { background: var(--hover); }
+.menu button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; background: var(--selected); }
 .menu [data-divider="true"] { margin-top: 0.5rem; }
 .menu [data-divider="true"]::before {
   content: '';
@@ -42,6 +42,10 @@
   left: 0.5rem;
   right: 0.5rem;
   height: 1px;
-  background: #d3deeb;
+  background: var(--border);
 }
-.menu kbd { margin-left: auto; font: 400 0.75rem system-ui, sans-serif; color: #526379; }
+.menu kbd { margin-left: auto; font: 400 0.75rem system-ui, sans-serif; color: var(--muted); }
+.menu button:disabled kbd { color: inherit; }
+.menu button:focus-visible kbd, .menu button:hover:enabled kbd { color: var(--secondary); }
+
+html[data-theme="dark"] .menu { background: #1a2838fa; border-color: var(--control-border); box-shadow: 0 7px 24px #0007; }

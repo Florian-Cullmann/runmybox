@@ -3,8 +3,8 @@
   width: min(100%, 30rem);
   margin: 1.25rem auto 0;
   padding: 1rem 1.25rem;
-  color: #482619;
-  background: #fff7ec;
+  color: var(--warning);
+  background: var(--warning-surface);
   border-radius: 0.875rem;
   box-shadow: 0 6px 16px #04163521;
   font-size: 0.9375rem;
@@ -21,8 +21,9 @@
   justify-content: space-between;
   gap: 0.5rem;
   font-size: 0.8125rem;
-  color: #804220;
+  color: inherit;
 }
 
 .info summary { font-weight: 600; cursor: pointer; }
 .info code { display: block; margin-top: 0.375rem; }
+.info summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

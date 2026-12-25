@@ -65,6 +65,27 @@ func TestWallpaperIsolation(t *testing.T) {
 	r.check(request("PUT", layoutPath, first, body), 409)
 }
 
+func TestLayoutTheme(t *testing.T) {
+	r := setup(t)
+	first := r.signIn()
+	other := r.loginAs("morgan", "morgan-test-only")
+	body := `{"version":1,"revision":0,"windows":[],"preferences":{"theme":"dark","wallpaper":"iris"}}`
+	for _, invalid := range []string{`"system"`, `"Dark"`, `true`, `42`} {
+		r.check(request("PUT", layoutPath, first, strings.Replace(body, `"dark"`, invalid, 1)), 400)
+	}
+	r.check(request("PUT", layoutPath, first, body), 204)
+	if r.readLayout(other).Preferences != nil {
+		t.Fatal("new account inherited another user's theme")
+	}
+	r.check(request("PUT", layoutPath, other, strings.Replace(body, "dark", "light", 1)), 204)
+	if p := r.readLayout(r.signIn()).Preferences; p == nil || p.Theme != "dark" || p.Wallpaper != "iris" {
+		t.Fatal("theme or wallpaper changed across sessions")
+	}
+	if p := r.readLayout(other).Preferences; p == nil || p.Theme != "light" {
+		t.Fatal("lost the second user's theme")
+	}
+}
+
 func TestLayoutAuthorization(t *testing.T) {
 	r := setup(t)
 	auth := r.signIn()

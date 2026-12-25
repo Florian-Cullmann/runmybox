@@ -100,3 +100,8 @@
   .center { justify-self: center; max-width: 100%; }
   .task { width: 2.375rem; }
 }
+
+html[data-theme="dark"] .bar {
+  background: linear-gradient(#0b1521ee, #080f19fa);
+  border-top-color: #9dc9f442;
+}

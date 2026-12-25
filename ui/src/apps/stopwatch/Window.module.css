@@ -4,7 +4,7 @@
   place-content: center;
   justify-items: center;
   gap: 1.25rem;
-  background: linear-gradient(#fff, #f1f7ff);
+  background: linear-gradient(var(--raised), var(--subtle));
 }
 
 .time {
@@ -15,7 +15,7 @@
   line-height: 1;
 }
 
-.time span { color: #1972c5; }
+.time span { color: var(--accent); }
 
 .controls {
   display: flex;
@@ -33,12 +33,13 @@
   overflow-wrap: anywhere;
   min-height: 2.5rem;
   font: 550 0.9375rem system-ui, sans-serif;
-  background: #e2ebf5;
-  color: #18395b;
+  background: var(--line);
+  color: var(--text);
   cursor: pointer;
 }
 
-.controls button:first-child { color: white; background: #0766c8; }
-.controls button:enabled:hover { filter: brightness(0.94); }
-.controls button:disabled { opacity: 0.5; cursor: default; }
-.controls button:focus-visible { outline: 2px solid #0663bb; outline-offset: 3px; }
+.controls button:first-child { color: var(--on-primary); background: var(--primary); }
+.controls button:enabled:hover { background: var(--hover); }
+.controls button:first-child:enabled:hover { background: var(--primary-hover); }
+.controls button:disabled { color: var(--disabled); background: var(--subtle); cursor: default; }
+.controls button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }

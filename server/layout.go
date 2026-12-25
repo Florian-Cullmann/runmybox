@@ -10,11 +10,15 @@ const layoutPath = "/api/v1/desktop/layout"
 
 type desktopPreferences struct {
 	Wallpaper string `json:"wallpaper,omitempty"`
+	Theme     string `json:"theme,omitempty"`
 }
 
 func (p *desktopPreferences) valid() bool {
 	if p == nil {
 		return true
+	}
+	if p.Theme != "" && p.Theme != "light" && p.Theme != "dark" {
+		return false
 	}
 	switch p.Wallpaper {
 	case "", "lake", "tide", "dusk", "iris":
