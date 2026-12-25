@@ -31,6 +31,7 @@ type service struct {
 	containerCall func(containers.Request) containers.Reply
 	storageCall   func(storageRequest) storageReply
 	fileRoutes    func(*http.ServeMux)
+	backups       *backupReview
 	site          fs.FS
 	index         string
 }
@@ -87,6 +88,7 @@ func (app *service) handler() http.Handler {
 	if app.fileRoutes != nil {
 		app.fileRoutes(mux)
 	}
+	app.backupRoutes(mux)
 	mux.HandleFunc("GET /login", app.loginPage)
 	mux.HandleFunc("GET /assets/{file}", app.asset)
 	mux.HandleFunc("POST "+sessionPath, app.login)
