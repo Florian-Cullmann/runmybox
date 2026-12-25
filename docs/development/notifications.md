@@ -2,7 +2,7 @@
 
 The bell on the taskbar or in [Apps on a phone](phone.md) collects local desktop notices for [#76](https://github.com/Florian-Cullmann/runmybox/issues/76) (DESK-14, UX-03, CORE-05, ACCESS-02). It keeps the latest occurrence of each unsupported drop, incompatible selection or [layout issue](desktop-layout.md#storage-and-access), newest first. Hiding a banner leaves the entry available. Opening the center marks the list as read. Removing an entry only clears the message. A paused layout save stays paused.
 
-The [desktop hook](../../ui/src/desktop/notifications.ts) keeps only event identifiers, times and read state in memory until the desktop unmounts. No file names, account names, contents or server responses enter the list. Locking, signing out, losing desktop access or reloading discards it. Bundled translations work offline. Monitoring and delivery belong to [#44](https://github.com/Florian-Cullmann/runmybox/issues/44). Retention and active warnings remain open under [Q-32](../open-questions.md#desktop-and-sessions).
+The [desktop hook](../../ui/src/desktop/notifications.ts) keeps only event identifiers, times and read state in memory until the desktop unmounts. The list excludes file names, account names, contents and raw server responses. Locking, signing out, losing desktop access or reloading discards it. Bundled translations work offline. On an authenticated administrator desktop, [system warnings and recovery](system-health.md) use the same bell. Dismissing a message leaves the problem in Settings. Production retention remains open under [Q-32](../open-questions.md#desktop-and-sessions).
 
 ## How to test
 

@@ -116,6 +116,11 @@ func (app *service) storageOperation(r *http.Request, action string, input stora
 	if app.storageCall == nil {
 		return storageReply{Code: "STORAGE_DISABLED"}
 	}
+	return app.callStorageLocked(handle, entry, action, input)
+}
+
+// The health check shares the authorized, read-only status call and channel lock.
+func (app *service) callStorageLocked(handle string, entry session, action string, input storageInput) storageReply {
 	digest := sha256.Sum256([]byte(handle))
 	return app.storageCall(storageRequest{Action: action, Input: input, Actor: entry.user,
 		Session: hex.EncodeToString(digest[:]), Policy: app.directory.revision, Expires: entry.expires().Unix()})

@@ -15,7 +15,7 @@ export async function loadLayout(
   const response = await fetch(endpoint, { headers, signal: signal() })
   if (!lifetime.aborted && response.status === 401) revoke()
   if (!response.ok) throw new Error()
-  const layout: DesktopLayout = await response.json()
+  const layout: DesktopLayout & { canMonitor?: boolean } = await response.json()
   const { workspace, incomplete } = restore(layout, apps)
   let blocked = incomplete
   if (incomplete && !lifetime.aborted) report('layoutIncomplete')
@@ -56,6 +56,7 @@ export async function loadLayout(
   return {
     workspace,
     preferences: layout.preferences,
+    canMonitor: layout.canMonitor === true,
     save(state: Workspace, preferences?: DesktopPreferences) {
       if (blocked || lifetime.aborted) return
       const snapshot = { windows: capture(state), preferences }
