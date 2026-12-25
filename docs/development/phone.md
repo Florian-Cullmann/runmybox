@@ -14,6 +14,8 @@
 | Rename a server file | Tap the file, choose Rename, edit and confirm or cancel | Only permitted files can be renamed. Other windows refresh after a change. |
 | Rotate and return to a large screen | Turn the phone during a task, then reopen the saved desktop | Preserve the active task on rotation and the desktop bounds and modes of remaining windows. |
 
+Use the bell in **Apps** to open [notifications](notifications.md). Signed-in users can [lock the session](local-sessions.md#lock-the-desktop) or sign out here. Locking discards unsaved edits. Desktop widgets and shortcuts stay hidden on a phone and retain their saved placement.
+
 Window dragging, resizing, snapping, split view and cross-window transfers stay on the desktop. The phone uses the same [app registry](built-in-apps.md), [file access checks](smb.md#file-manager) and [account layout](desktop-layout.md). Sample files in the local preview have no server rename action.
 
 ## When the phone view appears
@@ -40,4 +42,6 @@ SafariDriver ran Mobile Safari 26.2 on an iPhone Air simulator. The portrait sam
 | 320 × 480 | Revoking folder access and refreshing removed the preview and name. The read-only file had a disabled Rename action. The German launcher remained scrollable. |
 | 1280 × 720 [before](../images/phone-before.webp) and [after](../images/phone-after.webp) | File Manager measured 832 × 470 at (265, 98) both times. Stopwatch stayed snapped right at 640 × 674. The renamed file remained selected. Both saved modes and normal bounds matched. |
 
-Physical taps, the software keyboard, device rotation, live SMB operations and a cross-device server session still need a separate review. The simulator results cover the UI and generated responses only.
+After integrating the desktop changes, Mobile Safari on the same simulator showed [the switcher with session controls](../images/ios-switcher.webp) and [the rename dialog above the software keyboard](../images/ios-rename.webp). A local test page used generated API responses and DOM events to dismiss a notification, return to Notes, cancel and confirm a rename, check the listing and reach the lock screen. Input was set programmatically.
+
+Desktop Safari 27.2 used a simulated coarse pointer and a foreground event with an isolated Go test service. The window bounds matched before and after switching views, locking from Apps and unlocking with the account password. Physical taps, typing, device rotation, live SMB operations and a session across separate devices remain unverified.

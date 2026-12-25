@@ -56,10 +56,10 @@ Related [desktop requirements](requirements.md#personal-desktop) include session
 - **Q-06** Which browsers and devices should support the desktop? The [first phone tasks](development/phone.md) cover app switching, folder navigation, preview and rename in both orientations. Which additional tasks need touch support?
 - **Q-07** For built-in apps, how recent must [restored input](technical-feasibility.md#session-recovery) be, how long should drafts survive, and who can access them?
 - **Q-08** What should happen when both devices stay active or edit the same draft? Where does session restoration end and app-managed collaboration begin?
-- **Q-31** Which appearance and layout choices should follow an account across devices, and which should be specific to the screen? How should simultaneous changes be resolved?
+- **Q-31** [Theme and wallpaper choices](development/desktop-layout.md#personalization), [taskbar pins](development/desktop-layout.md#taskbar-apps), [clock placement](development/desktop-layout.md#clock-widget) and [shortcut positions](development/desktop-layout.md#desktop-shortcuts) follow the account and use the same revision checks as saved windows. Which other preferences should follow an account across devices, and which should be specific to the screen?
 - **Q-32** Which local events belong in the notification center? How long should messages remain available, and what should dismissal mean for an active warning from [system monitoring](development/plan.md#m7-server-operation-and-usb-boot)?
-- **Q-33** Which widget should ship first? What local data, permissions and refresh frequency does it need?
-- **Q-34** Which tabs and devices should a manual lock cover? How should locking interact with session expiry, pending edits and active transfers?
+- **Q-33** The first [clock widget](development/desktop-layout.md#clock-widget) uses the local date and time. What permission and refresh rules should apply to future widgets that need protected server data?
+- **Q-34** The [local desktop lock](development/local-sessions.md#lock-the-desktop) covers tabs sharing the session cookie and preserves the existing expiry deadlines. What should happen to recoverable drafts and long-running transfers when the desktop locks?
 
 **Unverified assumptions**
 

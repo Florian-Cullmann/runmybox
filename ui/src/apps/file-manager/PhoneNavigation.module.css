@@ -11,8 +11,9 @@
 .bar .folder { font-weight: 620; font-size: 1.0625rem; }
 .folder svg { transform: rotate(90deg); }
 .bar input {
-  background: transparent;
-  border: 1px solid #8199b9;
+  background: var(--field);
+  color: var(--text);
+  border: 1px solid var(--control-border);
   border-radius: .625rem;
   padding: .5rem;
   min-height: 2.75rem;

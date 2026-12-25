@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, it, vi } from 'vitest'
 import { Preview } from '../../Preview'
 import { capture, restore, type DesktopLayout } from '../layout'
+import { SessionLock } from '../SessionToken'
 import { registry } from '../registry'
 
 afterEach(() => {
@@ -66,12 +67,15 @@ it('projects saved windows full screen without changing their normal bounds or m
     { appId: 'notes', number: 1, normal, mode: 'normal', layer: 1 },
   ] }
   const save = vi.fn(capture)
-  const layout = { workspace: restore(saved, apps).workspace, save, flush: () => undefined }
+  const preferences = { clock: { left: 200, top: 90 }, pins: ['notes'] }
+  const layout = { workspace: restore(saved, apps).workspace, preferences, save, flush: () => undefined }
   render(<Preview apps={apps} layout={layout} />)
   const note = await screen.findByLabelText('Note text')
   const frame = screen.getByRole('region', { name: 'Notes 1' })
   expect(frame.style.left).toBe('740px')
+  expect(screen.getByLabelText('Clock and date')).toBeTruthy()
   viewport(393, 852)
+  expect(screen.queryByLabelText('Clock and date')).toBeNull()
   expect(frame.style.left).toBe('')
   expect(frame.querySelector('[data-resize]')).toBeNull()
   expect(screen.queryByLabelText('Maximize Notes 1')).toBeNull()
@@ -83,6 +87,8 @@ it('projects saved windows full screen without changing their normal bounds or m
   await screen.findByRole('timer')
   expect(save.mock.results.at(-1)?.value).toEqual([{ ...saved.windows[0], layer: 2 }, saved.windows[1]])
   viewport(1440, 900)
+  expect(screen.getByLabelText('Clock and date').style.left).toBe('200px')
+  expect(save).toHaveBeenLastCalledWith(expect.anything(), preferences)
   expect(screen.getByLabelText('Note text')).toBe(note)
   expect(frame.style.left).toBe('740px')
   expect(frame.style.width).toBe('520px')
@@ -110,6 +116,41 @@ it('opens folders and image previews with a tap, returns to the list and keeps d
   expect(screen.queryByRole('listbox')).toBeNull()
   tap('Back')
   expect(screen.getByRole('listbox', { name: 'Home' })).toBeTruthy()
+})
+
+it('counts new notices after a phone window replaces the desktop notification center', async () => {
+  touch()
+  viewport(1280, 720)
+  render(<Preview apps={apps} />)
+  tap('Open Notes')
+  await screen.findByRole('textbox')
+  tap('Notifications')
+  viewport(390, 844)
+  fireEvent.drop(screen.getByRole('main'))
+  tap('Apps')
+  expect(screen.getByLabelText('Notifications, 1 unread')).toBeTruthy()
+})
+
+it('offers the same session lock and private notifications from the phone switcher', async () => {
+  touch()
+  viewport(390, 844)
+  const lock = vi.fn()
+  const account = { user: 'robin', signOut: vi.fn() }
+  render(<SessionLock value={lock}><Preview apps={apps} account={account} /></SessionLock>)
+  tap('Open Notes')
+  const note = await screen.findByRole('textbox')
+  fireEvent.drop(screen.getByRole('main'))
+  tap('Apps')
+  expect(note.closest('section')?.inert).toBe(true)
+  tap('Notifications, 1 unread')
+  tap('Dismiss notification about File upload')
+  tap('Close notifications')
+  vi.stubGlobal('confirm', vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true))
+  tap('Lock desktop')
+  expect(lock).not.toHaveBeenCalled()
+  tap('Lock desktop')
+  expect(lock).toHaveBeenCalledOnce()
+  expect(account.signOut).not.toHaveBeenCalled()
 })
 
 it('keeps language selection and confirmed sign-out accessible from Apps', () => {

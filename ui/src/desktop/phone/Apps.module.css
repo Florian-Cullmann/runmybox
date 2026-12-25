@@ -8,12 +8,21 @@
   user-select: none;
 }
 
-.home header, .content { max-width: 54rem; margin-inline: auto; }
-.home header, .home button { display: flex; align-items: center; gap: .5rem; }
-.home header { flex-wrap: wrap; }
-.home header img { margin-right: auto; }
-.home header button { max-width: 11rem; }
-.home button, .home select {
+.home > header, .content { max-width: 54rem; margin-inline: auto; }
+.home > header, .home :where(.content button, .account) { display: flex; align-items: center; gap: .5rem; }
+.home > header picture { margin-right: auto; }
+.home > header img { display: block; }
+.home > header > button {
+  justify-content: center;
+  min-width: 2.75rem;
+  max-width: 11rem;
+}
+.home > header select { min-width: 0; }
+@media (max-width: 24rem) {
+  .home > header { gap: .25rem; }
+  .home > header .account span { display: none; }
+}
+.home :where(.content button, .account), .home select {
   min-height: 2.75rem;
   padding: .5rem;
   border: 0;
@@ -24,12 +33,12 @@
   touch-action: manipulation;
   cursor: pointer;
 }
-.home select, .home header button { background: #051d36a6; color-scheme: dark; }
-.home button:active { background: #82caff44; }
-.home :focus-visible { outline: 2px solid white; outline-offset: -2px; }
-.home button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home button svg { flex: none; }
-.home h2 { font-size: 1.1875rem; margin: 1.5rem 0 .75rem; font-weight: 620; }
+.home select, .home > header > button { background: #051d36a6; color-scheme: dark; }
+.home :where(.content button, .account):active { background: #82caff44; }
+.home :is(.content button, .account, select):focus-visible { outline: 2px solid white; outline-offset: -2px; }
+.home :where(.content button, .account) span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home :where(.content button, .account) svg { flex: none; }
+.content h2 { font-size: 1.1875rem; margin: 1.5rem 0 .75rem; font-weight: 620; }
 .content { display: grid; gap: 0 2rem; grid-template-columns: minmax(0, 1fr); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); row-gap: .625rem; }
 .grid button {
@@ -53,5 +62,5 @@
 .windows button[aria-current=true] { color: #99e2ff; }
 @media (min-width: 38rem) {
   .content:has(.windows) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home h2 { margin-top: .75rem; }
+  .content h2 { margin-top: .75rem; }
 }

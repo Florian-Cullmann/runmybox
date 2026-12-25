@@ -10,11 +10,14 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Understand who will use RunMyBox and what a session should feel like | [Product vision](vision.md) |
 | Find a starting issue, milestone outcome or dependency between tasks | [Development plan](development/plan.md) |
 | See the intended layout, file manager and visual style | [Desktop reference](vision.md#desktop-reference) |
-| Find planned changes to appearance, shortcuts, widgets and locking | [Desktop Experience & Personalization](development/plan.md#m8-desktop-experience--personalization) |
+| Find the issues for appearance, shortcuts, widgets and locking | [Desktop Experience & Personalization](development/plan.md#m8-desktop-experience--personalization) |
 | Compare the preview with the reference at two window sizes | [First Safari review](development/desktop-review.md) |
+| Review and dismiss local taskbar messages | [Desktop notifications](development/notifications.md) |
 | Reproduce folder, permission and transfer examples | [Sample workspace](development/sample-workspace.md) |
 | Test real files on Apple silicon and compare host resource use | [Disposable Debian guest](development/debian-guest.md) |
 | Sign in offline, check session expiry and sign out in Safari | [Local sessions](development/local-sessions.md) |
+| Change the theme or wallpaper and check account isolation | [Personalization](development/desktop-layout.md#personalization) |
+| Move and reset icons with a pointer or keyboard | [Desktop shortcuts](development/desktop-layout.md#desktop-shortcuts) |
 | Create local accounts and review who gains or loses folder access | [Settings → Accounts](development/folder-access.md) |
 | Browse and rename files in [File Manager](development/smb.md#file-manager) and compare SMB and HTTPS results | [Shared file review](development/smb.md) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |
@@ -23,6 +26,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Translate the interface, review a language pack or write a safe error message | [Localization guide](development/localization.md) |
 | Try the phone view and review touch targets | [Phone tasks and device coverage](development/phone.md) |
 | Restore a user's windows on a smaller screen and verify account isolation | [Desktop layout](development/desktop-layout.md) |
+| Lock a session in all its tabs and check what reopens | [Desktop lock](development/local-sessions.md#lock-the-desktop) |
 | Check what RunMyBox restores for built-in apps and Docker web interfaces | [App boundaries](technical-direction.md#app-boundaries) |
 | Check whether a particular outcome is required or cite its ID | [Requirements](requirements.md) |
 | Check the technology choices, planning assumptions and open design questions | [Technical direction](technical-direction.md) |

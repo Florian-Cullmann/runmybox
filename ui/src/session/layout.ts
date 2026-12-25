@@ -1,5 +1,6 @@
 import { capture, restore, type DesktopLayout } from '../desktop/layout'
 import type { RegisteredApp } from '../desktop/registry'
+import type { DesktopPreferences } from '../desktop/preferences'
 import type { Workspace } from '../desktop/windows'
 
 const endpoint = '/api/v1/desktop/layout'
@@ -12,6 +13,7 @@ export async function loadLayout(
   const headers = { 'X-CSRF-Token': csrf }
   const signal = () => AbortSignal.any([lifetime, AbortSignal.timeout(10000)])
   const response = await fetch(endpoint, { headers, signal: signal() })
+  if (!lifetime.aborted && response.status === 401) revoke()
   if (!response.ok) throw new Error()
   const layout: DesktopLayout = await response.json()
   const { workspace, incomplete } = restore(layout, apps)
@@ -21,16 +23,16 @@ export async function loadLayout(
   // Only one write in flight. Coalesce newer changes and never replay a
   // stale or uncertain write against another revision or session.
   let revision = layout.revision
-  let latest = capture(workspace)
+  let latest = { windows: capture(workspace), preferences: layout.preferences }
   let encoded = JSON.stringify(latest)
   let pending: Promise<void> | undefined
   async function write() {
     try {
       while (!lifetime.aborted) {
-        const windows = latest
+        const snapshot = latest
         const result = await fetch(endpoint, {
           method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ version: 1, revision, windows }),
+          body: JSON.stringify({ version: 1, revision, ...snapshot }),
           keepalive: true, signal: signal(),
         })
         if (lifetime.aborted) return
@@ -41,7 +43,7 @@ export async function loadLayout(
           return
         }
         revision++
-        if (windows === latest) return
+        if (snapshot === latest) return
       }
     } catch {
       blocked = true
@@ -53,12 +55,13 @@ export async function loadLayout(
 
   return {
     workspace,
-    save(state: Workspace) {
+    preferences: layout.preferences,
+    save(state: Workspace, preferences?: DesktopPreferences) {
       if (blocked || lifetime.aborted) return
-      const windows = capture(state)
-      const next = JSON.stringify(windows)
+      const snapshot = { windows: capture(state), preferences }
+      const next = JSON.stringify(snapshot)
       if (next === encoded) return
-      latest = windows
+      latest = snapshot
       encoded = next
       pending ??= write()
     },

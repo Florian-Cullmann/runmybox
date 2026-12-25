@@ -9,6 +9,12 @@ export function appName(app: RegisteredApp, language: string) {
   return app.localizedName?.(language) || app.englishName
 }
 
+export function matchingApps(apps: readonly RegisteredApp[], language: string, query: string) {
+  const term = query.trim().toLocaleLowerCase(language)
+  return apps.filter(app => [appName(app, language), app.englishName]
+    .some(name => name.toLocaleLowerCase(language).includes(term)))
+}
+
 function isManifest(value: unknown): value is AppManifest {
   if (!value || typeof value !== 'object') return false
   const { appId, nameKey, englishName, localizedName, icon, fromText, recover, initialSize, load, requiresSession } = value as Partial<AppManifest>

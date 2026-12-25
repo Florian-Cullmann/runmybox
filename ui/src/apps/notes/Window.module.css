@@ -11,13 +11,13 @@
   border: none;
   resize: none;
   padding: 1rem 1.25rem;
-  color: #203348;
+  color: var(--text);
   background: transparent;
   font: 1rem/1.6 system-ui, sans-serif;
 }
 
-.note textarea:focus { outline: none; }
-.note textarea::placeholder { color: #677586; }
+.note textarea:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
+.note textarea::placeholder { color: var(--muted); }
 
 .note footer {
   display: flex;
@@ -31,3 +31,6 @@
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
+
+html[data-theme="dark"] .note { background: #242526; }
+html[data-theme="dark"] .note footer { border-color: #46443a; color: #d4ccad; }

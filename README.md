@@ -23,11 +23,11 @@ Open **File Manager**, double-click **Photos**, select **Lake.webp** and choose 
 
 In the [phone view](docs/development/phone.md), tap **Photos** and then **Lake.webp**. Tap **Apps** to open another app or switch between windows.
 
-Open **Notes** twice, enter different sample text in each window and start **Stopwatch**. Use the [taskbar](docs/images/windows-overlap.webp) to switch windows or search for an app. Choose **Deutsch** to try the [sample language pack](docs/development/localization.md) without interrupting either app. Reloading clears the notes and timers and returns to English.
+Open **Notes** twice, enter different sample text in each window and start **Stopwatch**. Open [Start](docs/images/start-apps.webp) from the RunMyBox logo, or use the [taskbar](docs/development/desktop-layout.md#taskbar-apps) to pin apps and switch windows. Choose **Deutsch** to try the [sample language pack](docs/development/localization.md) without interrupting either app. Reloading clears the notes and timers and returns to English.
 
 For real file operations on Apple silicon, the [optional Debian guest](docs/development/debian-guest.md) provides a disposable copy of the sample workspace. Run `npm run dev -- --server desktop` for the [signed-in desktop](docs/development/local-sessions.md#how-to-test) with real guest files. Plain `npm run dev` keeps the in-memory samples.
 
-The [authenticated desktop](docs/development/desktop-layout.md) restores each account’s window layout across browser sessions while the Go service runs. Notes text still clears on reload.
+The [authenticated desktop](docs/development/desktop-layout.md) restores each account’s window layout across browser sessions while the Go service runs. Choose a theme and wallpaper in [Settings → Personalization](docs/development/desktop-layout.md#personalization). The [session lock](docs/development/local-sessions.md#lock-the-desktop) covers all tabs sharing a sign-in. Unsaved Notes text clears on lock or reload.
 
 ## What working in RunMyBox should feel like
 

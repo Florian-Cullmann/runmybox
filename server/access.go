@@ -46,7 +46,7 @@ func (app *service) access(w http.ResponseWriter, r *http.Request) {
 	if code != "" {
 		status := 400
 		switch code {
-		case "SIGN_IN_REQUIRED":
+		case "SIGN_IN_REQUIRED", "SESSION_LOCKED":
 			status = 401
 		case "INVALID_REQUEST_TOKEN", "ACCESS_DENIED":
 			status = 403

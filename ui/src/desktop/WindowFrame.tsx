@@ -35,6 +35,20 @@ interface FrameProps {
   dispatch: Dispatch<WindowEvent>
 }
 
+// Unmount the app immediately. Only an empty, non-interactive outline fades out.
+function showCloseOutline(frame: HTMLElement) {
+  if (frame.hidden || frame.hasAttribute('data-phone') || !frame.isConnected) return
+  const outline = document.createElement('div')
+  outline.className = styles.outline
+  outline.inert = true
+  outline.style.cssText = frame.style.cssText
+  frame.after(outline)
+  const fade = outline.getAnimations?.()[0]
+  const remove = () => outline.remove()
+  if (fade) fade.finished.then(remove, remove)
+  else remove()
+}
+
 export const WindowFrame = memo(function WindowFrame({ instance, focused, layer, area, showApps, dispatch }: FrameProps) {
   const { id, app, initialState } = instance
   const phone = !!showApps
@@ -54,6 +68,7 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, layer,
     requestFocus: () => dispatch({ type: 'focus', id }),
     requestClose() {
       if (allowClose.current?.() === false) return
+      if (frame.current) showCloseOutline(frame.current)
       dispatch({ type: 'close', id })
     },
     onBeforeClose(allow) {
@@ -79,7 +94,8 @@ export const WindowFrame = memo(function WindowFrame({ instance, focused, layer,
         ref={frame}
         style={phone ? undefined : { ...placement.box, zIndex: layer }}
         hidden={phone ? !focused : !layer}
-        data-normal={!phone && placement.normal}
+        inert={phone ? !focused : !layer}
+        data-mode={phone ? undefined : instance.mode}
         data-phone={phone || undefined}
         {...(!phone && placement.handlers)}
         className={styles.frame}

@@ -1,12 +1,16 @@
 import { useContext, useLayoutEffect, useRef } from 'react'
+import mark from '../../brand/runmybox-icon.svg'
 import logo from '../../brand/runmybox-on-dark.svg'
 import { Language } from '../../i18n'
 import { messages, withName } from '../messages'
+import { NotificationCenter, type NotificationCenterProps } from '../NotificationCenter'
+import { SessionControls } from '../SessionControls'
 import { appName, type RegisteredApp } from '../registry'
 import { windowLabel, type WindowInstance } from '../windows'
 import styles from './Apps.module.css'
 
 interface AppsProps {
+  notifications: NotificationCenterProps
   account?: { user: string, signOut(): void }
   apps: readonly RegisteredApp[]
   windows: WindowInstance[]
@@ -16,7 +20,7 @@ interface AppsProps {
   setLanguage(language: string): void
 }
 
-export function Apps({ account, apps, windows, focusedId, launch, activate, setLanguage }: AppsProps) {
+export function Apps({ account, notifications, apps, windows, focusedId, launch, activate, setLanguage }: AppsProps) {
   const language = useContext(Language)
   const strings = messages.get(language)
   const home = useRef<HTMLElement>(null)
@@ -24,21 +28,17 @@ export function Apps({ account, apps, windows, focusedId, launch, activate, setL
   return (
     <nav ref={home} className={styles.home} aria-label={strings.apps} tabIndex={-1}>
       <header>
-        <img src={logo} alt="RunMyBox" height="24" />
+        <picture>
+          {account && <source media="(max-width: 32rem)" srcSet={mark} />}
+          <img src={logo} alt="RunMyBox" height="24" />
+        </picture>
         <select aria-label={strings.language} value={language} onChange={event => setLanguage(event.target.value)}>
           {messages.languages.map(tag => (
             <option key={tag} lang={tag} value={tag}>{messages.get(tag).languageName}</option>
           ))}
         </select>
-        {account && <button aria-label={strings.signOut} onClick={() => {
-          if (window.confirm(strings.confirmSignOut)) account.signOut()
-        }}>
-          <span>{account.user}</span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M10 4H4v16h6M10 12h11m-5-5 5 5-5 5" />
-          </svg>
-        </button>}
+        <NotificationCenter {...notifications} />
+        <SessionControls account={account} className={styles.account} />
       </header>
       <div className={styles.content}>
         <div>
