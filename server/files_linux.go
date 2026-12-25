@@ -72,7 +72,7 @@ func (s *shareStore) caller(r *http.Request) (string, int) {
 		return viewer, 200
 	}
 	entry, code := s.app.authenticateLocked(r, cookie(r, authCookie))
-	if code == "SIGN_IN_REQUIRED" {
+	if code == "SIGN_IN_REQUIRED" || code == "SESSION_LOCKED" {
 		return "", 401
 	}
 	tokens := r.Header.Values(csrfHeader)

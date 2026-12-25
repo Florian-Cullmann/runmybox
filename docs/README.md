@@ -25,6 +25,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
 | Translate the interface, review a language pack or write a safe error message | [Localization guide](development/localization.md) |
 | Restore a user's windows on a smaller screen and verify account isolation | [Desktop layout](development/desktop-layout.md) |
+| Lock a session in all its tabs and check what reopens | [Desktop lock](development/local-sessions.md#lock-the-desktop) |
 | Check what RunMyBox restores for built-in apps and Docker web interfaces | [App boundaries](technical-direction.md#app-boundaries) |
 | Check whether a particular outcome is required or cite its ID | [Requirements](requirements.md) |
 | Check the technology choices, planning assumptions and open design questions | [Technical direction](technical-direction.md) |

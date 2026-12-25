@@ -60,6 +60,7 @@ Related [desktop requirements](requirements.md#personal-desktop) include session
 - **Q-32** Which local events belong in the notification center? How long should messages remain available, and what should dismissal mean for an active warning from [system monitoring](development/plan.md#m7-server-operation-and-usb-boot)?
 - **Q-33** The first [clock widget](development/desktop-layout.md#clock-widget) uses the local date and time. What permission and refresh rules should apply to future widgets that need protected server data?
 - **Q-34** Which tabs and devices should a manual lock cover? How should locking interact with session expiry, pending edits and active transfers?
+  The [local desktop lock](development/local-sessions.md#lock-the-desktop) covers tabs sharing the session cookie and preserves the existing expiry deadlines. Draft recovery and long-running transfers remain open.
 
 **Unverified assumptions**
 

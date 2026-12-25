@@ -1,6 +1,8 @@
 {
   "languageName": "English",
   "language": "Language",
+  "lock": "Lock desktop",
+  "confirmLock": "Lock this session in all tabs? Unsaved edits will be lost. Only the last saved layout will reopen.",
   "signOut": "Sign out",
   "confirmSignOut": "Unsaved sample edits will be lost. Sign out?",
   "layoutIncomplete": "Some windows could not be restored. Layout saving is paused.",

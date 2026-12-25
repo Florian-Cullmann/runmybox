@@ -225,6 +225,7 @@ func TestStateChangesRequireOriginAndBoundToken(t *testing.T) {
 		body         string
 	}{
 		{"POST", api, page, credentialsJSON}, {"DELETE", api, auth, ""}, {"POST", api + "/activity", auth, ""},
+		{"POST", lockPath, auth, ""},
 	} {
 		for _, change := range []func(*http.Request){
 			func(req *http.Request) { req.Header.Del("Origin") },
