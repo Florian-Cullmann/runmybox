@@ -17,6 +17,14 @@ In the signed-in desktop, open **Settings → Personalization** or search Settin
 
 The [personalization panel](../../ui/src/apps/settings/modules/personalization) and desktop use the same local artwork. Only the selected identifier travels with the account layout. The [server](../../server/layout.go) rejects external URLs. A missing or unrecognized choice falls back to the lake. Changes in a second session follow the same revision checks as window changes.
 
+### Taskbar apps
+
+Open the pin button on the taskbar or right-click an app. Select an app to pin or unpin it and use the chevrons to reorder pins. With the keyboard, focus a task and press **Shift+F10**. Use **↑/↓** to select an app, **Enter** to toggle its pin, **←/→** to reorder and **Esc** to return. In Safari, use **Option+Tab** if Tab skips buttons.
+
+Compare the [default order](../images/taskbar-default.webp) with [two unpinned File Manager windows](../images/taskbar-files-edit.webp). Switch between the numbered buttons. An underline marks each running window and the active one is cyan. On a [narrow desktop](../images/taskbar-compact.webp), scroll the app icons to reach other windows. Unpin every app and use the pin button to add one back.
+
+For [#73](https://github.com/Florian-Cullmann/runmybox/issues/73) (DESK-11), reload the signed-in desktop and compare a second account. Each account saves an ordered list of app IDs. A missing list shows all available apps, an empty list keeps only running windows, and unavailable apps keep their positions without showing a launcher.
+
 ## Storage and access
 
 The [layout endpoint](../../server/layout.go) accepts `GET` and `PUT` at `/api/v1/desktop/layout`. Both require the current desktop grant, session cookie and matching request token. A stale tab cannot use a different account's new cookie with its old token. Neither operation renews the session. The service checks ownership through the session alone and keeps one versioned snapshot per account under the policy lock.

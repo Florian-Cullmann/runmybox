@@ -5,6 +5,7 @@ export type Wallpaper = typeof wallpapers[number]
 
 export interface DesktopPreferences {
   wallpaper?: Wallpaper
+  pins?: string[]
 }
 
 export const Preferences = createContext<{

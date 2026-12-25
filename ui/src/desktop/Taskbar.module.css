@@ -35,6 +35,17 @@
   cursor: pointer;
 }
 
+.tasks:empty { display: none; }
+.task[data-pinned="true"] + .task[data-pinned="false"] { margin-left: 0.625rem; }
+.task[data-pinned="true"] + .task[data-pinned="false"]::before {
+  content: '';
+  position: absolute;
+  left: -0.5rem;
+  width: 1px;
+  height: 1.5rem;
+  background: #cce6ff66;
+}
+
 .task[aria-current="true"] { background: #61bbff30; box-shadow: inset 0 1px #ffffff18; }
 .task[aria-current]::after {
   content: '';

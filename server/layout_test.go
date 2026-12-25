@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -63,6 +64,29 @@ func TestWallpaperIsolation(t *testing.T) {
 		t.Fatal("another user inherited the wallpaper")
 	}
 	r.check(request("PUT", layoutPath, first, body), 409)
+}
+
+func TestLayoutPins(t *testing.T) {
+	r := setup(t)
+	first := r.signIn()
+	other := r.loginAs("morgan", "morgan-test-only")
+	body := `{"version":1,"revision":0,"windows":[],"preferences":{"wallpaper":"iris","pins":["notes","file-manager"]}}`
+	for _, invalid := range []string{`"notes"`, `[""]`, `["../notes"]`, `["Notes"]`, `["notes","notes"]`, `[123]`, `["` + strings.Repeat("x", 65) + `"]`} {
+		r.check(request("PUT", layoutPath, first, strings.Replace(body, `["notes","file-manager"]`, invalid, 1)), 400)
+	}
+	r.check(request("PUT", layoutPath, first, body), 204)
+	second := r.signIn()
+	if p := r.readLayout(second).Preferences; p == nil || p.Wallpaper != "iris" || !slices.Equal(p.Pins, []string{"notes", "file-manager"}) {
+		t.Fatal("lost taskbar order or wallpaper on a second sign-in")
+	}
+	if r.readLayout(other).Preferences != nil {
+		t.Fatal("another user inherited the taskbar")
+	}
+	r.check(request("PUT", layoutPath, second, `{"version":1,"revision":1,"windows":[],"preferences":{"pins":[]}}`), 204)
+	r.check(request("PUT", layoutPath, first, body), 409)
+	if p := r.readLayout(first).Preferences; p == nil || p.Pins == nil || len(p.Pins) != 0 {
+		t.Fatal("empty taskbar reverted to defaults")
+	}
 }
 
 func TestLayoutAuthorization(t *testing.T) {

@@ -10,11 +10,20 @@ const layoutPath = "/api/v1/desktop/layout"
 
 type desktopPreferences struct {
 	Wallpaper string `json:"wallpaper,omitempty"`
+	// Omit nil for the registry defaults, but preserve an explicit empty list.
+	Pins []string `json:"pins,omitzero"`
 }
 
 func (p *desktopPreferences) valid() bool {
 	if p == nil {
 		return true
+	}
+	seen := make(map[string]bool, len(p.Pins))
+	for _, id := range p.Pins {
+		if !layoutAppID.MatchString(id) || seen[id] {
+			return false
+		}
+		seen[id] = true
 	}
 	switch p.Wallpaper {
 	case "", "lake", "tide", "dusk", "iris":

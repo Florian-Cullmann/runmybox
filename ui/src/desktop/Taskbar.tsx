@@ -1,32 +1,21 @@
-import { useContext, useEffect, useRef } from 'react'
+import { useContext } from 'react'
 import logo from '../brand/runmybox-on-dark.svg'
 import mark from '../brand/runmybox-icon.svg'
 import { Language } from '../i18n'
 import { Clock } from './Clock'
 import { AppSearch } from './AppSearch'
-import { messages, withName } from './messages'
-import { appName, type RegisteredApp } from './registry'
-import { windowLabel, type WindowInstance } from './windows'
+import { messages } from './messages'
+import { TaskList, type TaskListProps } from './TaskList'
 import styles from './Taskbar.module.css'
 
-interface TaskbarProps {
+interface TaskbarProps extends TaskListProps {
   account?: { user: string, signOut(): void }
-  apps: readonly RegisteredApp[]
-  windows: WindowInstance[]
-  focusedId?: string
-  launch(app: RegisteredApp, button: HTMLButtonElement): void
-  activate(id: string): void
   setLanguage(language: string): void
 }
 
 export function Taskbar({ account, apps, windows, focusedId, launch, activate, setLanguage }: TaskbarProps) {
   const language = useContext(Language)
   const strings = messages.get(language)
-  const tasks = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    tasks.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-  }, [focusedId])
 
   return (
     <nav className={styles.bar} aria-label={strings.taskbar}>
@@ -36,22 +25,7 @@ export function Taskbar({ account, apps, windows, focusedId, launch, activate, s
       </picture>
       <div className={styles.center}>
         <AppSearch apps={apps} launch={launch} />
-        <div ref={tasks} className={styles.tasks}>
-          {apps.map(app => {
-            const running = windows.filter(win => win.app.appId === app.appId)
-            return (running.length ? running : [undefined]).map((win, index) => {
-              const label = win ? withName(strings.switchTo, windowLabel(win, language)) : appName(app, language)
-              return (
-                <button key={index === 0 ? app.appId : win!.id} className={styles.task}
-                  title={label} aria-label={label} aria-current={win && win.id === focusedId}
-                  onClick={event => win ? activate(win.id) : launch(app, event.currentTarget)}>
-                  <img src={app.icon} alt="" width="26" height="26" draggable={false} />
-                  {running.length > 1 && <span>{win?.number}</span>}
-                </button>
-              )
-            })
-          })}
-        </div>
+        <TaskList apps={apps} windows={windows} focusedId={focusedId} launch={launch} activate={activate} />
       </div>
       <div className={styles.tray}>
         {!account && <div className={styles.status} title={strings.preview}><span>{strings.preview}</span></div>}
