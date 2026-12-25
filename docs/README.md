@@ -42,6 +42,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Make a first contribution or use AI responsibly | [Contributing](../CONTRIBUTING.md) |
 | Coordinate parallel work, review changes or check cleanup conditions | [Development workflow](development/workflow.md) |
 | Replay a dependent review and resolve overlapping edits on generated files | [Parallel review exercise](development/parallel-reviews.md) |
+| Check which disposable worktrees survive cleanup and why | [Worktree cleanup](development/worktree-cleanup.md) |
 | Start an AI-assisted task in this repository | [Agent instructions](../AGENTS.md) |
 
 ## How to read the documents

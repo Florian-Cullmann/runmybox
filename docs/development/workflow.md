@@ -1,6 +1,6 @@
 # Development workflow
 
-The [development requirements](../requirements.md#contribution-and-development) apply to human and AI-assisted work. The [development plan](plan.md) lists work by milestone. The [review policy](#review-and-merge) applies to every change after the initial publication. Automatic worktree cleanup remains planned.
+The [development requirements](../requirements.md#contribution-and-development) apply to human and AI-assisted work. The [development plan](plan.md) lists work by milestone. The [review policy](#review-and-merge) applies to every change after the initial publication.
 
 ## Keep parallel work understandable
 
@@ -78,13 +78,13 @@ Read the default branch, automatic merge setting, effective rules for `main` and
 
 ## Worktree cleanup
 
-Automatic cleanup is a desired capability after a merge. Remove a worktree only when **all three conditions** are established at cleanup time.
+Keep automatic cleanup off for live worktrees. Remove a worktree only when **all three conditions** are established immediately before removal.
 
 1. All the worktree's changes have been integrated into the intended branch.
 2. The worktree is clean and no local work would be lost.
-3. No session is still using the worktree.
+3. Every session has explicitly released the worktree and no new session can attach during removal.
 
-**Keep the worktree whenever evidence is incomplete.** A closed or merged pull request alone is insufficient. Preserve worktrees with uncertain ownership, extra files, test data or abandoned work until their handling is defined. The [proposed checks for each merge method](../technical-feasibility.md#cleanup-safety) have yet to be validated.
+**Keep the worktree whenever evidence is incomplete.** A closed or merged pull request alone is insufficient. Preserve locked, shared or abandoned worktrees and any with uncertain ownership, extra files, ignored files or test data. Never force removal. The [cleanup exercise](worktree-cleanup.md) demonstrates the checks and their limits in disposable repositories.
 
 ## Technical recommendations
 

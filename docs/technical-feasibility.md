@@ -68,16 +68,9 @@ Compare Go and Rust for the same workload. The service must deliver a local desk
 
 ### Cleanup safety
 
-The [T3 Code cleanup settings](https://github.com/pingdotgg/t3code/blob/main/docs/user/project-settings.md) include a merged-request trigger and protections for active or shared worktrees. The documented default local-change check can discard ignored files. Even **Any local files** excludes `node_modules`. The available controls need verification against the [RunMyBox retention rules](development/workflow.md#worktree-cleanup).
+The [cleanup exercise](development/worktree-cleanup.md) verified merge, squash and rebase in disposable repositories with exclusive control of writes and session admission. Even a merge with the reviewed tip as a parent can omit its content. A new edit or session after dry review blocked removal.
 
-| Case | Evidence required before removal |
-| --- | --- |
-| Merge preserving commits | Confirm the reviewed tip matches the checkout and is an [ancestor](https://git-scm.com/docs/git-merge-base) of the current target. Also check the recorded merge and any later local work. |
-| Squash or rebase | [GitHub can change commit identities](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/about-merge-methods-on-github). Require evidence tying the reviewed revision to the integrated changes. Retain the checkout if equivalence is uncertain. |
-| Closed, inactive or abandoned task | Keep it. Closing a request or settling a thread cannot establish integration. |
-| Any candidate | Recheck active sessions, shared use, locks, tracked changes, untracked and [ignored files](https://git-scm.com/docs/git-status) immediately before removal. Preserve local-only material and uncertain cases. |
-
-**Recommendation.** Leave automatic removal disabled until disposable worktrees pass these cases, including a new edit or session appearing during cleanup. Never force removal. Git pruning clears stale administrative records and cannot decide whether a live checkout is safe to delete.
+**Recommendation.** Keep live cleanup disabled under the [retention rules](development/workflow.md#worktree-cleanup). The [T3 Code controls](https://github.com/pingdotgg/t3code/blob/main/docs/user/project-settings.md#storage-cleanup) allow removal of ignored `node_modules` directories. Complete session release and exclusion of external writers remain unverified. [Git pruning](https://git-scm.com/docs/git-worktree) clears stale records and cannot establish that a checkout is safe to remove.
 
 ## Browser desktop
 
