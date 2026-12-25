@@ -34,7 +34,11 @@ const directions: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 }
 
-export function ClockWidget({ area, position }: { area: Size, position: Position }) {
+export function ClockWidget({ area, position, onRemove }: {
+  area: Size
+  position: Position
+  onRemove(): void
+}) {
   const { updatePreferences } = useDesktopPreferences()
   const t = messages.get(useContext(Language))
   const [now, setNow] = useState(() => new Date())
@@ -99,7 +103,7 @@ export function ClockWidget({ area, position }: { area: Size, position: Position
           commit({ left: box.left + step[0] * scale, top: box.top + step[1] * scale })
         }} />
       <button type="button" className={styles.remove} title={t.removeClock} aria-label={t.removeClock}
-        onClick={() => updatePreferences({ clock: undefined })}>
+        onClick={onRemove}>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
           strokeWidth="1.5" strokeLinecap="round"><path d="M4 4l8 8m0-8-8 8" /></svg>
       </button>
