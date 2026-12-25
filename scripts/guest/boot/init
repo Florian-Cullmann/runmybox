@@ -1,0 +1,68 @@
+#!/bin/busybox sh
+# PID 1 in the emulated machine. Only the two test disks have Linux drivers.
+set -eu
+[ "$$" = 1 ]
+export PATH=/bin
+/bin/busybox --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+trap 'echo "Boot check stopped."; poweroff -f' EXIT
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+[ "$(ls /sys/class/net)" = lo ]
+ip link set lo up
+insmod /virtio_rng.ko
+insmod /virtio_blk.ko
+sleep 1
+
+# No fallback, auto-format or initialization based on missing files.
+if [ "$(echo /sys/class/block/vd*)" != "/sys/class/block/vda /sys/class/block/vdb" ]; then
+  echo 'Missing or unexpected disks'
+  exit 1
+fi
+for disk in vda vdb; do
+  case "$(cat /sys/class/block/$disk/serial):$(cat /sys/class/block/$disk/ro)" in
+    rmb-data:1) data=/dev/$disk ;;
+    rmb-state:0) state=/dev/$disk ;;
+    *) exit 1 ;;
+  esac
+done
+mount -t ext4 -o ro,noload,nodev,nosuid,noexec "$data" /data
+sha256sum /data/sample
+echo 'Boot mode?'
+read -t 25 -r mode
+case "$mode" in
+  initialize) set -- -initialize ;;
+  resume) set -- ;;
+  *) exit 1 ;;
+esac
+mount -t ext4 -o nodev,nosuid,noexec "$state" /state
+cd /app
+mkfifo /run/input
+exec 3<>/run/input
+/bin/setpriv --reuid=1100 --regid=1100 --clear-groups --no-new-privs \
+  ./runmybox -review -state /state/local/accounts "$@" <&3 &
+server=$!
+read -t 25 -r command
+[ "$command" = connect ]
+grep -Eq '^CapEff:[[:space:]]+0+$' "/proc/$server/status"
+# One full-duplex TLS stream to the test client. No virtual NIC or host port.
+set -- /sys/class/virtio-ports/vport*
+[ "$#" = 1 ] && [ "$(cat "$1/name")" = desktop ] || exit 1
+port="/dev/${1##*/}"
+chown 1101 "$port"
+/bin/setpriv --reuid=1101 --regid=1101 --clear-groups --no-new-privs \
+  socat "$port" TCP4:127.0.0.1:8443 &
+echo 'Client ready'
+read -t 60 -r command
+[ "$command" = shutdown ]
+grep -E '^(MemTotal|MemAvailable):' /proc/meminfo
+grep -E '^(VmRSS|VmHWM):' "/proc/$server/status"
+echo >&3
+wait "$server"
+sync
+umount /state
+umount /data
+echo 'Disks clean'
+trap - EXIT
+poweroff -f

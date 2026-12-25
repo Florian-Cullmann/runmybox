@@ -1,0 +1,249 @@
+"""One disposable, offline QEMU review. No disk paths are accepted."""
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import signal
+import socket
+import ssl
+import subprocess
+import time
+
+EFI = Path("BOOTAA64.EFI")
+SITE = Path("ui/dist")
+SAMPLE = b"RunMyBox boot fixture\n" * 32768
+SESSION = "/api/v1/session"
+LAYOUT = "/api/v1/desktop/layout"
+PREFERENCES = {"theme": "dark", "wallpaper": "iris"}
+
+
+def run(*args):
+    subprocess.run(args, check=True)
+
+
+def digest(path):
+    with open(path, "rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def new_image(name, mib):
+    with open(name, "xb") as image:
+        image.truncate(mib << 20)
+
+
+def prepare():
+    Path("files").mkdir()
+    Path("files/sample").write_bytes(SAMPLE)
+    Path("seed/local").mkdir(parents=True)
+    run("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
+        "-nodes", "-days", "1", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1",
+        "-addext", "basicConstraints=critical,CA:FALSE", "-keyout", "seed/local/key.pem",
+        "-out", "seed/local/cert.pem")
+    for disk, source in [("data.img", "files"), ("state.img", "seed")]:
+        new_image(disk, 32)
+        run("mke2fs", "-q", "-t", "ext4", "-d", source, disk)
+    Path("seed/local/key.pem").unlink()
+    Path("data.img").chmod(0o400)
+    print("Sample SHA-256", digest("files/sample"))
+    print("Data image SHA-256", digest("data.img"))
+
+
+def stick(name):
+    new_image(name, 64)
+    run("mformat", "-i", name, "::")
+    run("mmd", "-i", name, "::/EFI", "::/EFI/BOOT")
+    run("mcopy", "-i", name, EFI, "::/EFI/BOOT")
+    Path(name).chmod(0o400)
+    print(name, "SHA-256", digest(name))
+
+
+def desktop(stream, code, password, previous):
+    # The other end of this private serial channel connects to guest loopback.
+    tls = ssl.create_default_context(cafile="seed/local/cert.pem")
+    stream.settimeout(30)
+    client = http.client.HTTPSConnection("127.0.0.1", 8443, context=tls)
+    client.sock = tls.wrap_socket(stream, server_hostname=client.host)
+    headers = {"Origin": "https://127.0.0.1:8443", "Content-Type": "application/json"}
+
+    def request(method, path, body=None, expected=200):
+        client.request(method, path, None if body is None else json.dumps(body), headers)
+        response = client.getresponse()
+        data = response.read()
+        assert response.status == expected, (method, path, response.status)
+        for value in response.headers.get_all("Set-Cookie", []):
+            cookie = value.split(";")[0]
+            if not cookie.endswith("="):
+                headers["Cookie"] = cookie
+        return data
+
+    if previous:
+        headers["Cookie"] = previous
+        request("GET", SESSION, expected=401)
+    page = request("GET", "/login")
+    form = b"setup" if code else b"login"
+    token = re.search(rb'name="runmybox-' + form + rb'" content="([^"]+)"', page)
+    assert token
+    headers["X-CSRF-Token"] = token[1].decode()
+    credentials = {"username": "reviewer", "password": password}
+    if code:
+        credentials["code"] = code
+    else:
+        request("POST", SESSION + "/setup", credentials, 409)
+    auth = json.loads(request("POST", SESSION + ("/setup" if code else ""), credentials))
+    assert auth["user"] == "reviewer"
+    headers["X-CSRF-Token"] = auth["csrf"]
+    assert request("GET", "/") == (SITE / "index.html").read_bytes()
+    assets = list((SITE / "assets").iterdir())
+    assert any(path.suffix == ".js" for path in assets)
+    for path in assets:
+        assert request("GET", "/assets/" + path.name) == path.read_bytes()
+    access = json.loads(request("GET", "/api/v1/access"))
+    assert access["users"] == [{"name": "reviewer", "active": True, "admin": True}]
+    folder, = access["folders"]
+    assert folder["private"]
+    note = request("GET", "/api/v1/access/folders/" + folder["id"])
+    assert json.loads(note)["text"] == "Private notes for reviewer.\n"
+    if code:
+        request("PUT", LAYOUT, {"version": 1, "revision": 0, "windows": [],
+                                "preferences": PREFERENCES}, 204)
+    layout = json.loads(request("GET", LAYOUT))
+    assert layout["revision"] == 1 and layout["preferences"] == PREFERENCES
+    client.close()
+    print(f"HTTPS desktop verified, {len(assets)} assets, admin, private note and preferences.")
+    return headers["Cookie"]
+
+
+def counters(control, send):
+    # QEMU stays stopped after guest poweroff, retaining firmware-to-shutdown counters.
+    with control.makefile("rwb", buffering=0) as qmp:
+        def receive():
+            return json.loads(qmp.readline())
+
+        def command(name):
+            qmp.write(json.dumps({"execute": name}).encode() + b"\n")
+            reply = receive()
+            while "event" in reply:
+                reply = receive()
+            assert "return" in reply, name
+            return reply["return"]
+
+        assert "QMP" in receive()
+        command("qmp_capabilities")
+        send("shutdown")
+        while True:
+            event = receive()
+            if event["event"] == "SHUTDOWN":
+                assert event["data"]["guest"]
+                break
+        assert receive()["event"] == "STOP"
+        stats = {row["device"]: row["stats"] for row in command("query-blockstats")}
+        for name in ("usb", "data", "state"):
+            disk = stats[name]
+            print(name, "read", disk["rd_bytes"], "written", disk["wr_bytes"], "bytes")
+            assert disk["rd_bytes"] > 0
+            if name != "state":
+                assert disk["wr_bytes"] == disk["wr_operations"] == 0
+            else:
+                assert disk["wr_bytes"] > 0
+        assert stats["usb"]["rd_bytes"] >= EFI.stat().st_size
+        command("quit")
+
+
+def boot(image, password, previous=None, *, writable=False, missing_state=False):
+    before = digest(image), digest("data.img")
+    mode = "resume" if previous else "initialize"
+    # On a single controlled restart, allow writes to the generated stick to
+    # distinguish observed behavior from enforced write protection.
+    protection = "off" if writable else "on"
+    Path(image).chmod(0o600 if writable else 0o400)
+    started = time.monotonic()
+    control, qmp = socket.socketpair()
+    stream, port = socket.socketpair()
+    args = [
+        "qemu-system-aarch64", "-machine", "virt,accel=tcg", "-cpu", "max", "-m", "512",
+        "-nodefaults", "-nic", "none", "-display", "none", "-serial", "stdio",
+        "-bios", "tools/usr/share/qemu-efi-aarch64/QEMU_EFI.fd",
+        "-device", "qemu-xhci", "-drive", f"if=none,id=usb,file={image},format=raw,readonly={protection}",
+        "-device", "usb-storage,drive=usb,removable=on,bootindex=1",
+        "-drive", "if=none,id=data,file=data.img,format=raw,readonly=on",
+        "-device", "virtio-blk-pci,drive=data,serial=rmb-data",
+        "-device", "virtio-rng-pci", "-device", "virtio-serial-pci",
+        "-chardev", f"socket,id=tls,fd={port.fileno()}", "-device", "virtserialport,chardev=tls,name=desktop",
+        "-chardev", f"socket,id=qmp,fd={qmp.fileno()}", "-mon", "chardev=qmp,mode=control",
+    ]
+    if not missing_state:
+        args.extend(["-no-shutdown", "-drive", "if=none,id=state,file=state.img,format=raw",
+                     "-device", "virtio-blk-pci,drive=state,serial=rmb-state"])
+    print("Booting", image, "without state" if missing_state else mode, "USB read-only", protection)
+    with control, stream, qmp, port, subprocess.Popen(args, pass_fds=(port.fileno(), qmp.fileno()),
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as vm:
+        qmp.close()
+        port.close()
+        signal.alarm(120)
+        try:
+            def until(marker):
+                for line in vm.stdout:
+                    if marker in line:
+                        return line.strip()
+                    if "Boot check stopped" in line or "Kernel panic" in line:
+                        break
+                raise RuntimeError("Boot stopped before " + marker)
+
+            def send(command):
+                print(command, file=vm.stdin, flush=True)
+
+            until("UEFI QEMU QEMU USB")
+            if missing_state:
+                until("Missing or unexpected disks")
+                until("Boot check stopped")
+                print("Missing state refused before setup.")
+                current = None
+            else:
+                assert until("/data/sample").split()[0] == digest("files/sample")
+                until("Boot mode?")
+                send(mode)
+                until("Open https://")
+                assert vm.stdout.readline().strip() == digest_cert()
+                code = None if previous else until("One-time setup code").split()[-1]
+                until("Type restart")
+                send("connect")
+                until("Client ready")
+                current = desktop(stream, code, password, previous)
+                counters(control, send)
+                for key in ("MemTotal:", "MemAvailable:", "VmHWM:", "VmRSS:"):
+                    print(until(key))
+                until("Disks clean")
+            assert vm.wait(timeout=5) == 0
+        finally:
+            signal.alarm(0)
+            if vm.poll() is None:
+                vm.kill()
+    assert before == (digest(image), digest("data.img"))
+    print(f"USB and data hashes unchanged after {time.monotonic()-started:.1f} s.")
+    return current
+
+
+def digest_cert():
+    der = ssl.PEM_cert_to_DER_cert(Path("seed/local/cert.pem").read_text())
+    return hashlib.sha256(der).hexdigest().upper()
+
+
+def timeout(*_):
+    raise TimeoutError("Boot exceeded 120 seconds")
+
+
+if __name__ == "__main__":
+    if not __debug__ or os.getuid() != 1100 or Path.cwd() != Path("/var/tmp/boot"):
+        raise SystemExit("Use the disposable boot launcher.")
+    signal.signal(signal.SIGALRM, timeout)
+    prepare()
+    password = secrets.token_urlsafe(24)
+    stick("first.img")
+    ticket = boot("first.img", password)
+    ticket = boot("first.img", password, ticket, writable=True)
+    stick("replacement.img")
+    boot("replacement.img", password, ticket, missing_state=True)
+    boot("replacement.img", password, ticket)
