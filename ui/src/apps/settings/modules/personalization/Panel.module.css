@@ -1,0 +1,59 @@
+.panel {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: clamp(1rem, 3.5cqw, 2rem);
+}
+.panel h2 { margin: 0 0 1.15rem; font-size: 1.375rem; font-weight: 630; }
+.preview {
+  width: min(17rem, 85%);
+  margin: 0 auto 1.2rem;
+  padding: .3rem;
+  border-radius: .65rem;
+  background: #17273a;
+  box-shadow: 0 .4rem 1rem #12263e30;
+}
+.preview > div { position: relative; aspect-ratio: 16/9; overflow: hidden; border-radius: .4rem; padding: 4%; }
+.preview span { display: block; width: 5%; aspect-ratio: 1; background: #e8f4ffce; border-radius: 22%; margin-bottom: 3%; }
+.preview span:nth-child(2) { background: #52bff3; }
+.preview > div::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 7%;
+  background: #071629c9;
+}
+.panel fieldset {
+  margin: 0;
+  padding: 1rem;
+  min-width: 0;
+  border: 1px solid #c8d8e8;
+  border-radius: .75rem;
+  background: #ffffffad;
+}
+.panel legend { float: left; width: 100%; margin-bottom: .85rem; padding: 0; font-size: 1rem; font-weight: 600; }
+.gallery { display: grid; clear: both; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; }
+.gallery label { cursor: pointer; position: relative; text-align: center; font-size: .8125rem; }
+.gallery input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.gallery span { display: block; border-radius: .48rem; aspect-ratio: 16/10; margin-bottom: .55rem; }
+.gallery label:hover span { box-shadow: 0 0 0 2px #8caecc; }
+.gallery input:checked + span { outline: 2px solid #0871d6; outline-offset: 2px; }
+.gallery input:focus-visible + span { box-shadow: 0 0 0 5px #84caff; }
+.gallery label:has(input:checked) { font-weight: 620; }
+.panel button {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border-radius: .4rem;
+  padding: .35rem .7rem;
+  border: 1px solid #bccfe1;
+  margin-top: 1rem;
+  cursor: pointer;
+}
+.panel button:hover:enabled { background: #e7f2fe; }
+.panel button:disabled { opacity: .55; cursor: default; }
+@container (max-width: 32rem) {
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

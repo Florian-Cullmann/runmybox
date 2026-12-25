@@ -8,10 +8,64 @@ import (
 
 const layoutPath = "/api/v1/desktop/layout"
 
+type widgetPosition struct {
+	Left int `json:"left"`
+	Top  int `json:"top"`
+}
+
+type desktopPreferences struct {
+	Clock     *widgetPosition    `json:"clock,omitempty"`
+	Wallpaper string             `json:"wallpaper,omitempty"`
+	Shortcuts []shortcutPosition `json:"shortcuts,omitempty"`
+	// Omit nil for the registry defaults, but preserve an explicit empty list.
+	Pins []string `json:"pins,omitzero"`
+}
+
+type shortcutPosition struct {
+	AppID string `json:"appId"`
+	Left  *int   `json:"left"`
+	Top   *int   `json:"top"`
+}
+
+func (p *desktopPreferences) valid() bool {
+	if p == nil {
+		return true
+	}
+	pinned := make(map[string]bool, len(p.Pins))
+	for _, id := range p.Pins {
+		if !layoutAppID.MatchString(id) || pinned[id] {
+			return false
+		}
+		pinned[id] = true
+	}
+	if pos := p.Clock; pos != nil && (pos.Left < 0 || pos.Left > 1e6 || pos.Top < 0 || pos.Top > 1e6) {
+		return false
+	}
+	switch p.Wallpaper {
+	case "", "lake", "tide", "dusk", "iris":
+	default:
+		return false
+	}
+	if len(p.Shortcuts) > 100 {
+		return false
+	}
+	seen := make(map[string]bool)
+	for _, s := range p.Shortcuts {
+		if !layoutAppID.MatchString(s.AppID) || seen[s.AppID] ||
+			s.Left == nil || *s.Left < 0 || *s.Left > 1e6 ||
+			s.Top == nil || *s.Top < 0 || *s.Top > 1e6 {
+			return false
+		}
+		seen[s.AppID] = true
+	}
+	return true
+}
+
 type desktopLayout struct {
-	Version  int            `json:"version"`
-	Revision int            `json:"revision"`
-	Windows  []layoutWindow `json:"windows"`
+	Preferences *desktopPreferences `json:"preferences,omitempty"`
+	Version     int                 `json:"version"`
+	Revision    int                 `json:"revision"`
+	Windows     []layoutWindow      `json:"windows"`
 }
 
 type layoutWindow struct {
@@ -34,7 +88,7 @@ type layoutWindow struct {
 var layoutAppID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
 
 func (l desktopLayout) valid() bool {
-	if l.Version != 1 || l.Windows == nil || len(l.Windows) > 100 {
+	if !l.Preferences.valid() || l.Version != 1 || l.Windows == nil || len(l.Windows) > 100 {
 		return false
 	}
 	type instance struct {
