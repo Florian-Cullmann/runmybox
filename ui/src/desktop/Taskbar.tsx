@@ -6,11 +6,12 @@ import { Clock } from './Clock'
 import { AppSearch } from './AppSearch'
 import { messages, withName } from './messages'
 import { appName, type RegisteredApp } from './registry'
+import { SessionLock } from './SessionToken'
 import { windowLabel, type WindowInstance } from './windows'
 import styles from './Taskbar.module.css'
 
 interface TaskbarProps {
-  account?: { user: string, lock(): void, signOut(): void }
+  account?: { user: string, signOut(): void }
   apps: readonly RegisteredApp[]
   windows: WindowInstance[]
   focusedId?: string
@@ -22,6 +23,7 @@ interface TaskbarProps {
 export function Taskbar({ account, apps, windows, focusedId, launch, activate, setLanguage }: TaskbarProps) {
   const language = useContext(Language)
   const strings = messages.get(language)
+  const lock = useContext(SessionLock)
   const tasks = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -69,8 +71,8 @@ export function Taskbar({ account, apps, windows, focusedId, launch, activate, s
           </select>
         </label>
         <Clock language={language} />
-        {account && <button className={styles.account} type="button" aria-label={strings.lock} title={strings.lock}
-          onClick={() => { if (window.confirm(strings.confirmLock)) account.lock() }}>
+        {lock && <button className={styles.account} type="button" aria-label={strings.lock} title={strings.lock}
+          onClick={() => { if (window.confirm(strings.confirmLock)) lock() }}>
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="4.5" y="10" width="15" height="11" rx="3" />

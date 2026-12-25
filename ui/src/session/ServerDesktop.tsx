@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Preview } from '../Preview'
 import type { RegisteredApp } from '../desktop/registry'
-import { SessionToken, SessionUser } from '../desktop/SessionToken'
+import { SessionLock, SessionToken, SessionUser } from '../desktop/SessionToken'
 import { channelName, endpoint, leaveDesktop } from './access'
 import { loadLayout, type LayoutIssue, type LayoutSession } from './layout'
 import { SignIn } from './SignIn'
@@ -191,9 +191,11 @@ export function AuthenticatedDesktop({ apps }: { apps: readonly RegisteredApp[] 
   return (
     <SessionToken value={session.csrf}>
       <SessionUser value={session.user}>
-        <Preview key={session.user} apps={apps} layout={session.layout} layoutIssue={layoutIssue}
-          initialLanguage={sessionStorage.getItem('language') ?? 'en'}
-          account={{ user: session.user, lock, signOut }} />
+        <SessionLock value={lock}>
+          <Preview key={session.user} apps={apps} layout={session.layout} layoutIssue={layoutIssue}
+            initialLanguage={sessionStorage.getItem('language') ?? 'en'}
+            account={{ user: session.user, signOut }} />
+        </SessionLock>
       </SessionUser>
     </SessionToken>
   )

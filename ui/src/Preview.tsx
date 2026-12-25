@@ -14,7 +14,7 @@ import styles from './Preview.module.css'
 interface PreviewProps {
   apps: readonly RegisteredApp[]
   simulateDenied?: boolean
-  account?: { user: string, lock(): void, signOut(): void }
+  account?: { user: string, signOut(): void }
   initialLanguage?: string
   layout?: LayoutSession
   layoutIssue?: LayoutIssue
