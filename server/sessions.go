@@ -23,13 +23,13 @@ type account struct {
 
 func newAccount(name, password string, home folder) *account {
 	a := &account{name: name, salt: rand.Text(), desktop: true, home: home}
-	a.verifier = a.derive(password)
+	a.verifier = derivePassword(a.salt, password)
 	return a
 }
 
-func (a account) derive(password string) []byte {
+func derivePassword(salt, password string) []byte {
 	// Fixed salt size and key length satisfy the PBKDF2 parameter constraints.
-	key, err := pbkdf2.Key(sha256.New, password, []byte(a.salt), 600_000, 32)
+	key, err := pbkdf2.Key(sha256.New, password, []byte(salt), 600_000, 32)
 	if err != nil {
 		panic(err)
 	}
@@ -160,7 +160,7 @@ func (s *sessions) signIn(handle, token, previous string, input credentials, use
 		// Unknown accounts incur the same password derivation as known accounts.
 		a = users["robin"]
 	}
-	if !hmac.Equal(a.derive(input.Password), a.verifier) || !known || !a.desktop {
+	if !hmac.Equal(derivePassword(a.salt, input.Password), a.verifier) || !known || !a.desktop {
 		return "", session{}, "SIGN_IN_FAILED"
 	}
 	s.attempts-- // A successful login must not reset other users' failures.

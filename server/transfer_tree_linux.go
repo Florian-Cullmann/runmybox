@@ -155,6 +155,7 @@ func (s *shareStore) recordEntry(target *share, name string, entry transferEntry
 		delete(folder.parent.children, folder.name)
 		folder.parent.changed()
 		folder.parent, folder.name, folder.dir = target, name, target.dir+"/"+name
+		folder.moves++
 		if entry.inode != 0 {
 			folder.inode = entry.inode
 		}

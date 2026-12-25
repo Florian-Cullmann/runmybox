@@ -1,0 +1,48 @@
+.screen {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1.25rem;
+  box-sizing: border-box;
+  background: linear-gradient(#071c3733, #02163088), #143459 url('../desktop/lake.webp') center / cover;
+  font: 400 .9375rem/1.4 system-ui, sans-serif;
+  color: var(--text);
+}
+.screen section {
+  box-sizing: border-box;
+  width: min(100%, 25rem);
+  min-width: 0;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  background: var(--surface);
+  border-radius: 1rem;
+  box-shadow: 0 1rem 4rem #001b3b66;
+}
+.screen header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.screen h1 { font-size: 1.4rem; font-weight: 640; margin: 1.5rem 0 1.15rem; }
+.screen form, .screen label { display: grid; min-width: 0; gap: 1rem; }
+.screen label { gap: .35rem; font-weight: 550; }
+.screen :is(input, select, button) {
+  box-sizing: border-box;
+  font: inherit;
+  color: inherit;
+  background: var(--field);
+  border-radius: .5rem;
+  border: 1px solid var(--control-border);
+  padding: .6rem;
+}
+.screen input { width: 100%; min-width: 0; font-weight: 400; min-height: 2.75rem; }
+.screen select { padding: .35rem; font-size: .85rem; }
+.screen button {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+  min-height: 2.75rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.screen button:hover { background: var(--primary-hover); }
+.screen button:disabled { opacity: .7; cursor: wait; }
+.screen :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.screen small { color: var(--secondary); font-weight: 400; }
+.screen p { margin: 0; color: var(--danger); }
+.screen [role=status] { color: var(--success); }

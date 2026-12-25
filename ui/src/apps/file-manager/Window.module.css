@@ -181,6 +181,9 @@
 @container manager (min-width: 661px) {
   .manager[data-sidebar="true"] .sidebar { display: none; }
 }
+@container manager (max-width: 940px) {
+  .tools:has([data-sharing]) > button:not([data-sharing]) > span { display: none; }
+}
 @container manager (max-width: 730px) {
   .tools > button > span { display: none; }
 }

@@ -21,8 +21,9 @@ type createFile struct {
 type renameFile struct{ Share, Name, Revision, NewName string }
 
 type shareListing struct {
-	ids  []string
-	undo string
+	ids     []string
+	undo    string
+	sharing string
 }
 
 type directoryListing struct {
@@ -35,6 +36,7 @@ func (s *shareStore) routes(mux *http.ServeMux) {
 	s.editorRoutes(mux)
 	s.uploadRoutes(mux)
 	s.actionRoutes(mux)
+	s.linkRoutes(mux)
 	for _, pattern := range []string{"GET " + sharesURL, "GET " + sharesURL + "/{share}/entries",
 		"GET " + sharesURL + "/{share}/entries/{name}", "GET " + sharesURL + "/{share}/entries/{name}/content",
 		"POST " + createURL, "POST " + renameURL} {
@@ -72,6 +74,9 @@ func (s *shareStore) files(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if listing, ok := result.(shareListing); ok {
+		if listing.sharing != "" {
+			w.Header().Set("X-RunMyBox-Sharing", listing.sharing)
+		}
 		if listing.undo != "" {
 			w.Header().Set("X-RunMyBox-Undo", listing.undo)
 		}
@@ -127,7 +132,14 @@ func (s *shareStore) operation(r *http.Request, create createFile, rename rename
 				ids = append(ids, sh.id)
 			}
 		}
-		return shareListing{ids, s.availableUndo(r, actor)}, 200
+		listing := shareListing{ids: ids, undo: s.availableUndo(r, actor)}
+		if user := s.app.directory.users[actor]; user != nil && user.admin {
+			listing.sharing = "off"
+			if s.links.enabled {
+				listing.sharing = "on"
+			}
+		}
+		return listing, 200
 	case createURL:
 		id, name = create.Share, create.Name
 	case renameURL:

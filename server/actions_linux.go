@@ -21,6 +21,7 @@ const (
 type fileActions struct {
 	undo     *undoAction
 	deletion *deleteReview
+	link     *linkReview
 }
 
 func (s *shareStore) actionRoutes(mux *http.ServeMux) {

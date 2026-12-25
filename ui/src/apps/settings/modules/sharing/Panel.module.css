@@ -1,0 +1,25 @@
+.panel { flex: 1; min-width: 0; overflow: auto; padding: clamp(1rem, 3.5cqw, 2rem); }
+.panel header, .row { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
+.panel h2 { margin: 0; font-size: 1.375rem; font-weight: 630; }
+.panel h3 { font-size: 1rem; margin: 1.5rem 0 .75rem; }
+.panel strong { font-weight: 600; overflow-wrap: anywhere; }
+.panel span { color: var(--muted); margin-left: .4rem; }
+.panel [data-enabled=true] { color: var(--success); }
+.panel p { font-size: .8125rem; color: var(--secondary); margin: .5rem 0 0; }
+.panel .row p { margin-top: .15rem; }
+.panel [role=alert] { color: var(--danger); }
+.card { background: var(--raised); border: 1px solid var(--border); border-radius: .75rem; margin: .9rem 0 0; padding: 1rem; }
+.panel ul { margin: 0; padding-block: 0; }
+.panel li { padding-block: .9rem; }
+.panel li + li { border-top: 1px solid var(--border); }
+.panel button {
+  font: inherit;
+  color: inherit;
+  background: var(--raised);
+  border-radius: .4rem;
+  padding: .35rem .7rem;
+  border: 1px solid var(--control-border);
+  cursor: pointer;
+}
+.panel button:hover:enabled { background: var(--hover); }
+.panel button:disabled { color: var(--disabled); cursor: default; }

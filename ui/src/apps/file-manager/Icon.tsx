@@ -3,6 +3,7 @@ import type { Entry } from './workspace'
 
 const paths = {
   refresh: 'M20 5v6h-6m6-1a8 8 0 1 0-1 7',
+  link: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 6a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
   archive: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4',
   extract: 'M3 14v6h18v-6M12 3v12m-5-5 5 5 5-5',
   undo: 'M9 4 3 10l6 6M3 10h11a6 6 0 0 1 6 6v3',
