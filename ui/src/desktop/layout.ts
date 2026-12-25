@@ -1,6 +1,7 @@
 import type { WindowSnapshot } from './app'
 import type { Bounds, Mode } from './bounds'
 import type { RegisteredApp } from './registry'
+import type { DesktopPreferences } from './preferences'
 import type { Workspace } from './windows'
 
 interface SavedWindow {
@@ -16,6 +17,7 @@ export interface DesktopLayout {
   version: number
   revision: number
   windows: SavedWindow[]
+  preferences?: DesktopPreferences
 }
 
 function context(app: RegisteredApp, snapshot?: WindowSnapshot) {

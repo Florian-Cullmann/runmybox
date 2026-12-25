@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ContextMenu, type MenuOrigin } from './desktop/ContextMenu'
 import { asText, Transfers, useDesktopTransfer } from './desktop/transfer'
 import { ErrorNotice } from './desktop/ErrorNotice'
@@ -8,6 +8,8 @@ import { Taskbar } from './desktop/Taskbar'
 import { WindowFrame } from './desktop/WindowFrame'
 import { useWindows } from './desktop/windows'
 import type { LayoutIssue, LayoutSession } from './session/layout'
+import { Preferences, wallpaperName, type DesktopPreferences } from './desktop/preferences'
+import backgrounds from './desktop/Wallpaper.module.css'
 import { Language } from './i18n'
 import styles from './Preview.module.css'
 
@@ -22,6 +24,13 @@ interface PreviewProps {
 
 export function Preview({ apps, simulateDenied, account, initialLanguage, layout, layoutIssue }: PreviewProps) {
   const [language, setLanguage] = useState(initialLanguage ?? 'en')
+  const [preferences, setPreferences] = useState(layout?.preferences)
+  const appearance = useMemo(() => ({
+    preferences: preferences ?? {},
+    updatePreferences(patch: Partial<DesktopPreferences>) {
+      setPreferences(current => ({ ...current, ...patch }))
+    },
+  }), [preferences])
   const transfer = useDesktopTransfer()
   const [notice, setNotice] = useState<'externalDrop' | 'incompatible' | LayoutIssue>()
   useLayoutEffect(() => {
@@ -34,8 +43,8 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
 
   const { windows, stack, focusedId, open, dispatch } = useWindows(area, layout?.workspace)
   useLayoutEffect(() => {
-    layout?.save({ windows, stack })
-  }, [layout, windows, stack])
+    layout?.save({ windows, stack }, preferences)
+  }, [layout, windows, stack, preferences])
 
   useLayoutEffect(() => {
     const target = workspace.current!
@@ -67,9 +76,11 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
   }, [windows])
 
   return (
+    <Preferences value={appearance}>
     <Transfers value={transfer}>
       <Language value={language}>
-        <main className={styles.desktop} onDragOver={event => event.preventDefault()} onDrop={event => {
+        <main className={styles.desktop + ' ' + backgrounds.surface}
+          data-wallpaper={wallpaperName(preferences?.wallpaper)} onDragOver={event => event.preventDefault()} onDrop={event => {
           if (event.defaultPrevented) return
           event.preventDefault()
           setNotice('externalDrop')
@@ -119,5 +130,6 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
         </main>
       </Language>
     </Transfers>
+    </Preferences>
   )
 }
