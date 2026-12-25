@@ -155,7 +155,7 @@ Related [development requirements](requirements.md#contribution-and-development)
 
 - **Q-25** The [accepted baseline](development/debian-guest.md#resource-measurements) is two vCPUs and 4 GiB of RAM for local file reviews. Which overhead is acceptable on other Macs and for container workloads? How should contributors safely simulate disk and update failures?
 - **Q-26** The [workflow](development/workflow.md#keep-parallel-work-understandable) records ownership, dependencies and merge order. The [four-session map](development/parallel-reviews.md#task-map) is a manual snapshot. Which additional tooling, if any, is needed to keep that information current across T3 Code, Codex sessions, Git and GitHub?
-- **Q-27** What should happen to abandoned tasks, extra local files and test data? Can the [proposed cleanup checks](technical-feasibility.md#cleanup-safety) establish full integration and session release for each merge method?
+- **Q-27** The [cleanup exercise](development/worktree-cleanup.md) retains abandoned tasks, extra files and test data. Who should resolve these cases? How can live tools establish full integration and prevent new sessions or writes during removal?
 - **Q-28** The [review policy](development/workflow.md#review-and-merge) and [focused UI and documentation checks](../CONTRIBUTING.md#focused-checks) establish a baseline. Which additional checks and documentation are needed for other types of change?
 - **Q-29** The [Go service design](development/server-access.md#request-paths) proposes a local API and separate file and administration paths. How should Debian map caller identities, isolate workers and authenticate helper requests? How should the first persistent local account and HTTPS trust be established offline? The [disposable accounts and certificate](development/local-sessions.md#account-and-service-boundaries) apply only to the guest review.
 
@@ -168,7 +168,7 @@ Related [development requirements](requirements.md#contribution-and-development)
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
 | A-12 | Three to four parallel sessions can share one test environment for sequential reviews without interfering with each other. | The [review exercise](development/parallel-reviews.md#proof-of-done) covers fresh guests, overlapping edits, setup time and checkout sizes. Check sustained concurrent builds and handoffs between actual pull request revisions. |
-| A-13 | Integration, cleanliness and inactivity can be established reliably enough for automatic cleanup. | Evaluate each supported merge method and cases involving partial integration, closed requests, concurrent sessions and local files. Check that uncertain cases are retained. |
+| A-13 | Integration, cleanliness and inactivity can be established reliably enough for automatic cleanup. | The [disposable cases](development/worktree-cleanup.md#proof-of-done) cover merge, squash, rebase and changed evidence. Verify authoritative integration records and exclusive access across live tools before enabling cleanup. |
 | A-14 | A small native ARM64 VM can run representative file and container workloads while leaving the host responsive. | Compare host CPU, memory pressure and responsiveness with the VM off, idle, under load and idle again. Check each test image for ARM64 support. |
 
 Use the [evidence rules](development/workflow.md#technical-recommendations) when reporting findings. Record an unsupported case as a limitation even if other apps, devices or merge methods pass.
