@@ -2,7 +2,7 @@ export interface Entry {
   id: string
   parent?: string
   name: string
-  kind: 'folder' | 'text' | 'image' | 'csv' | 'binary'
+  kind: 'folder' | 'text' | 'csv' | 'pdf' | 'image' | 'audio' | 'video' | 'binary'
   modified: string
   denied?: boolean
   server?: { share: string, folder?: string, revision?: string, canRename?: boolean, drive?: string }

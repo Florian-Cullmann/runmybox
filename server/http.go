@@ -90,7 +90,7 @@ func (app *service) handler() http.Handler {
 		h.Set("Cache-Control", "no-store")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src https: 'self'")
+		h.Set("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; img-src 'self' data: blob:; media-src blob:; style-src 'self' 'unsafe-inline'; frame-src https: 'self'")
 		if r.TLS == nil || "https://"+r.Host != app.origin {
 			problem(w, 403, "ACCESS_DENIED")
 			return

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { documentKind } from '../document-viewer/formats'
+import { mediaFormat } from '../media-viewer/formats'
 import { catalog, type Catalog, type Entry } from './workspace'
 import type { FileSelection } from './transfer'
 
@@ -51,10 +53,7 @@ async function request(path: string, token: string, signal: AbortSignal, body?: 
 }
 
 function kind(name: string): Entry['kind'] {
-  if (/\.txt$/i.test(name)) return 'text'
-  if (/\.csv$/i.test(name)) return 'csv'
-  if (/\.(png|jpe?g|webp)$/i.test(name)) return 'image'
-  return 'binary'
+  return documentKind(name) ?? mediaFormat(name)?.kind ?? 'binary'
 }
 
 function query(folder?: string, revision?: string) {

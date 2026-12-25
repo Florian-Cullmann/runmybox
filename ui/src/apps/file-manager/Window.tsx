@@ -63,6 +63,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
   const next = useRef(2)
   const [tabs, setTabs] = useState([newTab(1, 'home')])
   const [active, setActive] = useState(1)
+  const [previewRequest, setPreviewRequest] = useState(0)
   const [toggleSidebar, setToggleSidebar] = useState(false)
   if (previous !== catalog) {
     setPrevious(catalog)
@@ -181,7 +182,11 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
   function open(index: number, item: Entry) {
     const current = select(tab.panes[index], [item.id])
     change(index, item.kind === 'folder' ? navigate(current, item.id) : current)
-    if (item.kind !== 'folder') update({ preview: true })
+    if (item.kind !== 'folder') {
+      // Reopening an already selected file must check access again.
+      setPreviewRequest(value => value + 1)
+      update({ preview: true })
+    }
   }
 
   function addTab() {
@@ -284,11 +289,13 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
         </div>
         {tab.preview && (!phone || phonePreview) && (
           <aside className={styles.preview} aria-label={strings.preview} tabIndex={phone ? -1 : undefined}>
-            {selected ? (
+            {selected && server ? (
+              <ServerPreview key={[tab.id, tab.active, previewRequest, selected.id, selected.server?.revision].join(':')}
+                item={selected} token={server.token} />
+            ) : selected ? (
               <>
                 <strong>{selected.name}</strong>
-                {server ? <ServerPreview key={selected.id + selected.server?.revision} item={selected} token={server.token} /> :
-                  selected.image ? <img src={selected.image} alt={selected.name} /> :
+                {selected.image ? <img src={selected.image} alt={selected.name} /> :
                   <pre>{selected.text ?? strings.unavailable}</pre>}
               </>
             ) : strings.select}

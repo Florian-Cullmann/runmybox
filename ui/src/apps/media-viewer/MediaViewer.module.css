@@ -1,0 +1,10 @@
+.media {
+  display: block;
+  width: 100%;
+  max-height: calc(100% - 2.75rem);
+  margin-top: .75rem;
+  object-fit: contain;
+  border-radius: .375rem;
+}
+
+video.media { background: #101721; }
