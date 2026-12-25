@@ -1,0 +1,29 @@
+/* The same local backgrounds are used for the desktop and its swatches. */
+.surface {
+  background: #153f63 url('./lake.webp') center / cover no-repeat;
+}
+.surface[data-wallpaper=tide] {
+  background:
+    linear-gradient(90deg, #001d3766, transparent 52%),
+    radial-gradient(ellipse 104% 136% at 135% 136%, #063954 57%, #096078 67%, #31c5b6 74%, #91ebcd 76%, transparent 76.2%),
+    radial-gradient(ellipse 113% 145% at 115% 119%, #124b63 57%, #238496 73%, #67decd 80%, #b8efcc 81%, transparent 81.2%),
+    radial-gradient(ellipse 120% 139% at 112% 94%, #04325a 51%, #117a8a 77%, #51c8b3 85%, transparent 85.2%),
+    linear-gradient(145deg, #032646, #16849d);
+}
+.surface[data-wallpaper=dusk] {
+  background:
+    linear-gradient(90deg, #10193966, transparent 56%),
+    radial-gradient(ellipse 94% 59% at 32% 125%, #182243 68%, transparent 68.5%),
+    radial-gradient(ellipse 72% 45% at 108% 97%, #422e59 79%, transparent 79.5%),
+    radial-gradient(ellipse 85% 50% at 28% 103%, #794269 74%, transparent 74.4%),
+    radial-gradient(ellipse 58% 38% at 89% 87%, #be5d6e 85%, transparent 85.6%),
+    radial-gradient(circle at 69% 52%, #ffefbf 0%, #ffcb89 9%, transparent 9.2%),
+    linear-gradient(#3a427e, #c36d97 33%, #ffac78 62%, #ffd585);
+}
+.surface[data-wallpaper=iris] {
+  background:
+    radial-gradient(ellipse 90% 55% at 86% 134%, #341663 64%, transparent 100%),
+    radial-gradient(ellipse 70% 90% at 108% 37%, #ffbfa2, #ff819e 32%, transparent 66%),
+    radial-gradient(ellipse 82% 92% at 38% -15%, #181746 23%, #4142b7 56%, #9597fd 69%, transparent 88%),
+    linear-gradient(42deg, #15123b, #5c36a5 34%, #df9ffa 60%, #4736a6);
+}

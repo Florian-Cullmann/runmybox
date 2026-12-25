@@ -8,10 +8,27 @@ import (
 
 const layoutPath = "/api/v1/desktop/layout"
 
+type desktopPreferences struct {
+	Wallpaper string `json:"wallpaper,omitempty"`
+}
+
+func (p *desktopPreferences) valid() bool {
+	if p == nil {
+		return true
+	}
+	switch p.Wallpaper {
+	case "", "lake", "tide", "dusk", "iris":
+		return true
+	default:
+		return false
+	}
+}
+
 type desktopLayout struct {
-	Version  int            `json:"version"`
-	Revision int            `json:"revision"`
-	Windows  []layoutWindow `json:"windows"`
+	Preferences *desktopPreferences `json:"preferences,omitempty"`
+	Version     int                 `json:"version"`
+	Revision    int                 `json:"revision"`
+	Windows     []layoutWindow      `json:"windows"`
 }
 
 type layoutWindow struct {
@@ -34,7 +51,7 @@ type layoutWindow struct {
 var layoutAppID = regexp.MustCompile(`^[a-z][a-z0-9-]{0,63}$`)
 
 func (l desktopLayout) valid() bool {
-	if l.Version != 1 || l.Windows == nil || len(l.Windows) > 100 {
+	if !l.Preferences.valid() || l.Version != 1 || l.Windows == nil || len(l.Windows) > 100 {
 		return false
 	}
 	type instance struct {
