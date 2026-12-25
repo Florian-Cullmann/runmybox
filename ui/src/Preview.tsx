@@ -3,6 +3,8 @@ import { ContextMenu, type MenuOrigin } from './desktop/ContextMenu'
 import { asText, Transfers, useDesktopTransfer } from './desktop/transfer'
 import { ErrorNotice } from './desktop/ErrorNotice'
 import { messages, withName } from './desktop/messages'
+import { Apps } from './desktop/phone/Apps'
+import { PhoneView, usePhoneView } from './desktop/phone/view'
 import { appName, type RegisteredApp } from './desktop/registry'
 import { Taskbar } from './desktop/Taskbar'
 import { WindowFrame } from './desktop/WindowFrame'
@@ -31,8 +33,12 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
   const strings = messages.get(language)
   const workspace = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState({ width: window.innerWidth, height: window.innerHeight - 46 })
+  const { phone, switching, showApps, resume } = usePhoneView()
 
   const { windows, stack, focusedId, open, dispatch } = useWindows(area, layout?.workspace)
+  useLayoutEffect(() => {
+    if (phone) setMenu(undefined)
+  }, [phone])
   useLayoutEffect(() => {
     layout?.save({ windows, stack })
   }, [layout, windows, stack])
@@ -69,13 +75,17 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
   return (
     <Transfers value={transfer}>
       <Language value={language}>
-        <main className={styles.desktop} onDragOver={event => event.preventDefault()} onDrop={event => {
+        <main className={styles.desktop} data-phone={phone || undefined} onDragOver={event => event.preventDefault()} onDrop={event => {
           if (event.defaultPrevented) return
           event.preventDefault()
           setNotice('externalDrop')
         }}>
           <div ref={workspace} className={styles.workspace}>
-            <div className={styles.shortcuts} role="group" aria-label={strings.shortcuts}>
+            {phone ? (switching || !focusedId) && (
+              <Apps account={account} apps={apps} windows={windows} focusedId={focusedId}
+                launch={app => { open(app); resume() }}
+                activate={id => { dispatch({ type: 'activate', id }); resume() }} setLanguage={setLanguage} />
+            ) : <div className={styles.shortcuts} role="group" aria-label={strings.shortcuts}>
               {apps.map(app => {
                 const name = appName(app, language)
                 return (
@@ -100,15 +110,17 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
                   </button>
                 )
               })}
-            </div>
-            {windows.map(instance => (
-              <WindowFrame key={instance.id} instance={instance} area={area}
-                layer={stack.indexOf(instance.id) + 1} focused={focusedId === instance.id} dispatch={dispatch} />
-            ))}
+            </div>}
+            <PhoneView value={phone}>
+              {windows.map(instance => (
+                <WindowFrame key={instance.id} instance={instance} area={area} showApps={phone ? showApps : undefined}
+                  layer={stack.indexOf(instance.id) + 1} focused={!switching && focusedId === instance.id} dispatch={dispatch} />
+              ))}
+            </PhoneView>
             {simulateDenied && <div className={styles.demo}><ErrorNotice kind="accessDenied" simulated /></div>}
           </div>
-          <Taskbar account={account} apps={apps} windows={windows} focusedId={focusedId} launch={launch}
-            activate={id => dispatch({ type: 'activate', id })} setLanguage={setLanguage} />
+          {!phone && <Taskbar account={account} apps={apps} windows={windows} focusedId={focusedId} launch={launch}
+            activate={id => dispatch({ type: 'activate', id })} setLanguage={setLanguage} />}
           {menu && <ContextMenu origin={menu.origin} close={() => setMenu(undefined)}
             actions={[{ label: withName(strings.openApp, appName(menu.app, language)),
               icon: <img alt="" src={menu.app.icon} width="18" height="18" />,

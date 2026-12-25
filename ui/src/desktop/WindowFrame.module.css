@@ -81,3 +81,16 @@
 .frame [data-resize$="e"] { right: 0; }
 .frame [data-resize="nw"], .frame [data-resize="se"] { width: 11px; height: 11px; cursor: nwse-resize; }
 .frame [data-resize="ne"], .frame [data-resize="sw"] { width: 11px; height: 11px; cursor: nesw-resize; }
+
+.frame[data-phone] { inset: 0; border: 0; box-shadow: none; }
+.frame[data-phone] .bar { touch-action: manipulation; cursor: auto; padding: .125rem .375rem; }
+.frame[data-phone] .bar button, .frame[data-phone] .menu { width: 2.75rem; height: 2.75rem; }
+.frame[data-phone] .bar .apps {
+  display: flex;
+  gap: .375rem;
+  width: auto;
+  padding-inline: .5rem;
+  margin-right: .5rem;
+  font: 550 .9375rem system-ui, sans-serif;
+  background: #ffffff47;
+}

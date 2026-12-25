@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SessionToken } from '../../desktop/SessionToken'
+import { PhoneView } from '../../desktop/phone/view'
 import Window from './Window'
 
 afterEach(() => {
@@ -8,10 +9,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function desktop() {
+function desktop(phone = false) {
   const state = {
     shares: ['robin', 'inbox'],
     file: 'Field log.txt',
+    canRename: true,
     folderStatus: 200,
     renameStatus: 200,
   }
@@ -38,18 +40,22 @@ function desktop() {
         if (state.folderStatus !== 200) return fail(state.folderStatus)
         return Response.json([
           { ...folder, name: 'Empty', id: 'empty-id' },
-          ...(state.file ? [{ ...meta, name: state.file, id: 'file', revision: 'v1', canRename: true }] : []),
+          ...(state.file ? [{ ...meta, name: state.file, id: 'file', revision: 'v1', canRename: state.canRename }] : []),
         ])
       case '/api/v1/shares/robin/entries?folder=empty-id': return Response.json([])
       case '/api/v1/shares/robin/entries/Field%20log.txt/content?folder=docs-id&revision=v1':
+      case '/api/v1/shares/robin/entries/New.txt/content?folder=docs-id&revision=v1':
         return new Response('Signed-in preview')
       default: return fail(404)
     }
   })
   vi.stubGlobal('fetch', request)
-  const ui = render(<SessionToken value="bound"><Window /></SessionToken>)
+  const ui = render(<SessionToken value="bound"><PhoneView value={phone}><Window /></PhoneView></SessionToken>)
   const view = within(ui.container)
-  const open = async (name: string) => fireEvent.doubleClick(await view.findByRole('option', { name }))
+  const open = async (name: string) => {
+    const option = await view.findByRole('option', { name })
+    return phone ? fireEvent.click(option) : fireEvent.doubleClick(option)
+  }
   const click = (name: string) => fireEvent.click(view.getByRole('button', { name }))
   const documents = async () => { await open('robin'); await open('Documents') }
   return { state, reads, writes, request, view, open, click, documents }
@@ -60,6 +66,57 @@ function submit(name: string) {
   fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: name } })
   fireEvent.submit(dialog)
 }
+
+it('previews and renames by tap, then drops the preview when a folder becomes inaccessible', async () => {
+  const { documents, open, view, click, state, writes, reads } = desktop(true)
+  await documents()
+  await open(state.file)
+  await view.findByText('Signed-in preview')
+  click('Rename')
+  click('Cancel')
+  expect(writes).toHaveLength(0)
+  click('Rename')
+  const dialog = within(view.getByRole('dialog'))
+  fireEvent.change(dialog.getByRole('textbox'), { target: { value: 'New.txt' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Rename' }))
+  await view.findByText('File renamed.')
+  await waitFor(() => expect(reads).toContain('/api/v1/shares/robin/entries/New.txt/content?folder=docs-id&revision=v1'))
+  expect(writes).toEqual([{ path: '/api/v1/files/rename?folder=docs-id',
+    body: { share: 'robin', revision: 'v1', name: 'Field log.txt', newName: 'New.txt' } }])
+  state.folderStatus = 403
+  click('Refresh')
+  expect((await view.findByRole('alert')).textContent).toMatch(/permission/)
+  expect(view.queryByText('Signed-in preview')).toBeNull()
+  expect(view.queryByText('New.txt')).toBeNull()
+  expect(view.queryByRole('button', { name: 'Rename' })).toBeNull()
+})
+
+it('does not offer a write for a read-only file in the phone preview', async () => {
+  const { open, view, writes, click } = desktop(true)
+  await open('inbox')
+  await open('Read me.txt')
+  const rename = view.getByRole('button', { name: 'Rename' }) as HTMLButtonElement
+  expect(rename.disabled).toBe(true)
+  fireEvent.click(rename)
+  expect(view.queryByRole('dialog')).toBeNull()
+  click('Back')
+  expect(view.getByRole('option', { name: 'Read me.txt' })).toBeTruthy()
+  expect(writes).toHaveLength(0)
+})
+
+it('dismisses an open rename on loss of write permission even when the file revision is unchanged', async () => {
+  const { documents, open, view, click, state, writes } = desktop(true)
+  await documents()
+  await open(state.file)
+  click('Rename')
+  expect(view.getByRole('dialog')).toBeTruthy()
+  state.canRename = false
+  fireEvent.focus(window)
+  expect((await view.findByRole('alert')).textContent).toMatch(/permission/)
+  expect(view.queryByRole('dialog')).toBeNull()
+  expect((view.getByRole('button', { name: 'Rename' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(writes).toHaveLength(0)
+})
 
 it('loads only authenticated metadata, then requests the selected revision for preview', async () => {
   const { documents, open, view, reads, request, click } = desktop()

@@ -20,6 +20,7 @@
   "switchTo": "Zu {name} wechseln",
   "search": "Apps suchen",
   "apps": "Apps",
+  "openWindows": "Offene Fenster",
   "noResults": "Keine passenden Apps",
   "minimize": "{name} minimieren",
   "maximize": "{name} maximieren",

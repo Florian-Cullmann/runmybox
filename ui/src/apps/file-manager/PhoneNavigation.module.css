@@ -1,0 +1,19 @@
+.bar {
+  display: flex;
+  align-items: center;
+  padding: .125rem .375rem;
+  gap: .125rem;
+  border-bottom: 1px solid #8199b959;
+  background: #83b9f315;
+}
+.bar strong, .bar input, .bar .folder { flex: 1; min-width: 0; }
+.bar strong { margin-inline: .5rem; }
+.bar .folder { font-weight: 620; font-size: 1.0625rem; }
+.folder svg { transform: rotate(90deg); }
+.bar input {
+  background: transparent;
+  border: 1px solid #8199b9;
+  border-radius: .625rem;
+  padding: .5rem;
+  min-height: 2.75rem;
+}

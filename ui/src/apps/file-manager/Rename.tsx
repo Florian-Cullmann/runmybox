@@ -53,6 +53,7 @@ export function Rename({ item, token, finish }: RenameProps) {
       }}>
       <h3 id={title}><FileIcon item={item} />{t.renameFile}</h3>
       <input ref={input} type="text" aria-label={t.newName} value={name} disabled={saving}
+        autoCapitalize="none" autoCorrect="off" spellCheck={false}
         aria-invalid={invalid} aria-describedby={invalid ? hint : undefined}
         onChange={event => { setName(event.target.value); setInvalid(false) }} />
       {invalid && <p id={hint} role="alert">{t.invalid}</p>}

@@ -1,5 +1,6 @@
 import { useContext, useRef, useState, type KeyboardEvent } from 'react'
 import { ContextMenu, type MenuOrigin } from '../../desktop/ContextMenu'
+import { PhoneView } from '../../desktop/phone/view'
 import { createPortal } from 'react-dom'
 import { useDrag, type Transfer, type useTransfer } from '../../desktop/transfer'
 import { command, selection } from './commands'
@@ -45,6 +46,7 @@ function size(item: Entry, language: string) {
 
 export function Listing({ title, folder, entries, selected, active, split, filtered, activate, choose, open, bridge, copy, paste, server }: ListingProps) {
   const language = useContext(Language)
+  const phone = useContext(PhoneView)
   const strings = messages.get(language)
   const [menu, setMenu] = useState<MenuOrigin & { item?: Entry }>()
   const drag = useDrag(bridge)
@@ -114,8 +116,9 @@ export function Listing({ title, folder, entries, selected, active, split, filte
         <p role="alert">{strings[folder.problem]}</p>
         <button onClick={server?.refresh}><Icon name="refresh" />{strings.refresh}</button>
       </div> : folder.denied ? <p className={styles.message} role="alert">{strings.denied}</p> : (
-        <div className={styles.list} tabIndex={0} onContextMenu={event => {
+        <div className={styles.list} key={phone ? folder.id : undefined} tabIndex={0} onContextMenu={event => {
           event.preventDefault()
+          if (phone) return
           const target = (event.target as Element).closest<HTMLElement>('[data-entry]') ?? event.currentTarget
           context({ target, x: event.clientX, y: event.clientY }, rows.find(row => row.id === target.dataset.entry))
         }}>
@@ -137,17 +140,18 @@ export function Listing({ title, folder, entries, selected, active, split, filte
                 data-entry={item.id}
                 ref={!server && item.kind === 'folder' ? bridge.bind(data => paste(item.id, data)) : undefined}
                 onPointerDown={event => {
-                  if (server) return
+                  if (server || phone) return
                   const chosen = selected.includes(item.id) ? picked : [item]
                   drag.begin(event, payload(chosen, 'move'))
                 }}
                 onClick={event => {
+                  if (phone) return open(item)
                   if (event.detail && drag.suppressClick.current) return
                   event.currentTarget.focus()
                   choose(selection(rows, selected, item, anchor.current, event))
                   if (!event.shiftKey) anchor.current = item.id
                 }}
-                onDoubleClick={() => open(item)}
+                onDoubleClick={phone ? undefined : () => open(item)}
                 onKeyDown={event => {
                   if (event.key === 'Enter') {
                     event.preventDefault()
@@ -157,7 +161,7 @@ export function Listing({ title, folder, entries, selected, active, split, filte
                 <span><FileIcon item={item} /><span>{item.name}</span></span>
                 <span>{item.modified ? date.format(new Date(item.modified)) : '–'}</span>
                 <span>{strings[item.kind]}</span>
-                <span>{size(item, language)}</span>
+                <span>{phone && item.kind === 'folder' ? <Icon name="chevron" size={19} /> : size(item, language)}</span>
               </button>
             ))}
           </div>

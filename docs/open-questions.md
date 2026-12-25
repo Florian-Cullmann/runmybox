@@ -10,7 +10,7 @@ The [development plan](development/plan.md) assigns open questions and unverifie
 
 | What the task should demonstrate | What needs clarification |
 | --- | --- |
-| Open two file manager windows, move and resize them and switch focus from the taskbar | The [first Safari review](development/desktop-review.md) covers two desktop sizes. The supported devices and phone tasks remain open (Q-06). |
+| Open two file manager windows, move and resize them and switch focus from the taskbar | The [first Safari review](development/desktop-review.md) covers two desktop sizes. The [phone review](development/phone.md) defines initial tasks. Supported devices remain open (Q-06). |
 | Move generated files between folders and verify the result on disk | Define the permitted test directories, the copy or move behavior and the conflict policy (Q-09, Q-12). Test the [proposed file checks](development/server-access.md#file-operations) in isolation (Q-25, Q-29). |
 | Review changes from parallel sessions | Identify the repository, task ownership, review checks and dependencies (Q-26, Q-28). Leave worktrees intact while cleanup evidence is uncertain (Q-27). |
 
@@ -53,7 +53,7 @@ Related [desktop requirements](requirements.md#personal-desktop) include session
 
 **Open decisions**
 
-- **Q-06** Which browsers and devices should support the desktop? Which tasks matter most on a phone?
+- **Q-06** Which browsers and devices should support the desktop? The [first phone tasks](development/phone.md) cover app switching, folder navigation, preview and rename in both orientations. Which additional tasks need touch support?
 - **Q-07** For built-in apps, how recent must [restored input](technical-feasibility.md#session-recovery) be, how long should drafts survive, and who can access them?
 - **Q-08** What should happen when both devices stay active or edit the same draft? Where does session restoration end and app-managed collaboration begin?
 - **Q-31** Which appearance and layout choices should follow an account across devices, and which should be specific to the screen? How should simultaneous changes be resolved?
