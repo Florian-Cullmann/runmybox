@@ -1,0 +1,8 @@
+{
+  "loading": "Loading page…",
+  "page": "Page {page}",
+  "previous": "Previous page",
+  "next": "Next page",
+  "invalidPdf": "This PDF could not be displayed. Check that it opens without a password.",
+  "invalidText": "This preview requires UTF-8 text."
+}

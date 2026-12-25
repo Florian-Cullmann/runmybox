@@ -1,0 +1,21 @@
+.pages {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pages button[aria-label] {
+  min-width: 2rem;
+  min-height: 2rem;
+  font-size: 1.25rem;
+}
+
+.sheet {
+  width: 100%;
+  margin-top: .5rem;
+  background: white;
+  box-shadow: 0 1px 5px #142b4729;
+}

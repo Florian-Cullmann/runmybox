@@ -1,46 +1,53 @@
 import { useContext, useEffect, useState } from 'react'
+import { PhoneView } from '../../desktop/phone/view'
 import { Language } from '../../i18n'
+import { DocumentViewer } from '../document-viewer/DocumentViewer'
+import { documentKind } from '../document-viewer/formats'
+import { MediaViewer } from '../media-viewer/MediaViewer'
+import { Icon } from './Icon'
 import { messages } from './messages'
 import { problem, readPreview, type FileProblem } from './server'
 import type { Entry } from './workspace'
+import styles from './Window.module.css'
 
-interface Preview {
-  text?: string
-  image?: string
-  error?: FileProblem | 'unavailable'
+interface Result {
+  item: Entry
+  content: ArrayBuffer | FileProblem
 }
 
 export function ServerPreview({ item, token }: { item: Entry, token: string }) {
   const t = messages.get(useContext(Language))
-  const [content, setContent] = useState<Preview>()
+  const phone = useContext(PhoneView)
+  const [expanded, setExpanded] = useState(false)
+  const [result, setResult] = useState<Result>()
+  const supported = item.kind !== 'folder' && item.kind !== 'binary'
 
   useEffect(() => {
-    if (item.kind === 'folder' || item.kind === 'binary') return
+    if (!supported) return
     const controller = new AbortController()
     const { signal } = controller
-    readPreview(item, token, signal).then(bytes => {
-      if (signal.aborted) return
-      if (item.kind === 'image') {
-        // Only raster types get an image URL. Never embed markup from a share.
-        const type = /\.png$/i.test(item.name) ? 'image/png' : /\.webp$/i.test(item.name) ? 'image/webp' : 'image/jpeg'
-        const reader = new FileReader()
-        reader.onload = () => { if (!signal.aborted) setContent({ image: String(reader.result) }) }
-        reader.onerror = () => { if (!signal.aborted) setContent({ error: 'unavailable' }) }
-        reader.readAsDataURL(new Blob([bytes], { type }))
-      } else {
-        try {
-          setContent({ text: new TextDecoder('utf-8', { fatal: true }).decode(bytes) })
-        } catch {
-          setContent({ error: 'unavailable' })
-        }
-      }
-    }, error => { if (!signal.aborted) setContent({ error: problem(error) }) })
+    readPreview(item, token, signal).then(content => {
+      if (!signal.aborted) setResult({ item, content })
+    }, reason => {
+      if (!signal.aborted) setResult({ item, content: problem(reason) })
+    })
     return () => controller.abort()
-  }, [item, token])
+  }, [item, token, supported])
 
-  if (item.kind === 'folder' || item.kind === 'binary') return <p>{t.unavailable}</p>
-  if (!content) return <p role="status">{t.loading}</p>
-  if (content.error) return <p role="alert">{t[content.error]}</p>
-  if (content.image) return <img src={content.image} alt={item.name} onError={() => setContent({ error: 'unavailable' })} />
-  return <pre>{content.text}</pre>
+  if (item.kind === 'folder') return <p>{t.select}</p>
+  if (!supported) return <><strong>{item.name}</strong><p>{t.unsupported}</p></>
+  if (result?.item !== item) return <p role="status">{t.loading}</p>
+  if (typeof result.content === 'string') return <p role="alert">{t[result.content]}</p>
+
+  const Viewer = documentKind(item.name) ? DocumentViewer : MediaViewer
+  const label = expanded ? t.reducePreview : t.expandPreview
+  return <>
+    <div className={styles.previewTitle} data-expanded={expanded && !phone}>
+      <strong title={item.name}>{item.name}</strong>
+      {!phone && <button aria-label={label} title={label} onClick={() => setExpanded(!expanded)}>
+        <Icon name={expanded ? 'reduce' : 'expand'} />
+      </button>}
+    </div>
+    <Viewer name={item.name} bytes={result.content} />
+  </>
 }

@@ -17,10 +17,15 @@ const paths = {
   close: 'M6 6l12 12M6 18 18 6',
   split: 'M3 4h18v16H3zM12 4v16',
   preview: 'M3 4h18v16H3zM15 4v16m2-12h2m-2 4h2',
+  expand: 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
+  reduce: 'M4 10h6V4m4 0v6h6m0 4h-6v6m-4 0v-6H4',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
   drive: 'M3 9h18v5H3zM3 14v5h18v-5M3 9l2-5h14l2 5M6 11.5h1M6 16.5h1',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
   file: 'M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6',
+  image: 'M3 4h18v16H3zM3 17l5-5 4 4 4-6 5 7M10 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0Z',
+  video: 'M3 4h18v16H3zM10 8l6 4-6 4z',
+  audio: 'M4 10v4m4-8v12m4-15v18m4-14v10m4-7v4',
   sheet: 'M4 3h16v18H4zM4 9h16M4 15h16M10 9v12',
   sidebar: 'M3 4h18v16H3zM9 4v16',
 }
@@ -39,6 +44,10 @@ export function FileIcon({ item }: { item: Entry }) {
   if (!item.parent || item.server && item.parent === 'home') return <Icon name="drive" />
   if (item.kind === 'folder') return <img src={folder} width="18" height="18" alt="" draggable={false} />
   if (item.image) return <img src={item.image} width="18" height="14" alt="" draggable={false} />
+  if (item.kind === 'image' || item.kind === 'video' || item.kind === 'audio') {
+    return <span style={{ color: 'var(--accent)' }}><Icon name={item.kind} /></span>
+  }
+  if (item.kind === 'pdf') return <span style={{ color: 'var(--danger)' }}><Icon name="file" /></span>
   if (item.kind === 'csv') return <span style={{ color: 'var(--success)' }}><Icon name="sheet" /></span>
   return <Icon name="file" />
 }
