@@ -1,6 +1,8 @@
 {
   "languageName": "Deutsch",
   "language": "Sprache",
+  "lock": "Desktop sperren",
+  "confirmLock": "Diese Sitzung in allen Tabs sperren? Ungespeicherte Eingaben gehen verloren. Nur das zuletzt gespeicherte Layout wird wiederhergestellt.",
   "signOut": "Abmelden",
   "confirmSignOut": "Ungespeicherte Änderungen an Beispieldaten gehen verloren. Abmelden?",
   "layoutIncomplete": "Einige Fenster konnten nicht wiederhergestellt werden. Das Layout wird vorerst nicht gespeichert.",

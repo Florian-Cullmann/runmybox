@@ -12,6 +12,7 @@ export async function loadLayout(
   const headers = { 'X-CSRF-Token': csrf }
   const signal = () => AbortSignal.any([lifetime, AbortSignal.timeout(10000)])
   const response = await fetch(endpoint, { headers, signal: signal() })
+  if (!lifetime.aborted && response.status === 401) revoke()
   if (!response.ok) throw new Error()
   const layout: DesktopLayout = await response.json()
   const { workspace, incomplete } = restore(layout, apps)

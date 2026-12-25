@@ -4,7 +4,7 @@ import { asText, Transfers, useDesktopTransfer } from './desktop/transfer'
 import { ErrorNotice } from './desktop/ErrorNotice'
 import { messages, withName } from './desktop/messages'
 import { appName, type RegisteredApp } from './desktop/registry'
-import { Taskbar } from './desktop/Taskbar'
+import { Taskbar, type DesktopAccount } from './desktop/Taskbar'
 import { WindowFrame } from './desktop/WindowFrame'
 import { useWindows } from './desktop/windows'
 import type { LayoutIssue, LayoutSession } from './session/layout'
@@ -14,7 +14,7 @@ import styles from './Preview.module.css'
 interface PreviewProps {
   apps: readonly RegisteredApp[]
   simulateDenied?: boolean
-  account?: { user: string, signOut(): void }
+  account?: DesktopAccount
   initialLanguage?: string
   layout?: LayoutSession
   layoutIssue?: LayoutIssue

@@ -9,8 +9,14 @@ import { appName, type RegisteredApp } from './registry'
 import { windowLabel, type WindowInstance } from './windows'
 import styles from './Taskbar.module.css'
 
+export interface DesktopAccount {
+  user: string
+  lock(): void
+  signOut(): void
+}
+
 interface TaskbarProps {
-  account?: { user: string, signOut(): void }
+  account?: DesktopAccount
   apps: readonly RegisteredApp[]
   windows: WindowInstance[]
   focusedId?: string
@@ -69,6 +75,14 @@ export function Taskbar({ account, apps, windows, focusedId, launch, activate, s
           </select>
         </label>
         <Clock language={language} />
+        {account && <button className={styles.account} type="button" aria-label={strings.lock} title={strings.lock}
+          onClick={() => { if (window.confirm(strings.confirmLock)) account.lock() }}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="4.5" y="10" width="15" height="11" rx="3" />
+            <path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14.5v2" />
+          </svg>
+        </button>}
         {account && <button className={styles.account} type="button" aria-label={strings.signOut}
           title={`${account.user} · ${strings.signOut}`}
           onClick={() => { if (window.confirm(strings.confirmSignOut)) account.signOut() }}>

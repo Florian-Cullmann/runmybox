@@ -1,5 +1,10 @@
 {
   "title": "Sign in",
+  "locked": "Desktop locked",
+  "unlock": "Unlock",
+  "unlockFailed": "Could not unlock the desktop. Check your password or sign out.",
+  "lockFailed": "Lock could not be confirmed. Reconnect and try again before leaving.",
+  "retryLock": "Retry lock",
   "username": "Username",
   "password": "Password",
   "show": "Show password",

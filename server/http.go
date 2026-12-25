@@ -17,6 +17,9 @@ const (
 	authCookie  = "__Host-runmybox"
 	loginCookie = "__Host-runmybox-login"
 	csrfHeader  = "X-CSRF-Token"
+	sessionPath = "/api/v1/session"
+	lockPath    = sessionPath + "/lock"
+	unlockPath  = sessionPath + "/unlock"
 )
 
 type service struct {
@@ -75,11 +78,13 @@ func (app *service) handler() http.Handler {
 	}
 	mux.HandleFunc("GET /login", app.loginPage)
 	mux.HandleFunc("GET /assets/{file}", app.asset)
-	mux.HandleFunc("POST /api/v1/session", app.login)
+	mux.HandleFunc("POST "+sessionPath, app.login)
+	mux.HandleFunc("POST "+unlockPath, app.login)
+	mux.HandleFunc("POST "+lockPath, app.protected)
 	mux.HandleFunc("GET /{$}", app.protected)
-	mux.HandleFunc("GET /api/v1/session", app.protected)
-	mux.HandleFunc("POST /api/v1/session/activity", app.protected)
-	mux.HandleFunc("DELETE /api/v1/session", app.protected)
+	mux.HandleFunc("GET "+sessionPath, app.protected)
+	mux.HandleFunc("POST "+sessionPath+"/activity", app.protected)
+	mux.HandleFunc("DELETE "+sessionPath, app.protected)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Cache-Control", "no-store")
@@ -123,14 +128,19 @@ func (app *service) asset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *service) loginPage(w http.ResponseWriter, r *http.Request) {
-	handle, entry, ok := app.sessions.loginPage(cookie(r, loginCookie))
+	handle, entry, ok := app.sessions.loginPage(cookie(r, loginCookie), cookie(r, authCookie))
 	if !ok {
 		problem(w, 503, "ACCESS_UNAVAILABLE")
 		return
 	}
-	setCookie(w, loginCookie, handle)
+	form := "runmybox-login"
+	if entry.locked {
+		form = "runmybox-unlock"
+	} else {
+		setCookie(w, loginCookie, handle)
+	}
 	// rand.Text contains only the base32 alphabet.
-	meta := "<meta name=\"runmybox-login\" content=\"" + entry.csrf + "\">"
+	meta := "<meta name=\"" + form + "\" content=\"" + entry.csrf + "\">"
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	io.WriteString(w, strings.Replace(app.index, "</head>", meta+"</head>", 1))
 }
@@ -148,7 +158,7 @@ func decodeLimited(w http.ResponseWriter, r *http.Request, input any, limit int6
 
 func (app *service) login(w http.ResponseWriter, r *http.Request) {
 	var input credentials
-	if !decodeInput(w, r, &input) || input.Username == "" || input.Password == "" {
+	if !decodeInput(w, r, &input) || input.Password == "" || (input.Username == "") != (r.URL.Path == unlockPath) {
 		problem(w, 400, "INVALID_REQUEST")
 		return
 	}
@@ -186,10 +196,14 @@ func (app *service) authenticateLocked(r *http.Request, handle string) (session,
 	if !ok || entry.user == "" || app.directory.users[entry.user] == nil {
 		return session{}, "SIGN_IN_REQUIRED"
 	}
+	logout := r.Method == http.MethodDelete && r.URL.Path == sessionPath
+	if entry.locked && !logout {
+		return session{}, "SESSION_LOCKED"
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead && !validToken(entry, r.Header.Get(csrfHeader)) {
 		return session{}, "INVALID_REQUEST_TOKEN"
 	}
-	if r.Method != http.MethodDelete && !app.directory.users[entry.user].desktop {
+	if !logout && !app.directory.users[entry.user].desktop {
 		return session{}, "ACCESS_DENIED"
 	}
 	return entry, ""
@@ -208,7 +222,13 @@ func (app *service) authorize(r *http.Request, handle string) (session, string) 
 		return session{}, ""
 	}
 	if r.Method == http.MethodPost {
-		entry.idle = store.now().Add(idleTTL)
+		if r.URL.Path == lockPath {
+			// Block new work immediately without prolonging this session.
+			entry.locked = true
+			entry.pending = nil
+		} else {
+			entry.idle = store.now().Add(idleTTL)
+		}
 		store.active[handle] = entry
 	}
 	return entry, ""
@@ -218,18 +238,25 @@ func (app *service) protected(w http.ResponseWriter, r *http.Request) {
 	handle := cookie(r, authCookie)
 	entry, code := app.authorize(r, handle)
 	switch {
-	case code == "SIGN_IN_REQUIRED" && r.URL.Path == "/":
+	case (code == "SIGN_IN_REQUIRED" || code == "SESSION_LOCKED") && r.URL.Path == "/":
 		target := "/login"
-		if handle != "" {
+		if code == "SIGN_IN_REQUIRED" && handle != "" {
 			target += "?expired"
 		}
 		http.Redirect(w, r, target, http.StatusSeeOther)
-	case code == "SIGN_IN_REQUIRED":
+	case code == "SIGN_IN_REQUIRED" || code == "SESSION_LOCKED":
 		problem(w, 401, code)
 	case code != "":
 		problem(w, 403, code)
 	case r.Method == http.MethodDelete:
 		setCookie(w, authCookie, "")
+		// All signed-out tabs navigate to /login together. Give them one
+		// anonymous handle before they can race to replace each other's forms.
+		if login, _, ok := app.sessions.loginPage("", ""); ok {
+			setCookie(w, loginCookie, login)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	case r.URL.Path == lockPath:
 		w.WriteHeader(http.StatusNoContent)
 	case r.URL.Path == "/":
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")

@@ -59,7 +59,7 @@ Related [desktop requirements](requirements.md#personal-desktop) include session
 - **Q-31** Which appearance and layout choices should follow an account across devices, and which should be specific to the screen? How should simultaneous changes be resolved?
 - **Q-32** Which local events belong in the notification center? How long should messages remain available, and what should dismissal mean for an active warning from [system monitoring](development/plan.md#m7-server-operation-and-usb-boot)?
 - **Q-33** Which widget should ship first? What local data, permissions and refresh frequency does it need?
-- **Q-34** Which tabs and devices should a manual lock cover? How should locking interact with session expiry, pending edits and active transfers?
+- **Q-34** The [local desktop lock](development/local-sessions.md#lock-the-desktop) covers tabs sharing the session cookie and preserves the existing expiry deadlines. How should future draft recovery and long-running transfers interact with locking?
 
 **Unverified assumptions**
 

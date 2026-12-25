@@ -46,6 +46,10 @@ func TestShareCredentials(t *testing.T) {
 	if len(s.shares[2].files) != 1 {
 		t.Fatal("invalid request created a file")
 	}
+	r.check(request("POST", lockPath, auth, ""), 204)
+	r.check(request("GET", sharesURL, auth, ""), 401)
+	r.check(request("GET", sharesURL+"/inbox/entries", auth, ""), 401)
+	r.check(request("POST", createURL, auth, `{"share":"inbox","name":"locked.txt"}`), 401)
 }
 
 func TestSharedFileIsolation(t *testing.T) {

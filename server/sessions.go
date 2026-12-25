@@ -46,6 +46,7 @@ type session struct {
 	user, csrf     string
 	idle, deadline time.Time
 	pending        *confirmation
+	locked         bool
 }
 
 func (s session) expires() time.Time {
@@ -103,9 +104,12 @@ func (s *sessions) issue(user string) (string, session) {
 	return handle, entry
 }
 
-func (s *sessions) loginPage(existing string) (string, session, bool) {
+func (s *sessions) loginPage(existing, previous string) (string, session, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if entry, ok := s.lookup(previous); ok && entry.locked {
+		return "", entry, true
+	}
 	if entry, ok := s.lookup(existing); ok && entry.user == "" {
 		return existing, entry, true
 	}
@@ -130,8 +134,15 @@ type credentials struct {
 func (s *sessions) signIn(handle, token, previous string, input credentials, users map[string]*account) (string, session, string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	entry, ok := s.lookup(handle)
-	if !ok || entry.user != "" || !validToken(entry, token) {
+	// A lock form is bound to the original handle. A stale login form
+	// cannot switch accounts while locked, even with a valid login cookie.
+	current, _ := s.lookup(previous)
+	if current.locked {
+		if input.Username != "" || !validToken(current, token) {
+			return "", session{}, "INVALID_REQUEST_TOKEN"
+		}
+		input.Username = current.user
+	} else if entry, ok := s.lookup(handle); !ok || entry.user != "" || input.Username == "" || !validToken(entry, token) {
 		return "", session{}, "INVALID_REQUEST_TOKEN"
 	}
 	now := s.now()
@@ -152,7 +163,9 @@ func (s *sessions) signIn(handle, token, previous string, input credentials, use
 		return "", session{}, "SIGN_IN_FAILED"
 	}
 	s.attempts-- // A successful login must not reset other users' failures.
-	delete(s.active, handle)
+	if !current.locked {
+		delete(s.active, handle)
+	}
 	delete(s.active, previous)
 	fresh, auth := s.issue(a.name)
 	return fresh, auth, ""

@@ -77,7 +77,7 @@ func (app *service) layout(w http.ResponseWriter, r *http.Request) {
 	}
 	result, code := app.layoutOperation(r, next)
 	switch code {
-	case "SIGN_IN_REQUIRED":
+	case "SIGN_IN_REQUIRED", "SESSION_LOCKED":
 		problem(w, 401, code)
 	case "LAYOUT_CHANGED":
 		problem(w, 409, code)

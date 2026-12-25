@@ -14,7 +14,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Compare the preview with the reference at two window sizes | [First Safari review](development/desktop-review.md) |
 | Reproduce folder, permission and transfer examples | [Sample workspace](development/sample-workspace.md) |
 | Test real files on Apple silicon and compare host resource use | [Disposable Debian guest](development/debian-guest.md) |
-| Sign in offline, check session expiry and sign out in Safari | [Local sessions](development/local-sessions.md) |
+| Sign in offline, [lock the desktop](development/local-sessions.md#lock-the-desktop) and check session expiry in Safari | [Local sessions](development/local-sessions.md) |
 | Create local accounts and review who gains or loses folder access | [Settings → Accounts](development/folder-access.md) |
 | Browse and rename files in [File Manager](development/smb.md#file-manager) and compare SMB and HTTPS results | [Shared file review](development/smb.md) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |
