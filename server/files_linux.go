@@ -26,6 +26,7 @@ func (s *shareStore) routes(mux *http.ServeMux) {
 		"POST " + createURL, "POST " + renameURL} {
 		mux.HandleFunc(pattern, s.files)
 	}
+	mux.HandleFunc("POST "+transferURL, s.transferFiles)
 }
 
 func (s *shareStore) files(w http.ResponseWriter, r *http.Request) {
@@ -47,8 +48,7 @@ func (s *shareStore) files(w http.ResponseWriter, r *http.Request) {
 	}
 	result, status := s.operation(r, create, rename)
 	if status != 200 {
-		problem(w, status, map[int]string{400: "INVALID_REQUEST", 401: "SIGN_IN_REQUIRED", 403: "ACCESS_DENIED",
-			404: "NOT_FOUND", 409: "CONFLICT", 503: "ACCESS_UNAVAILABLE"}[status])
+		fileProblem(w, status)
 		return
 	}
 	if data, ok := result.([]byte); ok {
@@ -59,6 +59,11 @@ func (s *shareStore) files(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(result)
+}
+
+func fileProblem(w http.ResponseWriter, status int) {
+	problem(w, status, map[int]string{400: "INVALID_REQUEST", 401: "SIGN_IN_REQUIRED", 403: "ACCESS_DENIED",
+		404: "NOT_FOUND", 409: "CONFLICT", 503: "ACCESS_UNAVAILABLE", 507: "INSUFFICIENT_STORAGE"}[status])
 }
 
 func (s *shareStore) caller(r *http.Request) (string, int) {
@@ -104,30 +109,7 @@ func (s *shareStore) operation(r *http.Request, create createFile, rename rename
 	case renameURL:
 		id, name = rename.Share, rename.Name
 	}
-	var sh *share
-	for _, candidate := range s.shares {
-		if candidate.id == id {
-			sh = candidate
-			break
-		}
-	}
-	if folder := r.URL.Query().Get("folder"); folder != "" {
-		root := sh
-		sh = nil
-		for _, dir := range s.dirs {
-			if dir.id != folder || dir.parent == nil {
-				continue
-			}
-			top := dir.parent
-			for top.parent != nil {
-				top = top.parent
-			}
-			if top == root {
-				sh = dir
-			}
-			break
-		}
-	}
+	sh := s.findDirectory(id, r.URL.Query().Get("folder"))
 	if !s.allowed(actor, sh, r.Method == http.MethodPost) {
 		return nil, 404
 	}

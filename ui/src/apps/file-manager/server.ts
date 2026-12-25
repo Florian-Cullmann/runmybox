@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { catalog, type Catalog, type Entry } from './workspace'
+import type { FileSelection } from './transfer'
 
 interface Metadata {
   id: string
@@ -11,10 +12,10 @@ interface Metadata {
   canRename: boolean
 }
 
-export type FileProblem = 'invalid' | 'forbidden' | 'missing' | 'fileConflict' | 'offline' | 'expired'
+export type FileProblem = 'invalid' | 'forbidden' | 'missing' | 'fileConflict' | 'offline' | 'expired' | 'insufficientSpace'
 
 class FileError extends Error {
-  constructor(readonly reason: FileProblem) {
+  constructor(readonly reason: FileProblem, readonly conflicts?: string[]) {
     super(reason)
   }
 }
@@ -38,7 +39,13 @@ async function request(path: string, token: string, signal: AbortSignal, body?: 
   if (response.status === 400) throw new FileError('invalid')
   if (response.status === 403) throw new FileError('forbidden')
   if (response.status === 404) throw new FileError('missing')
-  if (response.status === 409) throw new FileError('fileConflict')
+  if (response.status === 409) {
+    const data = path === 'files/transfer' ? await response.json().catch(() => undefined) : undefined
+    const conflicts = data?.conflicts
+    throw new FileError('fileConflict', Array.isArray(conflicts) && conflicts.length > 0 &&
+      conflicts.every(name => typeof name === 'string') ? conflicts : undefined)
+  }
+  if (response.status === 507) throw new FileError('insufficientSpace')
   if (!response.ok) throw new FileError('offline')
   return response
 }
@@ -112,6 +119,31 @@ export async function renameFile(item: Entry, newName: string, token: string) {
       { share, revision, name: item.name, newName })
   } finally {
     // Refresh even after an uncertain result. Never replay a mutation.
+    refreshFiles()
+  }
+}
+
+export type TransferChoice = 'keepBoth' | 'skip'
+
+export async function transferFiles(selection: FileSelection, source: Entry, destination: Entry,
+                                    choices: ReadonlyMap<string, TransferChoice>, token: string) {
+  const items = selection.items.map(({ name, revision }) => ({
+    name, revision, keepBoth: name !== undefined && choices.get(name) === 'keepBoth',
+  }))
+  if (!source?.server || !destination?.server || items.some(item => !item.name || !item.revision)) {
+    throw new FileError('missing')
+  }
+  const location = ({ server }: Entry) => ({ share: server?.share, folder: server?.folder })
+  try {
+    await request('files/transfer', token, AbortSignal.timeout(10000), {
+      mode: selection.mode, source: location(source), destination: location(destination), items,
+    })
+    return []
+  } catch (error) {
+    if (error instanceof FileError && error.conflicts) return error.conflicts
+    throw error
+  } finally {
+    // The request may have committed even if the response was lost.
     refreshFiles()
   }
 }

@@ -16,6 +16,8 @@ function desktop(phone = false) {
     canRename: true,
     folderStatus: 200,
     renameStatus: 200,
+    extraFile: false,
+    transferConflicts: [] as string[],
   }
   const writes: unknown[] = []
   const reads: string[] = []
@@ -26,6 +28,11 @@ function desktop(phone = false) {
     if (init.method === 'POST') {
       const body = JSON.parse(String(init.body))
       writes.push({ path, body })
+      if (path === '/api/v1/files/transfer') {
+        const conflicts = state.transferConflicts.filter(name => body.items.some((item: { name: string, keepBoth: boolean }) =>
+          item.name === name && !item.keepBoth))
+        return conflicts.length ? Response.json({ conflicts }, { status: 409 }) : new Response(null, { status: 204 })
+      }
       if (state.renameStatus !== 200) return fail(state.renameStatus)
       state.file = body.newName
       return Response.json({})
@@ -41,6 +48,7 @@ function desktop(phone = false) {
         return Response.json([
           { ...folder, name: 'Empty', id: 'empty-id' },
           ...(state.file ? [{ ...meta, name: state.file, id: 'file', revision: 'v1', canRename: state.canRename }] : []),
+          ...(state.extraFile ? [{ ...meta, name: 'Report.txt', id: 'report', revision: 'r1', canRename: true }] : []),
         ])
       case '/api/v1/shares/robin/entries?folder=empty-id': return Response.json([])
       case '/api/v1/shares/robin/entries/Field%20log.txt/content?folder=docs-id&revision=v1':
@@ -60,6 +68,57 @@ function desktop(phone = false) {
   const documents = async () => { await open('robin'); await open('Documents') }
   return { state, reads, writes, request, view, open, click, documents }
 }
+
+it('resolves each duplicate in a keyboard copy pasted through the context menu', async () => {
+  const { documents, open, view, state, writes } = desktop()
+  state.extraFile = true
+  state.transferConflicts = ['Field log.txt', 'Report.txt']
+  await documents()
+  const first = view.getByRole('option', { name: 'Field log.txt' })
+  const second = view.getByRole('option', { name: 'Report.txt' })
+  fireEvent.click(first)
+  fireEvent.click(second, { metaKey: true })
+  fireEvent.keyDown(second, { key: 'c', metaKey: true })
+  await open('Empty')
+  fireEvent.contextMenu(view.getByRole('listbox', { name: 'Empty' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: /Paste as copy/ }))
+  const dialog = within(await view.findByRole('dialog', { name: 'File names already in use' }))
+  fireEvent.change(dialog.getByRole('combobox', { name: 'Report.txt' }), { target: { value: 'skip' } })
+  fireEvent.click(dialog.getByRole('button', { name: 'Copy here' }))
+  await view.findByText('Files copied.')
+  expect(writes).toEqual([
+    { path: '/api/v1/files/transfer', body: {
+      mode: 'copy', source: { share: 'robin', folder: 'docs-id' }, destination: { share: 'robin', folder: 'empty-id' },
+      items: [{ name: 'Field log.txt', revision: 'v1', keepBoth: false }, { name: 'Report.txt', revision: 'r1', keepBoth: false }],
+    } },
+    { path: '/api/v1/files/transfer', body: {
+      mode: 'copy', source: { share: 'robin', folder: 'docs-id' }, destination: { share: 'robin', folder: 'empty-id' },
+      items: [{ name: 'Field log.txt', revision: 'v1', keepBoth: true }],
+    } },
+  ])
+})
+
+it('uses the displayed drag action and the selected file revision for a server move', async () => {
+  const { documents, view, writes } = desktop()
+  await documents()
+  const folder = view.getByRole('option', { name: 'Empty' })
+  const file = view.getByRole('option', { name: 'Field log.txt' })
+  const hit = vi.spyOn(document, 'elementFromPoint').mockReturnValue(folder)
+  try {
+    const pointer = { pointerId: 7, button: 0, isPrimary: true, clientX: 30, clientY: 40 }
+    fireEvent.pointerDown(file, pointer)
+    fireEvent.pointerMove(file, { ...pointer, clientX: 90 })
+    expect(screen.getByText('Move here')).toBeTruthy()
+    fireEvent.pointerUp(file, { ...pointer, clientX: 90 })
+    await view.findByText('Files moved.')
+    expect(writes).toEqual([{ path: '/api/v1/files/transfer', body: {
+      mode: 'move', source: { share: 'robin', folder: 'docs-id' }, destination: { share: 'robin', folder: 'empty-id' },
+      items: [{ name: 'Field log.txt', revision: 'v1', keepBoth: false }],
+    } }])
+  } finally {
+    hit.mockRestore()
+  }
+})
 
 function submit(name: string) {
   const dialog = screen.getByRole('dialog', { name: 'Rename file' })
@@ -122,7 +181,7 @@ it('loads only authenticated metadata, then requests the selected revision for p
   const { documents, open, view, reads, request, click } = desktop()
   await documents()
   expect(view.queryByText('Sample data')).toBeNull()
-  expect(view.queryByRole('button', { name: 'Paste' })).toBeNull()
+  expect((view.getByRole('button', { name: 'Paste' }) as HTMLButtonElement).disabled).toBe(true)
   expect(reads.some(path => path.includes('/content'))).toBe(false)
   await open('Field log.txt')
   await view.findByText('Signed-in preview')

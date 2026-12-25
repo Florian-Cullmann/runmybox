@@ -5,12 +5,13 @@ import { PhoneView } from '../../desktop/phone/view'
 import { PhoneNavigation } from './PhoneNavigation'
 import { Rename } from './Rename'
 import { ServerPreview } from './ServerPreview'
-import { refreshFiles, useShares, type FileProblem } from './server'
+import { TransferConflicts } from './TransferConflicts'
+import { problem, refreshFiles, transferFiles, useShares, type FileProblem, type TransferChoice } from './server'
 import { FileIcon, Icon } from './Icon'
 import { Listing } from './Listing'
 import { messages } from './messages'
 import { useTransfer, type Transfer } from '../../desktop/transfer'
-import { payload, useSample } from './transfer'
+import { canPick, canReceive, payload, useSample, type FileSelection } from './transfer'
 import { Sidebar } from './Sidebar'
 import { location, navigate, newPane, reconcile, select, type Catalog, type Entry, type Pane } from './workspace'
 import styles from './Window.module.css'
@@ -32,6 +33,13 @@ function visible(catalog: Catalog, pane: Pane, language: string) {
 }
 
 type Outcome = 'conflict' | 'blocked' | 'moved' | 'added'
+interface ConflictReview {
+  selection: FileSelection
+  destination: string
+  names: string[]
+  choices: ReadonlyMap<string, TransferChoice>
+}
+
 interface ManagerProps {
   catalog: Catalog
   server?: { token: string, busy: boolean }
@@ -42,9 +50,12 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
   const phone = useContext(PhoneView)
   const [folders, setFolders] = useState(false)
   const bridge = useTransfer()
-  const [notice, setNotice] = useState<Outcome | 'copied' | 'cutReady'>()
+  const [notice, setNotice] = useState<Outcome | 'copied' | 'cutReady' | 'filesCopied' | 'filesMoved'>()
   const [renaming, setRenaming] = useState<Entry>()
   const [result, setResult] = useState<FileProblem | 'renamed'>()
+  const [conflicts, setConflicts] = useState<ConflictReview>()
+  const [transferring, setTransferring] = useState<Transfer['mode']>()
+  const pending = useRef(false)
   const [previous, setPrevious] = useState(catalog)
   const language = useContext(Language)
   const strings = messages.get(language)
@@ -75,6 +86,8 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
   const picked = items.filter(item => pane.selections[folder.id]?.includes(item.id))
   const selected = picked[0]
   const phonePreview = phone && tab.preview && picked.length === 1 && selected.kind !== 'folder' ? selected : undefined
+  const modal = !!renaming || !!conflicts
+  const pasteLabel = server && bridge.clipboard ? strings[bridge.clipboard.mode === 'copy' ? 'pasteCopy' : 'pasteMove'] : strings.paste
 
   function refresh() {
     setResult(undefined)
@@ -82,18 +95,67 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
   }
 
   function startRename(item: Entry) {
-    if (!server || !item.server?.canRename) return
+    if (!server || !item.server?.canRename || pending.current) return
     setResult(undefined)
     setRenaming(item)
   }
 
   function copy(entries: Entry[], mode: Transfer['mode']) {
-    if (!entries.length) return
+    if (!canPick(entries, mode, !!server)) return
     bridge.copy(payload(entries, mode))
+    setResult(undefined)
     setNotice(mode === 'copy' ? 'copied' : 'cutReady')
   }
 
+  function closeConflicts() {
+    setConflicts(undefined)
+    requestAnimationFrame(() => manager.current?.querySelector<HTMLElement>('[data-active=true] [tabindex="0"]')?.focus())
+  }
+
+  async function sendTransfer(selection: FileSelection, destination: string,
+                              choices: ReadonlyMap<string, TransferChoice> = new Map()) {
+    if (!server || pending.current) return
+    const target = catalog.get(destination)
+    setResult(undefined)
+    if (!canReceive(target, true) || (selection.mode === 'move' && destination === selection.source)) {
+      setNotice('blocked')
+      if (conflicts) closeConflicts()
+      return
+    }
+    const items = selection.items.filter(item => choices.get(item.name ?? '') !== 'skip')
+    if (!items.length) {
+      closeConflicts()
+      return
+    }
+    pending.current = true
+    setTransferring(selection.mode)
+    setNotice(undefined)
+    try {
+      const names = await transferFiles({ ...selection, items }, catalog.get(selection.source), target, choices, server.token)
+      if (names.length) {
+        setConflicts({ selection, destination, names, choices })
+        return
+      }
+      if (conflicts) closeConflicts()
+      if (selection.mode === 'move') {
+        const skipped = selection.items.filter(item => !items.includes(item))
+        bridge.copy(current => current === selection ? (skipped.length ? { ...selection, items: skipped } : undefined) : current)
+      }
+      setNotice(selection.mode === 'copy' ? 'filesCopied' : 'filesMoved')
+    } catch (error) {
+      if (conflicts) closeConflicts()
+      setResult(problem(error))
+    } finally {
+      pending.current = false
+      setTransferring(undefined)
+    }
+  }
+
   function paste(destination: string, selection = bridge.clipboard) {
+    if (server && selection) {
+      void sendTransfer(selection, destination)
+      return
+    }
     if (!selection || !transfer) return
     const result = transfer(selection, destination)
     setNotice(result)
@@ -135,13 +197,13 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
 
   return (
     <div ref={manager} className={styles.manager} data-sidebar={toggleSidebar} data-phone={phone || undefined}>
-      {phone && <div inert={!!renaming}>
+      {phone && <div inert={modal}>
         <PhoneNavigation key={folder.id} pane={pane} folder={folder} preview={phonePreview} folders={folders}
           toggleFolders={() => setFolders(!folders)} go={go} closePreview={() => update({ preview: false })}
           filter={query => change(tab.active, { ...pane, query })}
           server={server && { busy: server.busy, refresh, rename: startRename }} />
       </div>}
-      {!phone && <div className={styles.navigation} inert={!!renaming}>
+      {!phone && <div className={styles.navigation} inert={modal}>
         <button aria-label={strings.folders} title={strings.folders} onClick={() => setToggleSidebar(!toggleSidebar)}>
           <Icon name="sidebar" />
         </button>
@@ -166,7 +228,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
             onChange={event => change(tab.active, { ...pane, query: event.target.value })} />
         </label>
       </div>}
-      {!phone && <div className={styles.tools} inert={!!renaming}>
+      {!phone && <div className={styles.tools} inert={modal}>
         <div className={styles.tabs}>
           {tabs.map(item => {
             const current = catalog.get(location(item.panes[item.active]))
@@ -183,17 +245,16 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
           })}
         </div>
         <button aria-label={strings.newTab} title={strings.newTab} onClick={addTab}><Icon name="plus" /></button>
-        {server ? <button aria-label={strings.rename} title={strings.rename + ' (F2)'}
-          disabled={picked.length !== 1 || !selected?.server?.canRename} onClick={() => startRename(selected)}>
+        {server && <button aria-label={strings.rename} title={strings.rename + ' (F2)'}
+          disabled={!!transferring || picked.length !== 1 || !selected?.server?.canRename} onClick={() => startRename(selected)}>
           <Icon name="rename" /><span>{strings.rename}</span>
-        </button> : <>
-          <button aria-label={strings.cut} title={strings.cut} disabled={!picked.length}
-            onClick={() => copy(picked, 'move')}><Icon name="cut" /></button>
-          <button aria-label={strings.copy} title={strings.copy} disabled={!picked.length}
-            onClick={() => copy(picked, 'copy')}><Icon name="copy" /></button>
-          <button aria-label={strings.paste} title={strings.paste} disabled={!bridge.clipboard || folder.denied}
-            onClick={() => paste(folder.id)}><Icon name="paste" /></button>
-        </>}
+        </button>}
+        <button aria-label={strings.cut} title={strings.cut} disabled={!canPick(picked, 'move', !!server)}
+          onClick={() => copy(picked, 'move')}><Icon name="cut" /></button>
+        <button aria-label={strings.copy} title={strings.copy} disabled={!canPick(picked, 'copy', !!server)}
+          onClick={() => copy(picked, 'copy')}><Icon name="copy" /></button>
+        <button aria-label={pasteLabel} title={pasteLabel} disabled={!!transferring || !bridge.clipboard || !canReceive(folder, !!server)}
+          onClick={() => paste(folder.id)}><Icon name="paste" /></button>
         <button aria-label={strings.split} title={strings.split} aria-pressed={split}
           onClick={() => update({ panes: split ? [pane] : [pane, newPane(folder.id)], active: 0 })}>
           <Icon name="split" /><span>{strings.split}</span>
@@ -203,7 +264,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
           <Icon name="preview" /><span>{strings.preview}</span>
         </button>
       </div>}
-      <div className={styles.body} inert={!!renaming}>
+      <div className={styles.body} inert={modal}>
         {(!phone || (folders && !phonePreview)) && <Sidebar current={folder.id} catalog={catalog} go={id => {
           go(id)
           if (phone) setFolders(false)
@@ -215,7 +276,7 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
               folder={catalog.get(location(view))} active={index === tab.active} split={!phone && split}
               entries={visible(catalog, view, language)} selected={view.selections[location(view)] ?? []}
               server={server && { rename: startRename, refresh }}
-              bridge={bridge} copy={copy} paste={paste}
+              bridge={bridge} copy={copy} paste={paste} pasteLabel={pasteLabel} transferring={!!transferring}
               activate={() => { if (index !== tab.active) update({ active: index }) }}
               choose={ids => change(index, select(view, ids))} open={item => open(index, item)} />
           ))}
@@ -246,13 +307,17 @@ export function FileManager({ catalog, transfer, server }: ManagerProps) {
           target?.focus()
         })
       }} />}
+      {conflicts && <TransferConflicts key={conflicts.names.join('\n')} names={conflicts.names}
+        mode={conflicts.selection.mode} busy={!!transferring} cancel={closeConflicts}
+        submit={choices => { void sendTransfer(conflicts.selection, conflicts.destination, new Map([...conflicts.choices, ...choices])) }} />}
       {result && result !== 'renamed' && <div role="alert" className={styles.error}>
         <span>{strings[result]}</span>
         <button onClick={refresh}>{strings.refresh}</button>
         <button aria-label={strings.dismiss} onClick={() => setResult(undefined)}><Icon name="close" /></button>
       </div>}
       <footer>
-        {result === 'renamed' ? <span role="status">{strings.renamed}</span> :
+        {transferring ? <span role="status">{strings[transferring === 'copy' ? 'copying' : 'moving']}</span> :
+          result === 'renamed' ? <span role="status">{strings.renamed}</span> :
           notice ? <span role="status">{strings[notice]}</span> : !folder.denied && !folder.problem && <span>{strings.items} · {items.length} {picked.length > 0 && `  |  ${strings.selected} · ${picked.length}`}</span>}
         <span>{server ? server.busy ? strings.loading : strings.server : strings.sample}</span>
       </footer>

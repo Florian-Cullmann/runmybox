@@ -261,6 +261,11 @@
 .rename button[type=submit]:focus-visible { outline-color: var(--on-primary); outline-offset: -4px; }
 .rename button[type=submit]:hover:enabled { background: var(--primary-hover); }
 .rename button[type=submit]:disabled { background: var(--subtle); border-color: var(--border); color: var(--disabled); }
+.conflicts { display: grid; gap: .55rem; margin: 0; padding: 0; list-style: none; }
+.conflicts label { display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-size: .85rem; }
+.conflicts label span { min-width: 0; overflow-wrap: anywhere; }
+.conflicts select { flex-shrink: 0; padding: .35rem; background: var(--field); color: inherit; border: 1px solid var(--control-border); border-radius: .375rem; }
+.conflicts select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .search input::placeholder { color: var(--muted); }
 
 html[data-theme="dark"] .sidebar { background: linear-gradient(110deg, #1b2c3f, #172435); }

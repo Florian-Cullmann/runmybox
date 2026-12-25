@@ -3,12 +3,25 @@ import type { Transfer } from '../../desktop/transfer'
 import { sample } from './sample'
 import { catalog, type Catalog, type Entry } from './workspace'
 
-export function payload(entries: Entry[], mode: Transfer['mode']): Transfer {
+export interface FileSelection extends Transfer {
+  items: (Transfer['items'][number] & { name?: string, revision?: string })[]
+}
+
+export function payload(entries: Entry[], mode: Transfer['mode']): FileSelection {
   return {
     mode,
     source: entries[0].parent!,
-    items: entries.map(({ id, text }) => ({ id, text })),
+    items: entries.map(({ id, text, name, server }) => server ? { id, name, revision: server.revision } : { id, text }),
   }
+}
+
+export function canPick(entries: Entry[], mode: Transfer['mode'], server: boolean) {
+  return entries.length > 0 && (!server || entries.every(item => item.kind !== 'folder' &&
+    !!item.server?.revision && (mode === 'copy' || item.server.canRename)))
+}
+
+export function canReceive(folder: Entry, server: boolean) {
+  return !!folder && folder.kind === 'folder' && !folder.denied && !folder.problem && (!server || !!folder.server)
 }
 
 // Validate the whole selection before publishing any changes to the sample view.
