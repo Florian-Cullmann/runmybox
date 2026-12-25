@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// Local accounts in the disposable guest are independent of Linux logins.
+// Local accounts are independent of Linux logins.
 type account struct {
 	name, salt     string
 	verifier       []byte
@@ -59,10 +59,11 @@ func (s session) expires() time.Time {
 
 type sessions struct {
 	mu     sync.Mutex
+	setup  *firstStart
 	key    []byte
 	active map[string]session
 	now    func() time.Time
-	// Bound password verification work across the disposable guest
+	// Bound password verification work across the service
 	// even if the caller changes usernames or requests a new login cookie.
 	attempts int
 	retryAt  time.Time
@@ -132,9 +133,26 @@ type credentials struct {
 	Password string
 }
 
-func (s *sessions) signIn(handle, token, previous string, input credentials, users map[string]*account) (string, session, string) {
+// Callers hold mu. A successful attempt refunds only its own slot.
+func (s *sessions) attempt() bool {
+	now := s.now()
+	if !now.Before(s.retryAt) {
+		s.attempts = 0
+		s.retryAt = now.Add(time.Minute)
+	}
+	if s.attempts >= 5 {
+		return false
+	}
+	s.attempts++
+	return true
+}
+
+func (s *sessions) signIn(handle, token, previous string, input credentials, d *directory) (string, session, string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if d.unavailable() {
+		return "", session{}, "ACCESS_UNAVAILABLE"
+	}
 	// A lock form is bound to the original handle. A stale login form
 	// cannot switch accounts while locked, even with a valid login cookie.
 	current, _ := s.lookup(previous)
@@ -146,19 +164,13 @@ func (s *sessions) signIn(handle, token, previous string, input credentials, use
 	} else if entry, ok := s.lookup(handle); !ok || entry.user != "" || input.Username == "" || !validToken(entry, token) {
 		return "", session{}, "INVALID_REQUEST_TOKEN"
 	}
-	now := s.now()
-	if !now.Before(s.retryAt) {
-		s.attempts = 0
-		s.retryAt = now.Add(time.Minute)
-	}
-	if s.attempts >= 5 {
+	if !s.attempt() {
 		return "", session{}, "TOO_MANY_ATTEMPTS"
 	}
-	s.attempts++
-	a, known := users[input.Username]
+	a, known := d.users[input.Username]
 	if !known {
-		// Unknown accounts incur the same password derivation as known accounts.
-		a = users["robin"]
+		// Do the same work even with no accounts or no fixture users.
+		a = &account{salt: rand.Text(), verifier: make([]byte, sha256.Size)}
 	}
 	if !hmac.Equal(derivePassword(a.salt, input.Password), a.verifier) || !known || !a.desktop {
 		return "", session{}, "SIGN_IN_FAILED"

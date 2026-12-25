@@ -82,7 +82,7 @@ Use the full ID when discussing a requirement. Keep IDs stable when editing or m
 
 | ID | Required outcome |
 | --- | --- |
-| ACCESS-01 | Manage users and groups, with private user directories and shared group folders. |
+| ACCESS-01 | Create the first administrator offline after checking the server certificate fingerprint and entering a one-time console code in the browser. Preserve users, groups, private directories, shared folder permissions and settings across service restarts. Stop on unreadable account state and require local recovery. |
 | ACCESS-02 | Keep effective access rights understandable and consistent with the permissions granted across SMB, browser and app access. |
 | ACCESS-03 | Provide password-protected sharing links with expiration dates and guest upload links, subject to the operator's external access settings. |
 | ACCESS-04 | Ask for additional confirmation before formatting storage, removing drives, permanently deleting data, sharing publicly or making broad permission changes. |

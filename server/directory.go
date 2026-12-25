@@ -11,9 +11,11 @@ import (
 )
 
 // This policy and the sessions it governs share sessions.mu. Usernames are
-// immutable and never recycled within a review. Only generated IDs touch disk.
+// immutable and never recycled. Only generated IDs are used for folder paths.
 type directory struct {
 	data           *os.Root
+	store          *accountStore
+	onFailure      func()
 	readSharedNote func(string) (string, error)
 	users          map[string]*account
 	groups         []group
@@ -83,6 +85,19 @@ func (d *directory) createFolder(name string, private bool) (folder, error) {
 		d.data.Remove(f.ID)
 		return folder{}, err
 	}
+	if d.store != nil {
+		for _, path := range []string{f.ID + "/" + noteName, f.ID, "."} {
+			file, err := d.data.Open(path)
+			if err != nil {
+				return folder{}, err
+			}
+			err = file.Sync()
+			file.Close()
+			if err != nil {
+				return folder{}, err
+			}
+		}
+	}
 	return f, nil
 }
 
@@ -141,8 +156,12 @@ var groupName = regexp.MustCompile(`^[\pL\pN][\pL\pN _-]{0,47}$`)
 
 // New users have only a private home. New groups start empty. Every change
 // that gives or withdraws shared access goes through review and confirmation.
+func validCredentials(name, password string) bool {
+	return userName.MatchString(name) && len([]rune(password)) >= 15 && len(password) <= 512 && strings.TrimSpace(password) != ""
+}
+
 func (d *directory) createUser(name, password string) string {
-	if !userName.MatchString(name) || len([]rune(password)) < 15 || len(password) > 512 || strings.TrimSpace(password) == "" {
+	if !validCredentials(name, password) {
 		return "INVALID_REQUEST"
 	}
 	if d.users[name] != nil {

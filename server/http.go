@@ -35,11 +35,15 @@ type service struct {
 }
 
 func newService(site fs.FS, origin string, data *os.Root, robin, morgan string) (*service, error) {
-	index, err := fs.ReadFile(site, "index.html")
+	dir, err := newDirectory(data, robin, morgan)
 	if err != nil {
 		return nil, err
 	}
-	dir, err := newDirectory(data, robin, morgan)
+	return desktopService(site, origin, dir)
+}
+
+func desktopService(site fs.FS, origin string, dir *directory) (*service, error) {
+	index, err := fs.ReadFile(site, "index.html")
 	if err != nil {
 		return nil, err
 	}
@@ -84,6 +88,7 @@ func (app *service) handler() http.Handler {
 	mux.HandleFunc("GET /login", app.loginPage)
 	mux.HandleFunc("GET /assets/{file}", app.asset)
 	mux.HandleFunc("POST "+sessionPath, app.login)
+	mux.HandleFunc("POST "+setupPath, app.setupAdministrator)
 	mux.HandleFunc("POST "+unlockPath, app.login)
 	mux.HandleFunc("POST "+lockPath, app.protected)
 	mux.HandleFunc("GET /{$}", app.protected)
@@ -143,6 +148,9 @@ func (app *service) loginPage(w http.ResponseWriter, r *http.Request) {
 		form = "runmybox-unlock"
 	} else {
 		setCookie(w, loginCookie, handle)
+		if app.sessions.setupPending() {
+			form = "runmybox-setup"
+		}
 	}
 	// rand.Text contains only the base32 alphabet.
 	meta := "<meta name=\"" + form + "\" content=\"" + entry.csrf + "\">"
@@ -167,8 +175,20 @@ func (app *service) login(w http.ResponseWriter, r *http.Request) {
 		problem(w, 400, "INVALID_REQUEST")
 		return
 	}
-	handle, entry, code := app.sessions.signIn(cookie(r, loginCookie), r.Header.Get(csrfHeader), cookie(r, authCookie), input, app.directory.users)
+	handle, entry, code := app.sessions.signIn(cookie(r, loginCookie), r.Header.Get(csrfHeader), cookie(r, authCookie), input, app.directory)
+	app.loginResponse(w, handle, entry, code)
+}
+
+func (app *service) loginResponse(w http.ResponseWriter, handle string, entry session, code string) {
 	switch code {
+	case "INVALID_REQUEST":
+		problem(w, 400, code)
+	case "SETUP_CLOSED":
+		problem(w, 409, code)
+	case "SETUP_EXPIRED":
+		problem(w, 410, code)
+	case "ACCESS_UNAVAILABLE":
+		problem(w, 503, code)
 	case "INVALID_REQUEST_TOKEN":
 		problem(w, 403, code)
 	case "SIGN_IN_FAILED":
@@ -197,6 +217,9 @@ func (app *service) sessionDetails(w http.ResponseWriter, entry session) {
 // session routes implement logout and renew the idle deadline.
 func (app *service) authenticateLocked(r *http.Request, handle string) (session, string) {
 	store := app.sessions
+	if app.directory.unavailable() {
+		return session{}, "ACCESS_UNAVAILABLE"
+	}
 	entry, ok := store.lookup(handle)
 	if !ok || entry.user == "" || app.directory.users[entry.user] == nil {
 		return session{}, "SIGN_IN_REQUIRED"
@@ -252,6 +275,8 @@ func (app *service) protected(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, target, http.StatusSeeOther)
 	case code == "SIGN_IN_REQUIRED" || code == "SESSION_LOCKED":
 		problem(w, 401, code)
+	case code == "ACCESS_UNAVAILABLE":
+		problem(w, 503, code)
 	case code != "":
 		problem(w, 403, code)
 	case r.Method == http.MethodDelete:

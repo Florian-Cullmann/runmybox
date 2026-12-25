@@ -2,8 +2,8 @@
 # Host launcher. Every checkout reserves the same private Lima home for one run.
 set -euo pipefail
 mode=${1:-shell}
-if [[ $# -gt 1 || ! "$mode" =~ ^(shell|check|measure|desktop|auth-check|smb|smb-check|containers|containers-check)$ ]]; then
-  echo 'Usage: npm run dev -- --server [check|measure|desktop|auth-check|smb|smb-check|containers|containers-check]' >&2
+if [[ $# -gt 1 || ! "$mode" =~ ^(shell|check|measure|desktop|accounts|auth-check|smb|smb-check|containers|containers-check)$ ]]; then
+  echo 'Usage: npm run dev -- --server [check|measure|desktop|accounts|auth-check|smb|smb-check|containers|containers-check]' >&2
   exit 2
 fi
 if [[ $(uname -sm) != 'Darwin arm64' ]] || ! command -v limactl >/dev/null; then
@@ -41,7 +41,7 @@ measure() {
 }
 
 if [[ "$mode" == measure ]]; then measure stopped; fi
-if [[ "$mode" =~ ^(desktop|auth-check|smb|smb-check|containers|containers-check)$ ]]; then
+if [[ "$mode" =~ ^(desktop|accounts|auth-check|smb|smb-check|containers|containers-check)$ ]]; then
   command -v go >/dev/null || { echo 'Install Go 1.25 or newer to build the service.' >&2; exit 1; }
   node scripts/ensure-dependencies.mjs
   node node_modules/vite/bin/vite.js build
@@ -75,7 +75,7 @@ if [[ "$mode" == smb* || "$mode" == containers* ]]; then packages install; fi
 
 robin=("${guest[@]}" unshare --net -- runuser -u robin --)
 case "$mode" in
-  desktop|auth-check|smb|smb-check|containers|containers-check)
+  desktop|accounts|auth-check|smb|smb-check|containers|containers-check)
     bash scripts/guest/desktop.sh "$binary" "$mode"
     ;;
   shell)

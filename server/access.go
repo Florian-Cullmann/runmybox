@@ -132,14 +132,17 @@ func (app *service) accessOperation(r *http.Request, input any) (any, string) {
 				delete(s.active, id)
 			}
 		}
-		if _, ok := s.active[handle]; !ok {
-			return map[string]bool{"signedOut": true}, ""
-		}
 	default:
 		return nil, "INVALID_REQUEST"
 	}
 	if code != "" {
 		return nil, code
+	}
+	if code := d.persist(); code != "" {
+		return nil, code
+	}
+	if _, ok := s.active[handle]; !ok {
+		return map[string]bool{"signedOut": true}, ""
 	}
 	return d.overview(actor), ""
 }

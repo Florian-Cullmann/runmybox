@@ -22,7 +22,7 @@ If port 5173 is busy, stop your previous preview before retrying. Vite will not 
 
 For Linux file reviews on an Apple silicon Mac, install [Lima](https://lima-vm.io/docs/installation/) 2.3 or later and run `npm run dev -- --server`. This opens a shell on generated data. Type `exit` to discard the whole guest. The [guest guide](docs/development/debian-guest.md) covers isolation, disk space, repeatable checks and resource measurements.
 
-To review [local sign-in](docs/development/local-sessions.md#how-to-test), also install Go 1.25 or newer and run `npm run dev -- --server desktop`. This starts a separate HTTPS review with a temporary account. Press Enter to discard it.
+To review [local sign-in](docs/development/local-sessions.md#how-to-test), also install Go 1.25 or newer and run `npm run dev -- --server desktop`. This starts a separate HTTPS review with a temporary account. Press Enter to discard it. To test first setup and service restarts, use the separate [persistent account review](docs/development/persistent-accounts.md#how-to-test).
 
 ## Focused checks
 

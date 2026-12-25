@@ -44,6 +44,24 @@
 
 /* Reserve space for recovery text so entering a password never moves the fields. */
 .account:has(form) { grid-template-rows: auto auto minmax(4.5rem, auto); }
+.screen:has([data-setup]) { padding-top: clamp(1.25rem, 6dvh, 5rem); }
+.screen:has([data-setup]) time { font-size: clamp(3rem, 12dvh, 7.5rem); }
+.account[data-setup] {
+  width: min(100%, 22rem);
+  grid-template-rows: auto auto minmax(1rem, auto);
+}
+@media (max-height: 40rem) {
+  .screen:has([data-setup]) time { display: none; }
+}
+.screen .create {
+  border-radius: 2rem;
+  min-height: 2.875rem;
+  color: #103457;
+  background: #f1f8ff;
+  font-weight: 600;
+}
+.create:disabled { opacity: 0.7; cursor: wait; }
+.create:hover { background: white; }
 
 .locked {
   margin: 0 0 1rem;

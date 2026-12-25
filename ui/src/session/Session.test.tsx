@@ -137,3 +137,38 @@ it('honors cancellation and offers a retry without claiming sign-out on network 
     method: 'DELETE', headers: { 'X-CSRF-Token': 'session-token' },
   }))
 })
+
+it('uses the setup code only for the first claim and clears both secrets on failure', async () => {
+  const request = mockServer().mockResolvedValueOnce(new Response(null, { status: 401 }))
+  render(<SignIn token="setup-token" setup />)
+  const code = screen.getByLabelText<HTMLInputElement>('One-time code')
+  const password = screen.getByLabelText<HTMLInputElement>('Password')
+  expect(document.activeElement).toBe(code)
+  expect(password.autocomplete).toBe('new-password')
+  fireEvent.change(code, { target: { value: 'sample-code' } })
+  fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'admin' } })
+  fireEvent.change(password, { target: { value: 'test-password-only' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create administrator' }))
+  expect((await screen.findByRole('alert')).textContent).toContain('code did not match')
+  expect(request).toHaveBeenCalledWith('/api/v1/session/setup', expect.objectContaining({
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'setup-token' },
+    body: JSON.stringify({ username: 'admin', password: 'test-password-only', code: 'sample-code' }),
+  }))
+  expect(code.value).toBe('')
+  expect(password.value).toBe('')
+  expect(sessionStorage.length).toBe(0)
+})
+
+it.each([409, 410])('retires the setup form on status %i', async status => {
+  mockServer().mockResolvedValueOnce(new Response(null, { status }))
+  render(<SignIn token="setup-token" setup />)
+  fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'de' } })
+  fireEvent.change(screen.getByLabelText('Einmalcode'), { target: { value: 'sample-code' } })
+  fireEvent.change(screen.getByLabelText('Benutzername'), { target: { value: 'admin' } })
+  fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'test-password-only' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Admin-Konto erstellen' }))
+  await screen.findByRole('button', { name: 'Neu laden' })
+  expect(screen.queryByLabelText('Einmalcode')).toBeNull()
+  expect(screen.getByRole('alert').textContent).toContain(status === 409 ? 'beendet' : 'abgelaufen')
+})
