@@ -72,6 +72,17 @@ The offline recovery test used `/var/tmp/boot/vault.img` in the disposable Debia
 
 The harness generates new keys and identities on each run. Compare the artifacts within one run. The boot firmware region and the read-only reference image retained their hashes through the completed starts.
 
+### Integration checks
+
+A second disposable guest repeated the same procedure with the [account and session changes for #45](https://github.com/Florian-Cullmann/runmybox/commit/03c47a3fcdc3c0b49a2b9e491b4ca8c8c68c4bab) supplied through Go's build overlay. The full sequence took 165.5 s. Both users could sign in after console recovery and again after restoring onto fresh media. Private access remained restricted. All four files matched on SMB and HTTPS. The second archive used the same guest paths and was discarded with that guest.
+
+The following separate checks passed on the first build's source. Each used a fresh guest.
+
+- [USB replacement](usb-boot.md#how-to-test) preserved accounts and preferences. Missing state stopped the boot before setup.
+- [System updates](system-updates.md#how-to-test) rejected a bad signature and incompatible migration. Two upgrades succeeded. A failed trial automatically returned to the verified release in this separate test without a mounted file view.
+- [Console recovery](console-recovery.md#how-to-test) also succeeded with a full slot volume. Damaged accounts prevented sign-in and setup.
+- [Private LAN](persistent-lan.md#how-to-test) verified file contents, access revocation on existing SMB handles and persistence of the preceding write after restart.
+
 ## Physical acceptance still required
 
 Use a documented, isolated machine only after its expendable media have been approved and all live drives have been disconnected. Record hardware classes, capacities, firmware, release digest, start and stop times and workload without serial numbers, credentials or private paths. Verify the USB boot path, real NVMe and HDD registration, local setup in Safari, access from a second SMB client and a sustained offline restart on that same build.
