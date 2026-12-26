@@ -7,9 +7,16 @@
 
 RunMyBox aims to bring network-attached storage (NAS), self-hosted apps and virtual machines together on a personal desktop in the browser. The goal is a free, open-source server operating system for homelabs, developers and small businesses.
 
-**Status — Early development.** The [local preview](#start-the-local-ui) has a desktop, app search, a file manager with sample data, Notes, Stopwatch and a [sandboxed browser](docs/development/built-in-apps.md#browser-sample). In a disposable Debian guest, [sign in locally](docs/development/local-sessions.md) and [manage users, groups and folder access in Settings](docs/development/folder-access.md). In [File Manager](docs/development/smb.md#file-manager), browse authorized folders, preview files, rename them and [transfer files and folders across the guest’s registered mounts](docs/development/smb.md#file-transfers). [Upload local files](docs/development/smb.md#local-file-uploads) into writable folders. An optional SMB client sees the same files. A separate [offline setup](docs/development/persistent-accounts.md) keeps accounts, permissions and preferences across service restarts in the guest. An [emulated USB boot test](docs/development/usb-boot.md) checks offline restarts and stick replacement. The [isolated LAN test](docs/development/persistent-lan.md) checks SMB and browser access to the same files after a Debian restart. Physical hardware validation is pending. Follow the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51) for progress.
+**Status — Early development.** The [local preview](#start-the-local-ui) includes a desktop, app search, a file manager with sample data, Notes, Stopwatch and a [sandboxed browser](docs/development/built-in-apps.md#browser-sample). The planned system uses Debian, a Go backend and a browser desktop built with React, TypeScript, Vite and CSS Modules.
 
-The planned system uses Debian, a Go backend and a browser desktop built with React, TypeScript, Vite and CSS Modules. In a separate [storage review](docs/development/storage-expansion.md), Settings can expand a test pool across four virtual drives. The storage architecture remains open.
+Separate reviews use generated data only.
+
+- In a disposable Debian guest, [sign in locally](docs/development/local-sessions.md), [manage users and groups](docs/development/folder-access.md) and [browse, rename, transfer and upload files](docs/development/smb.md#file-manager).
+- [Offline setup](docs/development/persistent-accounts.md) keeps accounts, permissions and preferences across restarts. The [isolated LAN review](docs/development/persistent-lan.md) checks SMB and browser access to the same files after a Debian restart.
+- Settings can [expand a virtual test pool](docs/development/storage-expansion.md), [restore file versions and backups](docs/development/backup-restore.md) and [show local warnings](docs/development/system-health.md) in independent test environments.
+- The [emulated USB boot test](docs/development/usb-boot.md) checks offline restarts and stick replacement. A separate [system update review](docs/development/system-updates.md) tests signed offline files and automatic recovery after a failed start.
+
+Physical hardware validation and the storage architecture remain open. See the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51).
 
 ![RunMyBox in Safari with the Photos folder selected, its context menu open and the taskbar below](docs/images/review-reference.webp)
 

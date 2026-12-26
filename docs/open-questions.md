@@ -123,13 +123,13 @@ Related [administration requirements](requirements.md#system-administration) and
 **Open decisions**
 
 - **Q-19** The [first local review](development/system-health.md#warning-policy) uses Settings and desktop notifications only. Warn at 90% storage use, mark 98% as critical and report missing drives, service failures and backup failures immediately on detection. Which other sources, thresholds and retention rules should production support? How can operators check failures when the desktop is unavailable?
-- **Q-20** Who controls [system updates](development/plan.md#m9-first-home-server-deployment)? How should the system verify a release and preserve settings and data across versions? What recovery behavior is required after an update fails, storage fills up or the browser interface stops working? How can an operator regain access safely?
+- **Q-20** [OPS-04](requirements.md#system-administration) sets the first update policy. The [signed file review](development/system-updates.md) tests two RunMyBox releases and a failed trial start. Which release keys, rotation procedure and compatibility evidence should production systems use? How should the operator recover after an interrupted write, full storage or loss of the desktop?
 
 **Unverified assumption**
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
-| A-09 | Operators can diagnose failures and regain control even when the desktop is unavailable. | Exercise full storage and failed updates in isolation. Record which warnings, explanations and recovery actions remain accessible. |
+| A-09 | Operators can diagnose failures and regain control even when the desktop is unavailable. | The [update review](development/system-updates.md#proof-of-done) returns to a working release on a failed start. Check warnings and operator recovery without the desktop under [#47](https://github.com/Florian-Cullmann/runmybox/issues/47). |
 
 ## Applications and virtualization
 

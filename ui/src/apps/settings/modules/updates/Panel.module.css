@@ -1,0 +1,52 @@
+.panel {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: clamp(1rem, 3.5cqw, 1.8rem);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.panel h2 { margin: 0; font-size: 1.5rem; font-weight: 630; letter-spacing: -.025em; }
+.panel p { margin: 0; line-height: 1.45; color: var(--secondary); }
+.panel [role=alert] { color: var(--danger); margin: .85rem 0; }
+.panel header, .line, .panel footer, .good {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.panel header, .line { justify-content: space-between; }
+.panel footer { justify-content: flex-end; }
+.card {
+  display: grid;
+  gap: .75rem;
+  margin-top: .9rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--raised);
+}
+.card strong { font-size: 1rem; font-weight: 620; color: var(--text); }
+.line, .panel dl, .panel details { color: var(--secondary); font-size: .84rem; }
+.good { color: var(--success); font-weight: 580; gap: .2rem; }
+.badge { padding: .16rem .48rem; font-size: .79rem; border-radius: .36rem; color: var(--warning); background: var(--warning-surface); }
+.panel dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: .45rem; }
+.panel dd { margin: 0; color: var(--text); text-align: right; }
+.panel summary, .panel a { cursor: pointer; color: var(--accent); }
+.panel code { display: block; padding-block: .4rem; }
+.panel .notice { padding-block-start: .7rem; border-top: 1px solid var(--line); }
+.panel button {
+  justify-self: start;
+  min-height: 2rem;
+  padding: .38rem .8rem;
+  border: 1px solid var(--control-border);
+  border-radius: .45rem;
+  background: var(--raised);
+  color: var(--text);
+  font: 550 .84rem/1.35 system-ui, sans-serif;
+  cursor: pointer;
+}
+.panel button:hover:enabled { background: var(--hover); }
+.panel .primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.panel .primary:enabled:hover { background: var(--primary-hover); }
+.panel button:disabled { color: var(--disabled); cursor: default; background: var(--subtle); }

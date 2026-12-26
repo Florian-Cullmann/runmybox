@@ -18,8 +18,12 @@ var errRecover = errors.New("Account storage is unavailable or already in use. S
 
 // Keep the TLS identity separate from the account store. Display the exact
 // certificate used by the listener, including on an offline restart.
-func runAccounts(site fs.FS, path string, initialize, review bool) error {
-	cert, err := tls.LoadX509KeyPair("cert.pem", "key.pem")
+func runAccounts(site fs.FS, path string, initialize, review bool, system *systemReview) error {
+	prefix := ""
+	if system != nil {
+		prefix = "state/local/"
+	}
+	cert, err := tls.LoadX509KeyPair(prefix+"cert.pem", prefix+"key.pem")
 	if err != nil || cert.Leaf == nil || cert.Leaf.VerifyHostname("127.0.0.1") != nil ||
 		time.Now().Before(cert.Leaf.NotBefore) || time.Now().After(cert.Leaf.NotAfter) {
 		return errors.New("Check the local HTTPS certificate, private key and server clock.")
@@ -40,6 +44,7 @@ func runAccounts(site fs.FS, path string, initialize, review bool) error {
 		if err != nil {
 			return errRecover
 		}
+		app.updates = system
 		restart, err := serveAccounts(app, cert, commands)
 		app.directory.close()
 		if err != nil || !restart {
@@ -52,6 +57,12 @@ func runAccounts(site fs.FS, path string, initialize, review bool) error {
 
 func serveAccounts(app *service, cert tls.Certificate, commands <-chan string) (bool, error) {
 	server := httpServer(app)
+	var install <-chan struct{}
+	if app.updates != nil {
+		install = app.updates.restart
+		server.ReadTimeout = 90 * time.Second
+		server.WriteTimeout = 120 * time.Second
+	}
 	listener, err := net.Listen("tcp", server.Addr)
 	if err != nil {
 		return false, errors.New("The local HTTPS address is unavailable.")
@@ -63,7 +74,14 @@ func serveAccounts(app *service, cert tls.Certificate, commands <-chan string) (
 	if setup := app.sessions.setup; setup != nil {
 		fmt.Printf("One-time setup code (10 minutes): %s\n", setup.code)
 	}
-	if commands != nil {
+	if app.updates != nil {
+		pipe := os.NewFile(3, "review supervisor")
+		if _, err := pipe.WriteString(app.updates.version()); err != nil {
+			listener.Close()
+			return false, err
+		}
+		pipe.Close()
+	} else if commands != nil {
 		fmt.Println("Type restart to restart the service. Press Enter to discard the guest.")
 	}
 	done := make(chan error, 1)
@@ -82,8 +100,10 @@ func serveAccounts(app *service, cert tls.Certificate, commands <-chan string) (
 			}
 		case <-failed:
 			err = errRecover
+		case <-install:
+			err = errUpdateRestart
 		case cmd := <-commands:
-			restart = cmd == "restart"
+			restart = app.updates == nil && cmd == "restart"
 		}
 		break
 	}

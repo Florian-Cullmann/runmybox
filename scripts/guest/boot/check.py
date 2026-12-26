@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import secrets
 import signal
 import socket
@@ -34,9 +35,12 @@ def new_image(name, mib):
         image.truncate(mib << 20)
 
 
-def prepare():
+def prepare(updates=False):
     Path("files").mkdir()
     Path("files/sample").write_bytes(SAMPLE)
+    if updates:
+        Path("files/ledger.json").write_text(json.dumps({"entries": [12, 1, 3], "total": 16}))
+        Path("files/drives.json").write_text(json.dumps({"state": "rmb-state", "data": "rmb-data"}))
     Path("seed/local").mkdir(parents=True)
     run("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
         "-nodes", "-days", "1", "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1",
@@ -60,16 +64,19 @@ def stick(name):
     print(name, "SHA-256", digest(name))
 
 
-def desktop(stream, code, password, previous):
+def desktop(stream, code, password, previous, checks):
     # The other end of this private serial channel connects to guest loopback.
     tls = ssl.create_default_context(cafile="seed/local/cert.pem")
-    stream.settimeout(30)
+    stream.settimeout(90 if checks else 30)
     client = http.client.HTTPSConnection("127.0.0.1", 8443, context=tls)
     client.sock = tls.wrap_socket(stream, server_hostname=client.host)
     headers = {"Origin": "https://127.0.0.1:8443", "Content-Type": "application/json"}
 
     def request(method, path, body=None, expected=200):
-        client.request(method, path, None if body is None else json.dumps(body), headers)
+        if isinstance(body, bytes):
+            client.request(method, path, body, {**headers, "Content-Type": "application/octet-stream"})
+        else:
+            client.request(method, path, None if body is None else json.dumps(body), headers)
         response = client.getresponse()
         data = response.read()
         assert response.status == expected, (method, path, response.status)
@@ -101,22 +108,25 @@ def desktop(stream, code, password, previous):
     for path in assets:
         assert request("GET", "/assets/" + path.name) == path.read_bytes()
     access = json.loads(request("GET", "/api/v1/access"))
-    assert access["users"] == [{"name": "reviewer", "active": True, "admin": True}]
-    folder, = access["folders"]
-    assert folder["private"]
-    note = request("GET", "/api/v1/access/folders/" + folder["id"])
-    assert json.loads(note)["text"] == "Private notes for reviewer.\n"
+    if not checks:
+        assert access["users"] == [{"name": "reviewer", "active": True, "admin": True}]
+        folder, = access["folders"]
+        assert folder["private"]
+        note = request("GET", "/api/v1/access/folders/" + folder["id"])
+        assert json.loads(note)["text"] == "Private notes for reviewer.\n"
     if code:
         request("PUT", LAYOUT, {"version": 1, "revision": 0, "windows": [],
                                 "preferences": PREFERENCES}, 204)
     layout = json.loads(request("GET", LAYOUT))
     assert layout["revision"] == 1 and layout["preferences"] == PREFERENCES
+    if checks:
+        checks.verify(request, headers, access)
     client.close()
     print(f"HTTPS desktop verified, {len(assets)} assets, admin, private note and preferences.")
     return headers["Cookie"]
 
 
-def counters(control, send):
+def counters(control, send, checks):
     # QEMU stays stopped after guest poweroff, retaining firmware-to-shutdown counters.
     with control.makefile("rwb", buffering=0) as qmp:
         def receive():
@@ -144,7 +154,7 @@ def counters(control, send):
             disk = stats[name]
             print(name, "read", disk["rd_bytes"], "written", disk["wr_bytes"], "bytes")
             assert disk["rd_bytes"] > 0
-            if name != "state":
+            if name == "data" or (name == "usb" and not checks):
                 assert disk["wr_bytes"] == disk["wr_operations"] == 0
             else:
                 assert disk["wr_bytes"] > 0
@@ -152,8 +162,10 @@ def counters(control, send):
         command("quit")
 
 
-def boot(image, password, previous=None, *, writable=False, missing_state=False):
-    before = digest(image), digest("data.img")
+def boot(image, password, previous=None, *, writable=False, missing_state=False, checks=None):
+    def hashes():
+        return (updates["firmware_hash"]() if checks else digest(image)), digest("data.img")
+    before = hashes()
     mode = "resume" if previous else "initialize"
     # On a single controlled restart, allow writes to the generated stick to
     # distinguish observed behavior from enforced write protection.
@@ -182,10 +194,12 @@ def boot(image, password, previous=None, *, writable=False, missing_state=False)
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as vm:
         qmp.close()
         port.close()
-        signal.alarm(120)
+        signal.alarm(240 if checks else 120)
         try:
             def until(marker):
                 for line in vm.stdout:
+                    if checks and any(word in line for word in ("insmod:", "Trial failed", "unavailable", "mount:", "not found", "failed:", "error:", "permission denied")):
+                        print("Boot diagnostic", line.strip()[:160])
                     if marker in line:
                         return line.strip()
                     if "Boot check stopped" in line or "Kernel panic" in line:
@@ -203,17 +217,22 @@ def boot(image, password, previous=None, *, writable=False, missing_state=False)
                 current = None
             else:
                 assert until("/data/sample").split()[0] == digest("files/sample")
+                if checks:
+                    for name in ("ledger.json", "drives.json"):
+                        assert until("/data/" + name).split()[0] == digest("files/" + name)
                 until("Boot mode?")
                 send(mode)
                 until("Open https://")
                 assert vm.stdout.readline().strip() == digest_cert()
                 code = None if previous else until("One-time setup code").split()[-1]
-                until("Type restart")
+                until("System ready " + checks.current() if checks else "Type restart")
                 send("connect")
                 until("Client ready")
-                current = desktop(stream, code, password, previous)
-                counters(control, send)
-                for key in ("MemTotal:", "MemAvailable:", "VmHWM:", "VmRSS:"):
+                current = desktop(stream, code, password, previous, checks)
+                counters(control, send, checks)
+                if checks:
+                    assert until("Supervisor exit").split()[-1] == ("0" if checks.round == 3 else "42")
+                for key in () if checks else ("MemTotal:", "MemAvailable:", "VmHWM:", "VmRSS:"):
                     print(until(key))
                 until("Disks clean")
             assert vm.wait(timeout=5) == 0
@@ -221,8 +240,8 @@ def boot(image, password, previous=None, *, writable=False, missing_state=False)
             signal.alarm(0)
             if vm.poll() is None:
                 vm.kill()
-    assert before == (digest(image), digest("data.img"))
-    print(f"USB and data hashes unchanged after {time.monotonic()-started:.1f} s.")
+    assert before == hashes()
+    print("USB firmware" if checks else "USB", f"and data hashes unchanged after {time.monotonic()-started:.1f} s.")
     return current
 
 
@@ -239,8 +258,12 @@ if __name__ == "__main__":
     if not __debug__ or os.getuid() != 1100 or Path.cwd() != Path("/var/tmp/boot"):
         raise SystemExit("Use the disposable boot launcher.")
     signal.signal(signal.SIGALRM, timeout)
-    prepare()
     password = secrets.token_urlsafe(24)
+    if Path("supervisor").is_file():
+        updates = runpy.run_path("updates.py")
+        updates["run_review"](prepare, boot, new_image, run, password)
+        raise SystemExit(0)
+    prepare()
     stick("first.img")
     ticket = boot("first.img", password)
     ticket = boot("first.img", password, ticket, writable=True)
