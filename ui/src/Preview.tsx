@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Shortcuts } from './desktop/Shortcuts'
-import type { WindowSnapshot } from './desktop/app'
+import { OpenSibling, type WindowSnapshot } from './desktop/app'
 import { Transfers, useDesktopTransfer } from './desktop/transfer'
 import { ErrorNotice } from './desktop/ErrorNotice'
 import { ContextMenu, type MenuOrigin } from './desktop/ContextMenu'
@@ -140,8 +140,10 @@ export function Preview({ apps, simulateDenied, account, initialLanguage, layout
             <Health value={health}>
               <PhoneView value={phone}>
                 {windows.map(instance => (
-                  <WindowFrame key={instance.id} instance={instance} area={area} showApps={phone ? showApps : undefined}
-                    layer={stack.indexOf(instance.id) + 1} focused={!switching && focusedId === instance.id} dispatch={dispatch} />
+                  <OpenSibling key={instance.id} value={initial => open(instance.app, initial)}>
+                    <WindowFrame instance={instance} area={area} showApps={phone ? showApps : undefined}
+                      layer={stack.indexOf(instance.id) + 1} focused={!switching && focusedId === instance.id} dispatch={dispatch} />
+                  </OpenSibling>
                 ))}
               </PhoneView>
             </Health>

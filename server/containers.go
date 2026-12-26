@@ -76,6 +76,10 @@ func (app *service) containerRequestLocked(r *http.Request, handle string) (cont
 	if !validToken(entry, r.Header.Get(csrfHeader)) {
 		return containers.Request{}, "INVALID_REQUEST_TOKEN"
 	}
+	return app.containerPrincipal(entry, handle), ""
+}
+
+func (app *service) containerPrincipal(entry session, handle string) containers.Request {
 	d := app.directory
 	digest := sha256.Sum256([]byte(handle))
 	req := containers.Request{Actor: entry.user, Session: hex.EncodeToString(digest[:]), Expires: entry.expires(), Directory: d.revision}
@@ -88,5 +92,5 @@ func (app *service) containerRequestLocked(r *http.Request, handle string) (cont
 	for _, g := range d.groups {
 		req.Groups = append(req.Groups, containers.Group{ID: g.Folder.ID, Name: g.Folder.Name, Members: g.Members})
 	}
-	return req, ""
+	return req
 }

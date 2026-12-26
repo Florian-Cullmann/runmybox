@@ -1,5 +1,6 @@
 import type { AppManifest } from '../../desktop/app'
 import { messages } from './messages'
+import { recoverWeb } from './recovery'
 import icon from './store.svg'
 
 export default {
@@ -10,5 +11,6 @@ export default {
   icon,
   requiresSession: true,
   initialSize: { width: 796, height: 630 },
-  load: () => import('./Window'),
+  recover: recoverWeb,
+  load: () => import('./App'),
 } satisfies AppManifest

@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { SessionToken } from '../../desktop/SessionToken'
 import { Language } from '../../i18n'
+import { WebLaunch } from './Web'
 import { problem, request, type Command, type Failure, type Installation, type Offer, type Review, type View } from './api'
 import { messages } from './messages'
 import styles from './Window.module.css'
@@ -97,6 +98,7 @@ function Service({ item, admin, run }: { item: Installation, admin: boolean, run
       <Title item={item} />
       <p>{instance.folder ? <Access item={item} /> : t.none} · {t.isolated}</p>
       {item.revoked && <p className={styles.issue}>{t.revoked}</p>}
+      {item.web && !item.revoked && instance.state === 'running' && <WebLaunch item={item} />}
       <span className={styles.interval}>{t.interval} · {item.interval} s</span>
       <Details item={item} />
       {admin && (instance.folder || instance.state === 'revoking') &&

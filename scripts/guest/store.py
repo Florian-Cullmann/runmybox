@@ -116,6 +116,25 @@ class Client:
         self.call(expected=401)
 
 
+def check_web(admin, member, app, embed):
+    instance = app["instance"]["id"]
+    info = "/api/v1/web-apps/" + instance
+    member.call(info, expected=403)
+    require(app["web"] and admin.call(info) == {"name": app["name"], "embed": embed}, "Wrong web policy.")
+    client = http.client.HTTPSConnection("127.0.0.1", 8443, context=admin.tls, timeout=10)
+    try:
+        client.request("GET", "/web-apps/" + instance, headers={
+            "Cookie": admin.cookie, "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Dest": "iframe" if embed else "document"})
+        page = client.getresponse()
+        policy = page.getheader("Content-Security-Policy")
+        require(page.status == 200 and "<title>" + app["name"] + "</title>" in page.read().decode()
+                and "sandbox;" in policy and ("frame-ancestors 'self'" if embed else "frame-ancestors 'none'") in policy
+                and page.getheader("X-Frame-Options") == (None if embed else "DENY"), "Unsafe web response.")
+    finally:
+        client.close()
+
+
 def probe(app, image):
     i = app["instance"]
     details, = json.loads(docker("inspect", "runmybox-" + i["id"]))
@@ -180,7 +199,13 @@ def verify(keys, image, layer):
     submit = {"action": "confirm", "token": approval["token"]}
     admin.call(body=submit)
     denied(admin, submit, 409, "REVIEW_EXPIRED")
+    member = Client("morgan", keys["morgan"])
+    running, granted = admin.call()["view"]["installed"]
+    check_web(admin, member, running, True)
+    check_web(admin, member, granted, False)
+    member.logout()
     admin.logout()
+    admin.call("/api/v1/web-apps/" + running["instance"]["id"], expected=401)
     time.sleep(1.1)
     fresh = Client("robin", keys["robin"])
     running, granted = fresh.call()["view"]["installed"]
@@ -189,9 +214,15 @@ def verify(keys, image, layer):
     probe(granted, image)
     review = fresh.call(body={"action": "withdraw", "package": granted["instance"]["id"]})["review"]
     fresh.call(body={"action": "confirm", "token": review["token"]})
+    fresh.call("/api/v1/web-apps/" + granted["instance"]["id"], expected=403)
     require(docker("ps", "-a", "--format", "{{.Names}}") == "runmybox-" + clock["instance"]["id"]
             and hashlib.sha256(note.read_bytes()).hexdigest() == before, "Withdrawal changed existing data.")
+    worker = fresh.call(body=install("worker"))["view"]["installed"][-1]
+    require(worker["id"] == "worker" and not worker.get("web"), "Unexpected launch action.")
+    fresh.call("/api/v1/web-apps/" + worker["instance"]["id"], expected=403)
+    probe(worker, image)
     fresh.logout()
+    print("Clock frame, tab-only reader, headless worker and denied web access passed.")
     print("Post-logout probes, one-use approval, service isolation and withdrawal passed.")
 
 

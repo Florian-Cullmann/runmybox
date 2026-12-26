@@ -14,6 +14,7 @@ type widgetPosition struct {
 }
 
 type desktopPreferences struct {
+	WebTabs    []string           `json:"webTabs,omitempty"`
 	MuteHealth bool               `json:"muteHealth,omitempty"`
 	Theme      string             `json:"theme,omitempty"`
 	Clock      *widgetPosition    `json:"clock,omitempty"`
@@ -36,12 +37,17 @@ func (p *desktopPreferences) valid() bool {
 	if p.Theme != "" && p.Theme != "light" && p.Theme != "dark" {
 		return false
 	}
-	pinned := make(map[string]bool, len(p.Pins))
-	for _, id := range p.Pins {
-		if !layoutAppID.MatchString(id) || pinned[id] {
-			return false
+	if len(p.WebTabs) > 100 {
+		return false
+	}
+	for _, list := range [][]string{p.Pins, p.WebTabs} {
+		seen := make(map[string]bool, len(list))
+		for _, id := range list {
+			if !layoutAppID.MatchString(id) || seen[id] {
+				return false
+			}
+			seen[id] = true
 		}
-		pinned[id] = true
 	}
 	if pos := p.Clock; pos != nil && (pos.Left < 0 || pos.Left > 1e6 || pos.Top < 0 || pos.Top > 1e6) {
 		return false
@@ -123,6 +129,12 @@ func (l desktopLayout) valid() bool {
 		}
 		if c := win.Context; c != nil && (c.Version < 1 || len(c.Data) == 0 || len(c.Data) > 4096) {
 			return false
+		}
+		if c := win.Context; win.AppID == "store" && c != nil {
+			var id string
+			if c.Version != 1 || json.Unmarshal(c.Data, &id) != nil || !generatedID.MatchString(id) {
+				return false
+			}
 		}
 	}
 	return true
