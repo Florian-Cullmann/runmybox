@@ -40,6 +40,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Review a Docker package, its permissions and its update path | [Package trust and catalog updates](development/package-trust.md) |
 | Refresh a signed sample catalog, browse offline and compare access | [Local app catalog](development/app-catalog.md) |
 | Install a reviewed local image, approve read access and check service continuity | [App Store installation](development/store-installation.md) |
+| Compare app revisions, test rollback and recover migrated records | [App upgrades and recovery](development/app-upgrades.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
 | Translate the interface, review a language pack or write a safe error message | [Localization guide](development/localization.md) |
 | Try the phone view and review touch targets | [Phone tasks and device coverage](development/phone.md) |
