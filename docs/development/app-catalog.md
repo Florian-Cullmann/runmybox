@@ -58,7 +58,7 @@ The incomplete update reports the missing package, retains catalog 1 and preserv
 | Photos at `/data/photos` | Read-only | Read/write, requires approval |
 | Local manifest | Digest matches | Download required |
 
-The example checks files named by SHA-256 under `images/`. Missing, unreadable or mismatched manifests require a download. The sample bytes model manifest availability only. Verifying actual image indexes, configuration, layers, settings and effective grants before deployment belongs to [#35](https://github.com/Florian-Cullmann/runmybox/issues/35).
+The example checks files named by SHA-256 under `images/`. Missing, unreadable or mismatched manifests require a download. The sample bytes model manifest availability only. The separate [App Store review](store-installation.md) checks an actual image index, manifest, configuration, layer, settings and effective grants before deployment.
 
 ### Check revocations
 

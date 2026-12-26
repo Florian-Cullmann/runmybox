@@ -83,6 +83,20 @@ if [[ "$2" == containers || "$2" == containers-check ]]; then
   command='sudo -n python3 /run/runmybox/containers.py containers'
 fi
 
+if [[ "$2" == store || "$2" == store-check ]]; then
+  "${guest[@]}" useradd --system --no-create-home --shell /usr/sbin/nologin -G docker boxhelper
+  "${guest[@]}" install -d -m 755 /run/runmybox
+  COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C scripts/guest store.py -C "$LIMA_HOME" container-helper store-fixture sample |
+    "${guest[@]}" tar --no-same-owner -xf - -C /run/runmybox
+  "${guest[@]}" install -m 755 /run/runmybox/{container-helper,store-fixture} /usr/local/bin/
+  "${guest[@]}" chmod 644 /run/runmybox/sample
+  if [[ "$2" == store-check ]]; then
+    "${guest[@]}" python3 -I -u /run/runmybox/store.py store-check
+    exit
+  fi
+  command='sudo -n python3 -I -u /run/runmybox/store.py store'
+fi
+
 if [[ "$2" == storage || "$2" == storage-check ]]; then
   "${guest[@]}" install -d -m 700 /run/runmybox
   COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C scripts/guest storage.py storage_worker.py storage_desktop.py |

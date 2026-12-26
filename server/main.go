@@ -10,6 +10,7 @@ import (
 	"os"
 
 	"github.com/Florian-Cullmann/runmybox/server/containers"
+	"github.com/Florian-Cullmann/runmybox/server/store"
 )
 
 func main() {
@@ -19,10 +20,14 @@ func main() {
 	shares := flag.Bool("shares", false, "serve the guest's pre-mounted SMB view")
 	mountedTransfers := flag.Bool("mounted-transfers", false, "use the guest's dedicated transfer filesystem")
 	helperFD := flag.Uint("containers-fd", 0, "private channel to the disposable container helper")
+	storeFD := flag.Uint("store-fd", 0, "private channel to the disposable store helper")
 	storageFD := flag.Uint("storage-fd", 0, "private channel to the disposable storage helper")
 	lan := flag.Bool("lan-review", false, "use the isolated persistent LAN review")
 	system := flag.Bool("system-review", false, "use the disposable signed system review")
 	flag.Parse()
+	if *storeFD != 0 && (*storeFD < 3 || !*review || *state != "" || *shares || *helperFD != 0 || *storageFD != 0 || *lan || *system) {
+		log.Fatal("Use the disposable store launcher.")
+	}
 	if os.Geteuid() == 0 || flag.NArg() != 0 || (*state == "" && (!*review || *initialize)) ||
 		(*state != "" && (*shares || *mountedTransfers || *helperFD != 0)) ||
 		(*storageFD != 0 && (*state != "" || *shares || *mountedTransfers || *helperFD != 0 || *storageFD < 3)) {
@@ -77,6 +82,12 @@ func main() {
 		app.containerCall, err = containers.Connect(uintptr(*helperFD))
 		if err != nil {
 			log.Fatal("The container helper is unavailable.")
+		}
+	}
+	if *storeFD != 0 {
+		app.storeCall, err = store.Connect(uintptr(*storeFD))
+		if err != nil {
+			log.Fatal("The store helper is unavailable.")
 		}
 	}
 	if *storageFD != 0 {

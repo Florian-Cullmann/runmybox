@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Florian-Cullmann/runmybox/server/containers"
+	"github.com/Florian-Cullmann/runmybox/server/store"
 )
 
 const (
@@ -30,6 +31,7 @@ type service struct {
 	sessions      *sessions
 	health        healthMonitor
 	containerCall func(containers.Request) containers.Reply
+	storeCall     func(store.Request) store.Result
 	storageCall   func(storageRequest) storageReply
 	fileRoutes    func(*http.ServeMux)
 	backups       *backupReview
@@ -84,6 +86,8 @@ func (app *service) handler() http.Handler {
 	app.healthRoutes(mux)
 	app.accessRoutes(mux)
 	app.storageRoutes(mux)
+	mux.HandleFunc("GET "+storePath, app.store)
+	mux.HandleFunc("POST "+storePath, app.store)
 	mux.HandleFunc("GET "+containersPath, app.containers)
 	mux.HandleFunc("POST "+containersPath, app.containers)
 	mux.HandleFunc("GET "+layoutPath, app.layout)
