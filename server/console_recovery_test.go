@@ -19,6 +19,10 @@ import (
 func TestConsoleRecovery(t *testing.T) {
 	root := t.TempDir()
 	path, slots, trust := filepath.Join(root, "accounts"), t.TempDir(), filepath.Join(root, "boot.pub")
+	// Match the private volume root provisioned by boot/init.
+	if err := os.Chmod(slots, 0700); err != nil {
+		t.Fatal(err)
+	}
 	pub, key, err := ed25519.GenerateKey(nil)
 	if err != nil || os.WriteFile(trust, pub, 0444) != nil {
 		t.Fatal("key")
@@ -73,8 +77,8 @@ func TestConsoleRecovery(t *testing.T) {
 	if _, err := media.Current(1); err == nil {
 		t.Fatal("denial changed the pending release")
 	}
-	if run("reviewer", secret, "RECOVER") != nil {
-		t.Fatal("authorized recovery refused")
+	if err := run("reviewer", secret, "RECOVER"); err != nil {
+		t.Fatal("authorized recovery refused", err)
 	}
 	state, err := media.Current(1)
 	if err != nil || !state.Interrupted || state.Failed != "0.0.2" {
@@ -104,8 +108,42 @@ func TestConsoleRecovery(t *testing.T) {
 	if warning.Acknowledged || warning.ID == 0 || !get(warning.ID).Checks[2].Acknowledged {
 		t.Fatal("warning acknowledgement failed")
 	}
-	if err = os.WriteFile(filepath.Join(path, accountFile), []byte("damaged"), 0600); err != nil {
+	// A successful password check must not authorize recovery if the store
+	// becomes unreadable while the administrator is confirming the action.
+	if err := media.Install(1, candidate, fmt.Sprintf("%x", sha256.Sum256(candidate))); err != nil {
 		t.Fatal(err)
+	}
+	atConfirmation := func(change func()) error {
+		answers := []string{"reviewer", secret}
+		return recoverAtConsole(path, slots, trust, func() (string, error) {
+			if len(answers) > 0 {
+				value := answers[0]
+				answers = answers[1:]
+				return value, nil
+			}
+			change()
+			return "RECOVER", nil
+		}, io.Discard)
+	}
+	detached := filepath.Join(root, "detached")
+	err = atConfirmation(func() {
+		if os.Rename(path, detached) != nil || os.Mkdir(path, 0700) != nil {
+			t.Fatal("simulate a replaced state directory")
+		}
+	})
+	if err != errRecover || os.Remove(path) != nil || os.Rename(detached, path) != nil {
+		t.Fatal("detached accounts were accepted or could not be reattached")
+	}
+	err = atConfirmation(func() {
+		if err := os.WriteFile(filepath.Join(path, accountFile), []byte("damaged"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if err != errRecover {
+		t.Fatal("account damage during confirmation did not stop recovery")
+	}
+	if _, err := media.Current(1); err == nil {
+		t.Fatal("changed the pending release without intact accounts")
 	}
 	if run("reviewer", secret, "RECOVER") != errRecover || out.Len() != 0 {
 		t.Fatal("corrupt store reached sign-in")

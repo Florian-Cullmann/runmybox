@@ -25,7 +25,7 @@ The [test driver](../../scripts/guest/boot/updates.py) enters the credentials an
 ## Recovery boundary
 
 - Both USB update modes include the [Linux console program](../../server/console_main_linux.go) in the RAM environment. Only the recovery test includes the fault control. PID 1 starts it unprivileged with the [system console](https://docs.kernel.org/admin-guide/devices.html) on all three standard descriptors and [terminal echo](https://man7.org/linux/man-pages/man3/termios.3.html) disabled. It has no HTTP route, shell or user-selected file path. Each prompt times out. Three unsuccessful sign-ins stop the attempt.
-- [Authorization](../../server/console_recovery.go) locks the medium and account store before reading credentials. It uses the same password verification as desktop sign-in, checks current administrator access and rechecks the account file before committing the choice.
+- [Authorization](../../server/console_recovery.go) locks the medium and account store before reading credentials. It uses the same password verification as desktop sign-in, checks current administrator access and rechecks the account file and both locked directory identities before committing the choice.
 - [Selection](../../server/update/recovery.go) verifies the active slot against its recorded digest and the boot public key before changing the selector. A full volume can prevent even this small write. Approved updates allocate 64 KiB for this case. On a space error the selector write can release that allocation and retry. A failed write stops recovery. No release or user file is removed.
 - The [system health monitor](system-health.md) measures [blocks available to the service](https://manpages.debian.org/trixie/manpages-dev/statfs.2.en.html) on the boot filesystem in this review. A 90% warning escalates at 98%. The interrupted version remains visible across restarts until a new trial succeeds. Existing browser sessions expire on restart.
 
@@ -43,7 +43,7 @@ The intervals start when the inner machine is killed. They include boot, two ref
 - Both trials rejected the ordinary member and an incorrect administrator password. The verified release was 0.0.2 each time. Both subsequent cold starts retained it without setup or another recovery prompt.
 - The admin account, member, group permissions, shared access, private note, denied private access, preferences, certificate and all 23 desktop assets matched. Old sessions failed. The read-only data image, file, drive map, ledger and boot partition retained their SHA-256 digests.
 - Both clean restarts preserved the interrupted version. At critical capacity another valid update returned HTTP 507 and left the selected release unchanged. After the last clean restart the test damaged an account block on the generated state image. The console refused access before a credential or setup prompt.
-- Focused tests also exercise cancellation, three failures, a locked or missing store, a damaged verified release, notification acknowledgement, successful retry and clearing the warning.
+- Focused tests also exercise cancellation, three failures, a locked or missing store, a detached account directory or corrupted file during confirmation, a damaged verified release, notification acknowledgement, successful retry and clearing the warning.
 
 ### Desktop evidence
 

@@ -13,6 +13,17 @@ import (
 
 var errConsole = errors.New("Recovery stopped. Check the original boot medium and account storage locally. Do not initialize a new system.")
 
+// A lock follows an open directory even when the path no longer resolves
+// to it. Never authorize a restart using accounts from a detached store.
+func recoveryDirectory(path string, lock *os.File) bool {
+	current, err := os.Lstat(path)
+	if err != nil || !privateFile(current, os.ModeDir|0700) {
+		return false
+	}
+	held, err := lock.Stat()
+	return err == nil && os.SameFile(held, current)
+}
+
 func recoverAtConsole(accounts, slots, keyPath string, readLine func() (string, error), out io.Writer) error {
 	lock, err := os.Open(slots)
 	if err != nil {
@@ -59,8 +70,11 @@ func recoverAtConsole(accounts, slots, keyPath string, readLine func() (string, 
 		if err != nil || choice != "RECOVER" {
 			return errors.New("Recovery canceled.")
 		}
-		if !d.store.unchanged() {
+		if !recoveryDirectory(accounts, d.store.lock) || !d.store.unchanged() {
 			return errRecover
+		}
+		if !recoveryDirectory(slots, lock) {
+			return errConsole
 		}
 		b, err := media.Recover()
 		if err != nil {
