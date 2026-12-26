@@ -10,15 +10,18 @@ import (
 // Command is the entire browser input. Directory and session information
 // travel only on the launcher's private channel, never in browser input.
 type Command struct {
-	Action     string `json:"action"`
-	Target     string `json:"target,omitempty"`
-	Folder     string `json:"folder,omitempty"`
-	Definition string `json:"definition,omitempty"`
-	Token      string `json:"token,omitempty"`
+	Action     string    `json:"action"`
+	Target     string    `json:"target,omitempty"`
+	Folder     string    `json:"folder,omitempty"`
+	Definition string    `json:"definition,omitempty"`
+	Token      string    `json:"token,omitempty"`
+	Mappings   *Mappings `json:"mappings,omitempty"`
+	Operation  string    `json:"operation,omitempty"`
 }
 
 func (c *Command) UnmarshalJSON(data []byte) error {
-	return object(data, map[string]any{"action": &c.Action, "target": &c.Target, "folder": &c.Folder, "definition": &c.Definition, "token": &c.Token})
+	return object(data, map[string]any{"action": &c.Action, "target": &c.Target, "folder": &c.Folder, "definition": &c.Definition,
+		"token": &c.Token, "mappings": &c.Mappings, "operation": &c.Operation})
 }
 
 type Group struct {
@@ -44,6 +47,7 @@ type Instance struct {
 	Revision   string     `json:"revision"`
 	Folder     string     `json:"folder"`
 	State      string     `json:"state"`
+	Mappings   Mappings   `json:"mappings"`
 }
 
 type Principal struct {
@@ -70,13 +74,16 @@ type Review struct {
 	Principal *Principal `json:"principal,omitempty"`
 	Before    []string   `json:"before,omitempty"`
 	After     []string   `json:"after,omitempty"`
+	Mappings  *Mappings  `json:"mappings,omitempty"`
 }
 
 type Result struct {
-	Code       string      `json:"code,omitempty"`
-	View       *View       `json:"view,omitempty"`
-	Review     *Review     `json:"review,omitempty"`
-	Definition *Definition `json:"definition,omitempty"`
+	Code        string       `json:"code,omitempty"`
+	View        *View        `json:"view,omitempty"`
+	Review      *Review      `json:"review,omitempty"`
+	Definition  *Definition  `json:"definition,omitempty"`
+	Diagnostics *Diagnostics `json:"diagnostics,omitempty"`
+	Console     string       `json:"console,omitempty"`
 }
 
 type Reply struct {

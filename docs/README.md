@@ -35,6 +35,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Create or extract ZIP files, undo a move or review permanent deletion | [File Manager actions](development/file-actions.md) |
 | Trace a file request, revoke a grant or review a privileged action | [Server access model](development/server-access.md) |
 | Install a custom image and verify data withdrawal in Debian | [Custom containers](development/custom-containers.md) |
+| Check private volumes, guest ports, logs and the app console | [Container management](development/container-management.md) |
 | Review a Docker package, its permissions and its update path | [Package trust and catalog updates](development/package-trust.md) |
 | Refresh a signed sample catalog, browse offline and compare access | [Local app catalog](development/app-catalog.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |

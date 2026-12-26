@@ -13,6 +13,13 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 {
+		console(os.Args[1])
+		return
+	}
+	if os.Getenv("PRIVATE_STATE") == "1" {
+		prepareStorage()
+	}
 	interval, _ := strconv.Atoi(os.Getenv("INTERVAL_SECONDS"))
 	if interval <= 0 {
 		interval = 1
@@ -20,7 +27,9 @@ func main() {
 	var ticks atomic.Uint64
 	go func() {
 		for range time.Tick(time.Duration(interval) * time.Second) {
-			ticks.Add(1)
+			if ticks.Add(1)%10 == 0 {
+				fmt.Println("heartbeat")
+			}
 		}
 	}()
 	note, _ := os.Open("/data/note.txt")
@@ -37,6 +46,7 @@ func main() {
 		}
 		fmt.Fprintf(w, "%d %s %d", ticks.Load(), access, interval)
 	})
+	fmt.Println("started")
 	if err := http.ListenAndServe("127.0.0.1:8080", nil); err != nil {
 		os.Exit(1)
 	}

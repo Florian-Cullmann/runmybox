@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"os/exec"
 	"strings"
@@ -29,7 +30,7 @@ func main() {
 	if host != "lima-review" || os.Geteuid() == 0 || len(os.Args) != 2 {
 		os.Exit(1)
 	}
-	d := docker{}
+	d := docker{sample: os.Args[1], ports: make(map[string]*http.Server)}
 	if !d.Available(containers.Service{Image: os.Args[1], Platform: "linux/arm64"}) {
 		os.Exit(1)
 	}
@@ -46,7 +47,10 @@ func main() {
 	}
 }
 
-type docker struct{}
+type docker struct {
+	sample string
+	ports  map[string]*http.Server
+}
 
 func invoke(args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -71,7 +75,7 @@ func (docker) Available(s containers.Service) bool {
 		image.Architecture == "arm64" && (image.Variant == "" || image.Variant == "v8") && len(image.Config.Volumes) == 0
 }
 
-func (docker) States() (map[string]string, error) {
+func (d docker) States() (map[string]string, error) {
 	raw, err := invoke("container", "ls", "--all", "--filter", "label=runmybox.review", "--format", "{{.Names}} {{.State}}")
 	if err != nil {
 		return nil, err
@@ -84,10 +88,16 @@ func (docker) States() (map[string]string, error) {
 		}
 		result[strings.TrimPrefix(name, prefix)] = state
 	}
+	for id := range d.ports {
+		if result[id] != "running" {
+			d.unpublish(id)
+		}
+	}
 	return result, nil
 }
 
 func (d docker) Remove(id string) error {
+	d.unpublish(id)
 	// Absence must be verified even after a timeout or external exit.
 	_, _ = invoke("container", "rm", "--force", prefix+id)
 	if states, err := d.States(); err != nil || states[id] != "" {
@@ -103,7 +113,7 @@ func (d docker) Start(i containers.Instance) error {
 	s := i.Definition.Services.App
 	args := []string{"run", "--detach", "--name", prefix + i.ID, "--label", "runmybox.review",
 		"--pull=never", "--platform=linux/arm64", "--network=none", "--ipc=none", "--read-only",
-		"--cap-drop=ALL", "--security-opt=no-new-privileges", "--no-healthcheck", "--log-driver=none",
+		"--cap-drop=ALL", "--security-opt=no-new-privileges", "--no-healthcheck",
 		"--pids-limit=64", "--cpus=0.5", "--memory=128m", "--memory-swap=128m",
 		"--user", fmt.Sprintf("%d:%d", i.UID, i.UID)}
 	if i.Folder != "" {
@@ -112,14 +122,32 @@ func (d docker) Start(i containers.Instance) error {
 		}
 		args = append(args, "--mount", "type=bind,src="+source+",dst=/data,readonly,bind-nonrecursive")
 	}
+	if s.Image == d.sample {
+		args = append(args, "--log-driver=json-file", "--log-opt=max-size=65536", "--log-opt=max-file=1")
+	} else {
+		args = append(args, "--log-driver=none")
+	}
+	if i.Mappings.Volume != "" {
+		args = append(args, "--env", "PRIVATE_STATE=1", "--mount", "type=bind,src="+privateDir(i)+",dst=/state,bind-nonrecursive")
+	}
 	if s.Environment != nil {
 		args = append(args, "--env", "INTERVAL_SECONDS="+s.Environment.Interval)
 	}
-	_, err := invoke(append(args, s.Image)...)
+	listener, err := d.reserve(i)
+	if err != nil {
+		return err
+	}
+	_, err = invoke(append(args, s.Image)...)
 	if err == nil {
 		if states, e := d.States(); e == nil && states[i.ID] == "running" {
+			if listener != nil {
+				d.serveHealth(i, listener)
+			}
 			return nil
 		}
+	}
+	if listener != nil {
+		listener.Close()
 	}
 	_ = d.Remove(i.ID)
 	return refused

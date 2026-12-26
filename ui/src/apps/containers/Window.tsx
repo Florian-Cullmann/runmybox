@@ -3,6 +3,7 @@ import { SessionToken } from '../../desktop/SessionToken'
 import { Language } from '../../i18n'
 import { messages } from './messages'
 import { asText, request, type Command, type Failure, type Instance, type Review, type Service, type View } from './api'
+import { Inspector, MappingForm, MappingSummary, type Inspection } from './Management'
 import styles from './Window.module.css'
 
 function useStrings() {
@@ -22,6 +23,7 @@ function Version({ item }: { item: Instance }) {
       <dt>{t.identity}</dt><dd>UID / GID {item.uid}</dd>
       <dt>{t.version}</dt><dd><code>{item.revision}</code></dd>
       <dt>{t.data}</dt><dd>{item.folder ? t.notes : t.none}</dd>
+      <dt>{t.mappings}</dt><dd><MappingSummary mappings={item.mappings} /></dd>
     </dl>
     <p>{t.limits}</p>
   </>
@@ -42,7 +44,16 @@ function Approval({ review, run }: { review: Review, run(command: Command): void
       <p>{t.rights}</p>
       <p>{t.loss}</p>
     </>}
-    {instance && <>
+    {action === 'configure' && <>
+      <p><strong>app · {instance.uid}</strong> · {instance.owner}</p>
+      <dl>
+        <dt>{t.before}</dt><dd><MappingSummary mappings={instance.mappings} /></dd>
+        <dt>{t.after}</dt><dd><MappingSummary mappings={review.mappings} /></dd>
+      </dl>
+      <p className={styles.notice}>{t.retention} {t.networkEffect}</p>
+      <details><summary>{t.details}</summary><Version item={instance} /></details>
+    </>}
+    {instance && action !== 'configure' && <>
       <p className={styles.notice}>{{
         install: t.staged, grant: t.grantEffect, revoke: t.revokeEffect,
         start: t.lifecycle, stop: t.stopEffect,
@@ -77,7 +88,7 @@ function Rights({ view, run }: { view: View, run(command: Command): void }) {
   </section>
 }
 
-function Services({ view, run }: { view: View, run(command: Command): void }) {
+function Services({ view, run }: { view: View, run(command?: Command): void }) {
   const t = useStrings()
   return <section>
     <h3>{t.services}</h3>
@@ -93,10 +104,15 @@ function Services({ view, run }: { view: View, run(command: Command): void }) {
           <strong className={state === 'running' ? styles.running : undefined}>{t[state]}</strong>
         </div>
         <p>{item.owner} · {t.data} · {item.folder ? t.notes : t.none}</p>
+        <p><MappingSummary mappings={item.mappings} /></p>
         <details><summary>{t.details}</summary><Version item={item} /></details>
+        {state === 'stopped' && view.admin && item.definition.services.app.image === view.sample &&
+          <MappingForm key={item.mappings.volume + item.mappings.port} item={item} run={run} />}
         <div className={styles.row}>
           {state === 'stopped' && view.installer &&
             <button className={styles.primary} onClick={() => run({ action: 'start', target })}>{t.start}</button>}
+          {state === 'running' && (view.admin || view.installer) &&
+            <button className={styles.primary} onClick={() => run({ action: 'inspect', target })}>{t.diagnostics}</button>}
           {(state === 'running' || state === 'failed') &&
             <button onClick={() => run({ action: 'stop', target })}>{t.stop}</button>}
           {view.admin && (revoke || state === 'stopped') &&
@@ -115,6 +131,8 @@ export default function Containers() {
   const token = useContext(SessionToken)
   const t = useStrings()
   const [view, setView] = useState<View>()
+  const [inspection, inspect] = useState<Inspection>()
+  const selected = view?.instances.find(item => item.id === inspection?.target)
   const [review, setReview] = useState<Review>()
   const [tab, select] = useState<Tab>('services')
   const [app, setApp] = useState<Service>({ image: '', platform: 'linux/arm64' })
@@ -133,6 +151,13 @@ export default function Containers() {
     const result = await request(token ?? '', command, controller.signal)
     if (controller.signal.aborted) return
     setBusy(false)
+    if (result.diagnostics && command?.target) {
+      inspect({ target: command.target, data: result.diagnostics })
+    } else if (result.console && inspection && command?.operation && command.target === inspection.target) {
+      inspect({ ...inspection, operation: command.operation, outcome: result.console })
+    } else {
+      inspect(undefined)
+    }
     setReview(result.review)
     setError(result.error)
     if (result.definition) {
@@ -143,7 +168,7 @@ export default function Containers() {
     if (result.view) {
       const next = result.view
       setView(next)
-      if (!view && next.sample) {
+      if (!view && next.installer && next.sample) {
         setApp({ image: next.sample, platform: 'linux/arm64' })
         if (!next.instances.length) select('setup')
       }
@@ -152,17 +177,20 @@ export default function Containers() {
       setView(undefined)
       select('services')
     }
-    if (content.current) content.current.scrollTop = 0
+    if (content.current && !result.console) content.current.scrollTop = 0
   }
 
   useEffect(() => {
+    inspect(undefined)
+    setReview(undefined)
+    setView(undefined)
     void run()
     return () => pending.current?.abort()
   }, [token])
 
   return <div ref={content} className={styles.window} aria-busy={busy}>
     <fieldset disabled={busy}>
-      {!review && <div className={styles.toolbar}>
+      {!review && !inspection && <div className={styles.toolbar}>
         {view && (['services', 'setup', 'access'] as const).map(key =>
           (key === 'services' || (key === 'setup' ? view.installer : view.admin)) &&
           <button key={key} aria-pressed={tab === key} onClick={() => { select(key); setError(undefined) }}>{t[key]}</button>)}
@@ -170,7 +198,8 @@ export default function Containers() {
       </div>}
       {error && <p role="alert" className={styles.error}>{t[error]}</p>}
       {busy && !view && <p role="status">{t.loading}</p>}
-      {review ? <Approval review={review} run={run} /> : view && <>
+      {inspection && selected ? <Inspector item={selected} inspection={inspection} run={run} sample={view?.sample} />
+        : review ? <Approval review={review} run={run} /> : view && <>
         {tab === 'services' && <Services view={view} run={run} />}
         {tab === 'access' && view.admin && <Rights view={view} run={run} />}
         {tab === 'setup' && view.installer && <section>
