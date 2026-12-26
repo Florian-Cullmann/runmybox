@@ -154,7 +154,7 @@ func (app *service) asset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *service) loginPage(w http.ResponseWriter, r *http.Request) {
-	handle, entry, ok := app.sessions.loginPage(cookie(r, loginCookie), cookie(r, authCookie))
+	handle, entry, ok := app.sessions.loginPage(cookie(r, loginCookie), cookie(r, authCookie), app.directory)
 	if !ok {
 		problem(w, 503, "ACCESS_UNAVAILABLE")
 		return
@@ -236,13 +236,8 @@ func (app *service) authenticateLocked(r *http.Request, handle string) (session,
 	if app.directory.unavailable() {
 		return session{}, "ACCESS_UNAVAILABLE"
 	}
-	entry, ok := store.lookup(handle)
-	if !ok || entry.owner == nil {
-		return session{}, "SIGN_IN_REQUIRED"
-	}
-	// A replacement account must never inherit an existing sign-in.
-	if app.directory.users[entry.user] != entry.owner {
-		delete(store.active, handle)
+	entry, ok := store.lookupOwner(handle, app.directory)
+	if !ok {
 		return session{}, "SIGN_IN_REQUIRED"
 	}
 	logout := r.Method == http.MethodDelete && r.URL.Path == sessionPath
@@ -306,7 +301,7 @@ func (app *service) protected(w http.ResponseWriter, r *http.Request) {
 		setCookie(w, authCookie, "")
 		// All signed-out tabs navigate to /login together. Give them one
 		// anonymous handle before they can race to replace each other's forms.
-		if login, _, ok := app.sessions.loginPage("", ""); ok {
+		if login, _, ok := app.sessions.loginPage("", "", app.directory); ok {
 			setCookie(w, loginCookie, login)
 		}
 		w.WriteHeader(http.StatusNoContent)

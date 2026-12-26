@@ -287,6 +287,31 @@ func TestOperatorToolsAccountLoss(t *testing.T) {
 	}
 }
 
+func TestOperatorToolsLockedAccountReplacement(t *testing.T) {
+	r := setup(t)
+	r.installToolDoubles()
+	d := r.app.directory
+	d.users["robin"].tools = operatorRights{terminal: true}
+	first, second := r.signIn(), r.signIn()
+	ref := r.openTerminal(first)
+	for _, auth := range []ticket{first, second} {
+		r.check(request("POST", lockPath, auth, ""), 204)
+	}
+	// Even a replacement with the same name and password needs a new login.
+	replacement := *d.users["robin"]
+	d.users["robin"] = &replacement
+	r.check(request("POST", unlockPath, first, unlockJSON), 403)
+	page := r.check(request("GET", "/login", second, ""), 200)
+	login := loginTicket(t, page.Result(), page.Body.String())
+	for _, auth := range []ticket{first, second} {
+		if _, ok := r.app.sessions.active[auth.cookie.Value]; ok {
+			t.Fatal("stale lock survived account replacement")
+		}
+		r.check(request("POST", continuePath, auth, ref), 401)
+	}
+	r.check(request("POST", api, login, credentialsJSON), 200)
+}
+
 func TestOperatorToolsRestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "state")
 	r := accountReview(t, path, true)

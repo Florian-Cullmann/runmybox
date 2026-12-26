@@ -22,7 +22,7 @@ The [handlers](../../server/operator_tools.go) use the [local session](local-ses
 - The [process viewer](../../server/processviewer/processes.go) accepts up to 256 generated rows with a positive process ID and a fixed state. Names, arguments, owner details and source errors stay out of responses.
 - The [terminal](../../server/terminal/reference.go) accepts no commands. Opening a reference replaces the previous one in that session. A check or close requires the current reference in the request body. Another session of the same account cannot reuse it.
 - Withdrawing the terminal right clears references across that account's sessions. Withdrawing process access leaves the terminal right unchanged. Locking clears only the locked session's reference. Signing in again or restoring a grant cannot revive an old reference.
-- Account disablement removes both grants. Losing a session through expiry, logout, replacement or administrative sign-out also ends its access. Neither grants nor references survive a service restart.
+- Account disablement removes both grants. Losing a session through expiry, logout, replacement or administrative sign-out also ends its access. A replacement account must sign in again, even if it has the original name and password. Neither grants nor references survive a service restart.
 
 ## How to test
 

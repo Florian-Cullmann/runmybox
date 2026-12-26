@@ -99,6 +99,20 @@ func (s *sessions) lookup(handle string) (session, bool) {
 	return entry, true
 }
 
+// A lock form and a protected request must still refer to the exact account
+// that signed in, even after a replacement with an identical name.
+func (s *sessions) lookupOwner(handle string, d *directory) (session, bool) {
+	entry, ok := s.lookup(handle)
+	if !ok || entry.owner == nil {
+		return session{}, false
+	}
+	if d.users[entry.user] != entry.owner {
+		delete(s.active, handle)
+		return session{}, false
+	}
+	return entry, true
+}
+
 func (s *sessions) issue(owner *account) (string, session) {
 	now := s.now()
 	id := rand.Text()
@@ -113,10 +127,10 @@ func (s *sessions) issue(owner *account) (string, session) {
 	return handle, entry
 }
 
-func (s *sessions) loginPage(existing, previous string) (string, session, bool) {
+func (s *sessions) loginPage(existing, previous string, d *directory) (string, session, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if entry, ok := s.lookup(previous); ok && entry.locked {
+	if entry, ok := s.lookupOwner(previous, d); ok && entry.locked {
 		return "", entry, true
 	}
 	if entry, ok := s.lookup(existing); ok && entry.user == "" {
@@ -162,7 +176,7 @@ func (s *sessions) signIn(handle, token, previous string, input credentials, d *
 	}
 	// A lock form is bound to the original handle. A stale login form
 	// cannot switch accounts while locked, even with a valid login cookie.
-	current, _ := s.lookup(previous)
+	current, _ := s.lookupOwner(previous, d)
 	if current.locked {
 		if input.Username != "" || !validToken(current, token) {
 			return "", session{}, "INVALID_REQUEST_TOKEN"
