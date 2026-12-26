@@ -130,6 +130,10 @@ func (l desktopLayout) valid() bool {
 		if c := win.Context; c != nil && (c.Version < 1 || len(c.Data) == 0 || len(c.Data) > 4096) {
 			return false
 		}
+		// Never restore a terminal reference or any process output.
+		if win.Context != nil && (win.AppID == "process-viewer" || win.AppID == "terminal") {
+			return false
+		}
 		if c := win.Context; win.AppID == "store" && c != nil {
 			var id string
 			if c.Version != 1 || json.Unmarshal(c.Data, &id) != nil || !generatedID.MatchString(id) {

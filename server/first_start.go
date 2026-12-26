@@ -103,7 +103,7 @@ func (app *service) claim(handle, token string, input setupInput) (string, sessi
 	d.onFailure = app.directory.onFailure
 	*app.directory = *d
 	clear(s.active)
-	fresh, auth := s.issue(input.Username)
+	fresh, auth := s.issue(d.users[input.Username])
 	return fresh, auth, ""
 }
 

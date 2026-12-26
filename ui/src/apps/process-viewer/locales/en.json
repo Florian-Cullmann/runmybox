@@ -1,0 +1,15 @@
+{
+  "name": "Process Viewer",
+  "scope": "Test environment",
+  "refresh": "Refresh",
+  "pid": "Process ID",
+  "state": "State",
+  "running": "Running",
+  "sleeping": "Sleeping",
+  "stopped": "Stopped",
+  "loading": "Checking access…",
+  "denied": "Process access is disabled for this session.",
+  "failed": "Could not read the process list.",
+  "empty": "No processes.",
+  "caption": "Isolated processes"
+}

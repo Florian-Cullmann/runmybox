@@ -29,6 +29,7 @@ type service struct {
 	origin        string
 	directory     *directory
 	sessions      *sessions
+	tools         operatorTools
 	health        healthMonitor
 	containerCall func(containers.Request) containers.Reply
 	storeCall     func(store.Request) store.Result
@@ -85,6 +86,7 @@ func (app *service) handler() http.Handler {
 	mux := http.NewServeMux()
 	app.healthRoutes(mux)
 	app.accessRoutes(mux)
+	app.operatorRoutes(mux)
 	app.storageRoutes(mux)
 	mux.HandleFunc("GET "+webInfoPath+"{instance}", app.webApp)
 	mux.HandleFunc("GET "+webPagePath+"{instance}", app.webApp)
@@ -152,7 +154,7 @@ func (app *service) asset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *service) loginPage(w http.ResponseWriter, r *http.Request) {
-	handle, entry, ok := app.sessions.loginPage(cookie(r, loginCookie), cookie(r, authCookie))
+	handle, entry, ok := app.sessions.loginPage(cookie(r, loginCookie), cookie(r, authCookie), app.directory)
 	if !ok {
 		problem(w, 503, "ACCESS_UNAVAILABLE")
 		return
@@ -234,8 +236,8 @@ func (app *service) authenticateLocked(r *http.Request, handle string) (session,
 	if app.directory.unavailable() {
 		return session{}, "ACCESS_UNAVAILABLE"
 	}
-	entry, ok := store.lookup(handle)
-	if !ok || entry.user == "" || app.directory.users[entry.user] == nil {
+	entry, ok := store.lookupOwner(handle, app.directory)
+	if !ok {
 		return session{}, "SIGN_IN_REQUIRED"
 	}
 	logout := r.Method == http.MethodDelete && r.URL.Path == sessionPath
@@ -245,7 +247,8 @@ func (app *service) authenticateLocked(r *http.Request, handle string) (session,
 	if r.Method != http.MethodGet && r.Method != http.MethodHead && !validToken(entry, r.Header.Get(csrfHeader)) {
 		return session{}, "INVALID_REQUEST_TOKEN"
 	}
-	if !logout && !app.directory.users[entry.user].desktop {
+	if !logout && !entry.owner.desktop {
+		store.revokeToolsLocked(entry.owner, entry.owner.tools)
 		return session{}, "ACCESS_DENIED"
 	}
 	return entry, ""
@@ -260,7 +263,7 @@ func (app *service) authorize(r *http.Request, handle string) (session, string) 
 		return session{}, code
 	}
 	if r.Method == http.MethodDelete {
-		delete(store.active, handle)
+		store.removeLocked(handle)
 		return session{}, ""
 	}
 	if r.Method == http.MethodPost {
@@ -269,6 +272,8 @@ func (app *service) authorize(r *http.Request, handle string) (session, string) 
 			entry.locked = true
 			entry.pending = nil
 			entry.files = fileActions{}
+			entry.terminal.Close()
+			entry.terminal = nil
 		} else {
 			entry.idle = store.now().Add(idleTTL)
 		}
@@ -297,7 +302,7 @@ func (app *service) protected(w http.ResponseWriter, r *http.Request) {
 		setCookie(w, authCookie, "")
 		// All signed-out tabs navigate to /login together. Give them one
 		// anonymous handle before they can race to replace each other's forms.
-		if login, _, ok := app.sessions.loginPage("", ""); ok {
+		if login, _, ok := app.sessions.loginPage("", "", app.directory); ok {
 			setCookie(w, loginCookie, login)
 		}
 		w.WriteHeader(http.StatusNoContent)
