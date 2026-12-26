@@ -138,7 +138,7 @@ Related [app, container and VM requirements](requirements.md#applications-and-vi
 **Open decisions**
 
 - **Q-21** The [package policy](development/package-trust.md) defines the source, review, permission and refresh rules. The [local catalog](development/app-catalog.md) exercises a restricted format with generated keys. Which schema, Compose fields and platforms should production support? How should releases be published and signed, and trust roots distributed and recovered?
-- **Q-22** Which Docker web interfaces support embedding in practice? How should the desktop detect a blocked embed and present the new-tab option? The [web app review](development/web-apps.md) covers two generated pages and a tab fallback. What access should built-in tools such as the terminal and process viewer require?
+- **Q-22** Which Docker web interfaces support embedding in practice? How should the desktop detect a blocked embed and present the new-tab option? The [web app review](development/web-apps.md) covers two generated pages and a tab fallback. The [upstream app tests](development/reference-services.md) check framing outside the Store. What access should built-in tools such as the terminal and process viewer require?
 - **Q-23** Given the [rollback and recovery rules](development/package-trust.md#upgrades-and-recovery), how should each app demonstrate compatibility, capture a consistent restore point and verify recovery of configuration and persistent data?
 - **Q-24** Which guest operating systems, devices and VM management operations are needed? What hardware capabilities do they depend on?
 
@@ -146,8 +146,8 @@ Related [app, container and VM requirements](requirements.md#applications-and-vi
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
-| A-10 | The reference apps can run independently of the desktop with the intended access restrictions. | Evaluate Jellyfin, Home Assistant and Pi-hole individually. Check network and storage access, opening modes, embedded window restoration where supported and continued service after browser logout. |
-| A-11 | A previous app version can be restored safely after an update changes data. | Compare documented compatibility with a controlled update and rollback using generated data. Verify both application behavior and stored contents. |
+| A-10 | The reference apps can run independently of the desktop with the intended access restrictions. | The [three ARM64 services](development/reference-services.md) responded after desktop logout. Check full client sessions, device access and window recovery through the Store before enabling installation. |
+| A-11 | A previous app version can be restored safely after an update changes data. | The [Journal review](development/app-upgrades.md) covers incompatible records. The [upstream trials](development/reference-services.md#recovery-procedure) preserve the original during a failed update. Verify app-specific migrations with later writes and a complete host restart. Verify both application behavior and stored contents. |
 
 ## Development and testing
 

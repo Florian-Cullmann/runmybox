@@ -31,4 +31,4 @@ Safari 27.2 used separate automation sessions on one Mac after a fingerprint com
 | Field reader | `DENY` and `frame-ancestors 'none'` allowed only the [new tab](../images/web-app-tab-reader.webp) | 20 → 23 ticks, read access |
 | Worker | No web action | 102 → 115 ticks, no folder access |
 
-Both tabs had an empty referrer and no opener. The closed window stayed closed after sign-in. Both guests were discarded. The checks cover generated, script-free pages on one machine. Real devices, third-party sign-in and the [reference apps](https://github.com/Florian-Cullmann/runmybox/issues/38) remain unverified.
+Both tabs had an empty referrer and no opener. The closed window stayed closed after sign-in. Both guests were discarded. The checks cover generated, script-free pages on one machine. See the [separate reference app tests](reference-services.md) for upstream services on different origins. Real devices and third-party sign-in through the Store remain unverified.

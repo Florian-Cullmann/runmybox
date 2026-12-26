@@ -3,14 +3,14 @@
 set -euo pipefail
 mode=${1:-shell}
 usage() {
-  echo 'Usage: npm run dev -- --server [check|measure|desktop|accounts|auth-check|smb|smb-check|containers|containers-check|store|store-check|versions|versions-check|storage|storage-check|lan|lan-check]' >&2
+  echo 'Usage: npm run dev -- --server [check|measure|desktop|accounts|auth-check|smb|smb-check|containers|containers-check|store|store-check|versions|versions-check|references|references-check|storage|storage-check|lan|lan-check]' >&2
   exit 2
 }
 if [[ $# -gt 1 ]]; then usage; fi
 case "$mode" in
   shell|check|measure) desktop=false; download=false ;;
   desktop|accounts|auth-check) desktop=true; download=false ;;
-  smb|smb-check|containers|containers-check|store|store-check|versions|versions-check|storage|storage-check|lan|lan-check) desktop=true; download=true ;;
+  smb|smb-check|containers|containers-check|store|store-check|versions|versions-check|references|references-check|storage|storage-check|lan|lan-check) desktop=true; download=true ;;
   *) usage ;;
 esac
 if [[ $(uname -sm) != 'Darwin arm64' ]] || ! command -v limactl >/dev/null; then
@@ -18,10 +18,10 @@ if [[ $(uname -sm) != 'Darwin arm64' ]] || ! command -v limactl >/dev/null; then
   exit 1
 fi
 
-if [[ "$mode" == storage* || "$mode" == lan* ]]; then
+if [[ "$mode" == storage* || "$mode" == lan* || "$mode" == references* ]]; then
   free=$(df -Pk "$HOME" | awk 'END {print $4}')
   if [[ ! $free =~ ^[0-9]+$ ]] || (( free < 24 * 1024 * 1024 )); then
-    echo 'Keep at least 24 GiB free before starting the storage review.' >&2
+    echo 'Keep at least 24 GiB free before starting this review.' >&2
     exit 1
   fi
 fi
@@ -91,12 +91,15 @@ guest=(limactl shell --workdir / review sudo -n)
 packages() {
   local purpose="${mode%-check}"
   if [[ "$purpose" == lan ]]; then purpose=smb; fi
-  if [[ "$purpose" == store || "$purpose" == versions ]]; then purpose=containers; fi
+  if [[ "$purpose" == store || "$purpose" == versions || "$purpose" == references ]]; then purpose=containers; fi
   "${guest[@]}" bash -s -- "$1" "$purpose" < scripts/guest/packages.sh | tail -1
 }
 if "$download"; then
   echo "Downloading ${mode%-check} packages from the Debian repositories…"
   packages fetch
+  if [[ "$mode" == references* ]]; then
+    "${guest[@]}" bash -se < scripts/guest/references/fetch.sh
+  fi
 fi
 "${guest[@]}" bash -se < scripts/guest/isolate.sh
 if "$download"; then packages install; fi
