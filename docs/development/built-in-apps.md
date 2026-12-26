@@ -109,6 +109,8 @@ Each contributor can add their column, supply a test double for desktop services
 
 If both apps need a new shared command, define it and test its routing in a separate desktop change. Link that prerequisite in both pull requests. After it lands, either app can merge first. Apps may import public desktop interfaces and shared UI components. They must never import another app's private files.
 
+The [operator tools](operator-tools.md) use the same registration boundary. [Process Viewer](../../ui/src/apps/process-viewer/manifest.ts) and [Terminal](../../ui/src/apps/terminal/manifest.ts) require a signed-in session. Each requests its own server permission. They restore window placement only. The desktop never saves process rows, command history or a live connection.
+
 ## Window lifecycle
 
 An `appId` selects code. A `windowId` selects one instance in a user's workspace. The desktop passes each component its own ID, initial context, focus state and a service object bound to that window. A call to change the title, for example, takes the new title. The desktop already knows which window to update.

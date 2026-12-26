@@ -1,0 +1,15 @@
+{
+  "name": "Prozessanzeige",
+  "scope": "Testumgebung",
+  "refresh": "Aktualisieren",
+  "pid": "Prozess-ID",
+  "state": "Status",
+  "running": "Aktiv",
+  "sleeping": "Wartend",
+  "stopped": "Angehalten",
+  "loading": "Zugriff wird geprüft …",
+  "denied": "Diese Sitzung hat keinen Zugriff auf die Prozessliste.",
+  "failed": "Prozessliste konnte nicht geladen werden.",
+  "empty": "Keine Prozesse.",
+  "caption": "Isolierte Prozesse"
+}

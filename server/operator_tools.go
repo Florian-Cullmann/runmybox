@@ -34,6 +34,7 @@ func (s *sessions) revokeToolsLocked(a *account, remove operatorRights) {
 		a.tools.terminal = false
 		for handle, entry := range s.active {
 			if entry.owner == a && entry.terminal != nil {
+				entry.terminal.Close()
 				entry.terminal = nil
 				s.active[handle] = entry
 			}
@@ -46,19 +47,28 @@ func (app *service) operatorRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST "+terminalPath, app.operatorTool)
 	mux.HandleFunc("POST "+terminalPath+"/continue", app.operatorTool)
 	mux.HandleFunc("POST "+terminalPath+"/close", app.operatorTool)
+	mux.HandleFunc("POST "+terminalPath+"/run", app.operatorTool)
 }
 
 func (app *service) operatorTool(w http.ResponseWriter, r *http.Request) {
 	// Keep references out of URLs. Continue and close take a single JSON
 	// string. No operation accepts identity, permissions or command text.
-	var id string
+	var input struct {
+		ID     string
+		Action string
+	}
 	if r.URL.RawQuery != "" || r.URL.RawPath != "" || r.Method == http.MethodHead {
 		problem(w, 400, "INVALID_REQUEST")
 		return
 	}
 	switch r.URL.Path {
 	case terminalPath + "/continue", terminalPath + "/close":
-		if !decodeInput(w, r, &id) || !generatedID.MatchString(id) {
+		if !decodeInput(w, r, &input.ID) || !generatedID.MatchString(input.ID) {
+			problem(w, 400, "INVALID_REQUEST")
+			return
+		}
+	case terminalPath + "/run":
+		if !decodeInput(w, r, &input) || !generatedID.MatchString(input.ID) || !terminal.Supported(input.Action) {
 			problem(w, 400, "INVALID_REQUEST")
 			return
 		}
@@ -68,7 +78,7 @@ func (app *service) operatorTool(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	result, code := app.operatorOperation(r, id)
+	result, code := app.operatorOperation(r, input.ID, input.Action)
 	switch code {
 	case "":
 		if result == nil {
@@ -86,9 +96,9 @@ func (app *service) operatorTool(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Serialize these bounded, in-memory operations with login, lock, logout
+// Serialize bounded local operations with login, lock, logout
 // and policy changes. Never read or write to the network while holding mu.
-func (app *service) operatorOperation(r *http.Request, id string) (any, string) {
+func (app *service) operatorOperation(r *http.Request, id, action string) (any, string) {
 	s := app.sessions
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -122,6 +132,9 @@ func (app *service) operatorOperation(r *http.Request, id string) (any, string) 
 		return nil, "ACCESS_DENIED"
 	}
 	if r.URL.Path == terminalPath {
+		entry.terminal.Close()
+		entry.terminal = nil
+		s.active[handle] = entry
 		ref := app.tools.terminal.Start()
 		if ref == nil {
 			return nil, "ACCESS_UNAVAILABLE"
@@ -134,12 +147,20 @@ func (app *service) operatorOperation(r *http.Request, id string) (any, string) 
 	if current == nil || current.ID() != id {
 		return nil, "ACCESS_DENIED"
 	}
-	if r.URL.Path == terminalPath+"/continue" {
+	if r.URL.Path == terminalPath+"/run" {
+		if output, ok := current.Run(action); ok {
+			return struct {
+				Output string `json:"output"`
+			}{output}, ""
+		}
+		code = "ACCESS_UNAVAILABLE"
+	} else if r.URL.Path == terminalPath+"/continue" {
 		if current.Continue() {
 			return nil, ""
 		}
 		code = "ACCESS_UNAVAILABLE"
 	}
+	entry.terminal.Close()
 	entry.terminal = nil
 	s.active[handle] = entry
 	return nil, code

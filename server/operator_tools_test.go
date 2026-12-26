@@ -34,11 +34,12 @@ func (r *review) installToolDoubles() *toolCalls {
 			calls.reads++
 			return []processviewer.Row{{PID: 73, State: "running"}}, nil
 		},
-		terminal: func() terminal.Probe {
+		terminal: func() *terminal.Connection {
 			calls.opens++
-			return func() bool {
-				calls.probes++
-				return true
+			return &terminal.Connection{
+				Alive: func() bool { calls.probes++; return true },
+				Run:   func(string) (string, bool) { return "/", true },
+				Stop:  func() {},
 			}
 		},
 	}
@@ -396,9 +397,11 @@ func TestOperatorToolsUnavailable(t *testing.T) {
 			t.Fatal("returned untrusted process information")
 		}
 	}
-	r.app.tools.terminal = func() terminal.Probe { return nil }
+	r.app.tools.terminal = func() *terminal.Connection { return nil }
 	r.check(request("POST", terminalPath, auth, ""), 503)
-	r.app.tools.terminal = func() terminal.Probe { return func() bool { return false } }
+	r.app.tools.terminal = func() *terminal.Connection {
+		return &terminal.Connection{Alive: func() bool { return false }, Run: func(string) (string, bool) { return "", false }, Stop: func() {}}
+	}
 	ref := r.openTerminal(auth)
 	r.check(request("POST", continuePath, auth, ref), 503)
 	r.check(request("POST", continuePath, auth, ref), 403)

@@ -78,6 +78,12 @@ func newSessions() *sessions {
 	return &sessions{key: []byte(rand.Text()), active: make(map[string]session), now: time.Now}
 }
 
+// Callers hold mu. No sign-out path may leave a running terminal behind.
+func (s *sessions) removeLocked(handle string) {
+	s.active[handle].terminal.Close()
+	delete(s.active, handle)
+}
+
 func (s *sessions) signature(id string) string {
 	mac := hmac.New(sha256.New, s.key)
 	mac.Write([]byte(id))
@@ -93,7 +99,7 @@ func (s *sessions) lookup(handle string) (session, bool) {
 	}
 	entry, ok := s.active[handle]
 	if !ok || !s.now().Before(entry.expires()) {
-		delete(s.active, handle)
+		s.removeLocked(handle)
 		return session{}, false
 	}
 	return entry, true
@@ -107,7 +113,7 @@ func (s *sessions) lookupOwner(handle string, d *directory) (session, bool) {
 		return session{}, false
 	}
 	if d.users[entry.user] != entry.owner {
-		delete(s.active, handle)
+		s.removeLocked(handle)
 		return session{}, false
 	}
 	return entry, true
@@ -139,7 +145,7 @@ func (s *sessions) loginPage(existing, previous string, d *directory) (string, s
 	// Avoid unbounded growth from anonymous page loads.
 	for id, entry := range s.active {
 		if !s.now().Before(entry.expires()) {
-			delete(s.active, id)
+			s.removeLocked(id)
 		}
 	}
 	if len(s.active) >= 512 {
@@ -194,9 +200,9 @@ func (s *sessions) signIn(handle, token, previous string, input credentials, d *
 	}
 	s.attempts-- // A successful login must not reset other users' failures.
 	if !current.locked {
-		delete(s.active, handle)
+		s.removeLocked(handle)
 	}
-	delete(s.active, previous)
+	s.removeLocked(previous)
 	fresh, auth := s.issue(a)
 	return fresh, auth, ""
 }

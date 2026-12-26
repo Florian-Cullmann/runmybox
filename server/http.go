@@ -263,7 +263,7 @@ func (app *service) authorize(r *http.Request, handle string) (session, string) 
 		return session{}, code
 	}
 	if r.Method == http.MethodDelete {
-		delete(store.active, handle)
+		store.removeLocked(handle)
 		return session{}, ""
 	}
 	if r.Method == http.MethodPost {
@@ -272,6 +272,7 @@ func (app *service) authorize(r *http.Request, handle string) (session, string) 
 			entry.locked = true
 			entry.pending = nil
 			entry.files = fileActions{}
+			entry.terminal.Close()
 			entry.terminal = nil
 		} else {
 			entry.idle = store.now().Add(idleTTL)

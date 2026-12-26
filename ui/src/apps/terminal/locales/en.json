@@ -1,0 +1,17 @@
+{
+  "name": "Terminal",
+  "scope": "Isolated test shell",
+  "intro": "No network or server files. Only the listed commands are available.",
+  "connect": "Open terminal",
+  "connecting": "Connecting…",
+  "disconnect": "End session",
+  "connected": "Connected",
+  "command": "Command",
+  "run": "Run",
+  "denied": "This session has no terminal access.",
+  "failed": "Terminal unavailable. Reconnect to try again.",
+  "ended": "Session ended.",
+  "unknown": "Choose a listed command.",
+  "history": "Terminal output",
+  "actions": "Available commands"
+}

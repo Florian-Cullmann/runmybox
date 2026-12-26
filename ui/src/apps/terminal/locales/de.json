@@ -1,0 +1,17 @@
+{
+  "name": "Terminal",
+  "scope": "Isolierte Testumgebung",
+  "intro": "Kein Netzwerk oder Zugriff auf Serverdateien. Nur die angezeigten Befehle sind verfügbar.",
+  "connect": "Terminal öffnen",
+  "connecting": "Verbindung wird aufgebaut …",
+  "disconnect": "Sitzung beenden",
+  "connected": "Verbunden",
+  "command": "Befehl",
+  "run": "Ausführen",
+  "denied": "Diese Sitzung hat keinen Terminalzugriff.",
+  "failed": "Terminal nicht verfügbar. Stelle die Verbindung erneut her.",
+  "ended": "Sitzung beendet.",
+  "unknown": "Wähle einen der angezeigten Befehle.",
+  "history": "Terminalausgabe",
+  "actions": "Verfügbare Befehle"
+}

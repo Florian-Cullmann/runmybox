@@ -57,7 +57,7 @@ func (app *service) containerOperation(r *http.Request, c containers.Command) co
 	reply := app.containerCall(req)
 	for id, other := range s.active {
 		if slices.Contains(reply.SignOut, other.user) {
-			delete(s.active, id)
+			s.removeLocked(id)
 		}
 	}
 	if _, ok := s.active[handle]; !ok {

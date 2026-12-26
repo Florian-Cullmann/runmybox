@@ -1,5 +1,5 @@
 // Package processviewer defines the bounded, read-only process view.
-// There is no system process source.
+// Only the disposable review supplies a source from its own PID namespace.
 package processviewer
 
 import "slices"

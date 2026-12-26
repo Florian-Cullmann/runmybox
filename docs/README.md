@@ -22,7 +22,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Install two offline releases and return automatically after a failed start | [System updates](development/system-updates.md) |
 | Recover an interrupted update without the desktop | [Local recovery at the server console](development/console-recovery.md) |
 | Sign in offline, check session expiry and sign out in Safari | [Local sessions](development/local-sessions.md) |
-| Test separate process and terminal permissions without running a shell | [Operator tool access](development/operator-tools.md) |
+| Inspect isolated processes and revoke a restricted test terminal | [Operator tool access](development/operator-tools.md) |
 | Change the theme or wallpaper and check account isolation | [Personalization](development/desktop-layout.md#personalization) |
 | Move and reset icons with a pointer or keyboard | [Desktop shortcuts](development/desktop-layout.md#desktop-shortcuts) |
 | Recover an unsaved text draft across sessions | [Text Editor](development/editor-drafts.md) |

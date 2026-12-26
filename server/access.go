@@ -133,7 +133,7 @@ func (app *service) accessOperation(r *http.Request, input any) (any, string) {
 		}
 		for id, other := range s.active {
 			if slices.Contains(pending.Lose, other.user) {
-				delete(s.active, id)
+				s.removeLocked(id)
 			}
 		}
 	default:
