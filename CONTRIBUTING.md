@@ -37,6 +37,7 @@ To review [local sign-in](docs/development/local-sessions.md#how-to-test), also 
 - **Persistent files.** Run `npm run dev -- --server lan-check` with 24 GiB free for the [isolated LAN review](docs/development/persistent-lan.md#how-to-test). Expect matching files after reboot, blocked access after revocation and no writes below a missing mount.
 - **Storage.** Follow the [guided expansion review](docs/development/storage-expansion.md#how-to-test). Run `npm run dev -- --server storage-check` with 24 GiB free for a fresh virtual RAID5 pool. Expect no writes on cancellation and matching files and permissions after expansion.
 - **Custom containers.** Run `go test ./server/containers && go test ./server -run TestContainers` and `npm test -- apps/containers`. The [container review](docs/development/custom-containers.md#how-to-test) uses Debian packages, generated data and a separate Docker helper in the disposable guest.
+- **Reference services.** Use `python3 -B -m unittest discover -s scripts/guest/references` for the local guards. With 24 GiB free, `npm run dev -- --server references-check` downloads six pinned images and checks [three upstream apps](docs/development/reference-services.md#how-to-test) in isolated Debian. Expect a verified restart after each interrupted update.
 - **Documentation.** Follow the changed links and instructions from a contributor's perspective. Update the quickstart when prerequisites, commands or expected results change.
 
 ## Find a small first contribution
