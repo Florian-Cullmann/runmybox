@@ -9,6 +9,7 @@ interface State {
   current: string
   previous?: string
   failed?: string
+  interrupted?: boolean
   health: 'ready'
 }
 interface Proposal { target: string, token: string, size: number, sha256: string }
@@ -91,7 +92,7 @@ export default function Panel(navigation: Navigation) {
         {!state && session && problem && problem !== 'denied' && problem !== 'disabled' &&
           <button onClick={() => send()}>{t.refresh}</button>}
         {state && <>
-          {state.failed && <p role="alert">{t.failed.replace('{version}', state.failed)}</p>}
+          {state.failed && <p role="alert">{(state.interrupted ? t.interrupted : t.failed).replace('{version}', state.failed)}</p>}
           <div className={styles.card}>
             <div className={styles.line}>
               <strong>RunMyBox {state.current}</strong>

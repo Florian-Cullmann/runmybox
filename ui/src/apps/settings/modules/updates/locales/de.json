@@ -5,6 +5,7 @@
   "current": "Aktive Version",
   "previous": "Vorherige Version",
   "ready": "Dienst bereit",
+  "interrupted": "Update auf {version} unterbrochen. Die letzte geprüfte Version läuft.",
   "failed": "Version {version} konnte nicht starten. Die letzte funktionierende Version läuft wieder.",
   "choose": "Update-Datei auswählen",
   "offline": "Signierte .rmb-Datei auswählen. Die Installation erfordert einen Neustart.",

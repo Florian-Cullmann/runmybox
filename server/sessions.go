@@ -167,12 +167,8 @@ func (s *sessions) signIn(handle, token, previous string, input credentials, d *
 	if !s.attempt() {
 		return "", session{}, "TOO_MANY_ATTEMPTS"
 	}
-	a, known := d.users[input.Username]
-	if !known {
-		// Do the same work even with no accounts or no fixture users.
-		a = &account{salt: rand.Text(), verifier: make([]byte, sha256.Size)}
-	}
-	if !hmac.Equal(derivePassword(a.salt, input.Password), a.verifier) || !known || !a.desktop {
+	a := d.authenticateAccount(input.Username, input.Password)
+	if a == nil {
 		return "", session{}, "SIGN_IN_FAILED"
 	}
 	s.attempts-- // A successful login must not reset other users' failures.
@@ -186,4 +182,16 @@ func (s *sessions) signIn(handle, token, previous string, input credentials, d *
 
 func validToken(entry session, token string) bool {
 	return token != "" && hmac.Equal([]byte(entry.csrf), []byte(token))
+}
+
+func (d *directory) authenticateAccount(username, password string) *account {
+	a, known := d.users[username]
+	if !known {
+		// Do the same work even with no accounts or no fixture users.
+		a = &account{salt: rand.Text(), verifier: make([]byte, sha256.Size)}
+	}
+	if !hmac.Equal(derivePassword(a.salt, password), a.verifier) || !known || !a.desktop {
+		return nil
+	}
+	return a
 }

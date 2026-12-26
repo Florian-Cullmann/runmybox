@@ -26,25 +26,7 @@ func TestSystemUpdateRequiresCurrentAdminAndSpecificApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer media.Close()
-	var buf bytes.Buffer
-	writer := zip.NewWriter(&buf)
-	for _, name := range []string{"index.html", "assets/test.js"} {
-		w, err := writer.Create(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		fmt.Fprint(w, "sample")
-	}
-	if err := writer.Close(); err != nil {
-		t.Fatal(err)
-	}
-	image := func(n uint32) []byte {
-		b, err := update.Pack(key, update.Platform(), n, 1, []byte("sample"), buf.Bytes())
-		if err != nil {
-			t.Fatal(err)
-		}
-		return b
-	}
+	image := testImages(t, key)
 	if err = media.Initialize(image(1)); err != nil {
 		t.Fatal(err)
 	}
@@ -110,5 +92,28 @@ func TestSystemUpdateRequiresCurrentAdminAndSpecificApproval(t *testing.T) {
 	b, err := media.Start()
 	if err != nil || b.Version != 2 || !b.Trial {
 		t.Fatal("missing staged release", err)
+	}
+}
+
+func testImages(t *testing.T, key ed25519.PrivateKey) func(uint32) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	writer := zip.NewWriter(&buf)
+	for _, name := range []string{"index.html", "assets/test.js"} {
+		w, err := writer.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprint(w, "sample")
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return func(n uint32) []byte {
+		b, err := update.Pack(key, update.Platform(), n, 1, []byte("sample"), buf.Bytes())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
 	}
 }

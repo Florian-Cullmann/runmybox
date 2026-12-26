@@ -197,3 +197,67 @@ func TestPreflightPreservesRunningImage(t *testing.T) {
 		t.Fatal("substituted media accepted")
 	}
 }
+
+func TestConsoleOnlySelectsLastVerifiedSlot(t *testing.T) {
+	for _, stage := range []string{"pending", "trying", "damaged stable", "no update"} {
+		t.Run(stage, func(t *testing.T) {
+			m, build, _ := fixture(t)
+			install := func(n uint32) {
+				raw := build(n)
+				if err := m.Install(n-1, raw, digest(raw)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			install(2)
+			b, err := m.Start()
+			if err != nil || m.Confirm(b) != nil {
+				t.Fatal("cannot confirm second release")
+			}
+			if stage != "no update" {
+				install(3)
+			}
+			if stage == "trying" {
+				if b, err = m.Start(); err != nil || !b.Trial || b.Version != 3 {
+					t.Fatal("missing trial")
+				}
+			}
+			if stage == "damaged stable" {
+				before, _ := m.read("selector", 2048)
+				if m.dir.WriteFile("B.rmb", []byte("damaged"), 0600) != nil {
+					t.Fatal("fixture")
+				}
+				if _, err := m.Recover(); err == nil {
+					t.Fatal("damaged slot selected")
+				}
+				after, err := m.read("selector", 2048)
+				if err != nil || !bytes.Equal(before, after) {
+					t.Fatal("changed selector without a fallback")
+				}
+				return
+			}
+			if b, err = m.Recover(); err != nil || b.Version != 2 || b.Trial {
+				t.Fatal("recovery", err)
+			}
+			if b, err = m.Start(); err != nil || b.Version != 2 || b.Trial {
+				t.Fatal("unexpected restart", err)
+			}
+			s, err := m.Current(2)
+			if err != nil || s.Interrupted != (stage != "no update") {
+				t.Fatal("wrong warning", err)
+			}
+			if stage != "no update" {
+				if s.Failed != Version(3) {
+					t.Fatal("missing interrupted version")
+				}
+				install(3)
+				b, err = m.Start()
+				if err != nil || m.Confirm(b) != nil {
+					t.Fatal("retry failed")
+				}
+				if s, err = m.Current(3); err != nil || s.Interrupted || s.Failed != "" {
+					t.Fatal("stale warning")
+				}
+			}
+		})
+	}
+}

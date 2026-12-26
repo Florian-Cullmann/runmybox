@@ -14,9 +14,9 @@ const healthPath = "/api/v1/health"
 // Only fixed resource and state codes cross the desktop boundary. Empty
 // readings mean no source is configured. Unknown readings cannot clear a fault.
 type healthReading struct {
-	source                 string
-	capacity, available    int64
-	drive, service, backup string
+	source                         string
+	capacity, available            int64
+	drive, service, backup, update string
 }
 
 type healthCheck struct {
@@ -50,6 +50,18 @@ type healthMonitor struct {
 func (app *service) readHealthLocked(handle string, entry session) healthReading {
 	if app.health.sample != nil {
 		return app.health.sample()
+	}
+	if app.updates != nil {
+		reading := healthReading{source: "boot", service: "critical"}
+		capacity, available, fallback, err := app.updates.media.Health(app.updates.running)
+		if err == nil {
+			reading.service, reading.update = "ok", "ok"
+			if fallback {
+				reading.update = "warning"
+			}
+			reading.capacity, reading.available = capacity, available
+		}
+		return reading
 	}
 	if app.storageCall != nil {
 		reading := healthReading{source: "pool", drive: "unknown", service: "critical"}
@@ -107,9 +119,12 @@ func (m *healthMonitor) observe(r healthReading, now time.Time) healthView {
 			space = "ok"
 		}
 	}
-	for _, sample := range []struct{ resource, level string }{
-		{"space", space}, {"drive", r.drive}, {"service", r.service}, {"backup", r.backup},
-	} {
+	type signal struct{ resource, level string }
+	signals := []signal{{"space", space}, {"drive", r.drive}, {"service", r.service}, {"backup", r.backup}}
+	if r.source == "boot" {
+		signals = []signal{{"space", space}, {"service", r.service}, {"update", r.update}}
+	}
+	for _, sample := range signals {
 		resource, level := sample.resource, sample.level
 		prev, exists := m.last[resource]
 		active := level == "warning" || level == "critical"

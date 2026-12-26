@@ -1,8 +1,8 @@
 #!/bin/bash
 # Host launcher for the isolated UEFI boot and replacement review.
 set -euo pipefail
-if [[ $# -lt 1 || $# -gt 2 || ${1-} != --confirm-disposable-images || ($# == 2 && ${2-} != --updates) || $(uname -sm) != 'Darwin arm64' ]]; then
-  echo 'Use bash scripts/guest/boot.sh --confirm-disposable-images [--updates] on Apple silicon.' >&2
+if [[ $# -lt 1 || $# -gt 2 || ${1-} != --confirm-disposable-images || ($# == 2 && ${2-} != --updates && ${2-} != --recovery) || $(uname -sm) != 'Darwin arm64' ]]; then
+  echo 'Use bash scripts/guest/boot.sh --confirm-disposable-images [--updates|--recovery] on Apple silicon.' >&2
   echo 'Creates, formats and discards generated images inside a fresh Debian guest.' >&2
   exit 2
 fi
@@ -47,6 +47,13 @@ if [[ $# == 2 ]]; then
   build_dir=$(mktemp -d)
   bash scripts/guest/build-releases.sh linux "$build_dir"
   artifacts=(-C "$build_dir/releases" ui/dist boot.pub supervisor packages media)
+  GOPROXY=off GOTOOLCHAIN=local GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -tags console_review -trimpath -buildvcs=false -ldflags='-s -w' \
+    -o "$build_dir/releases/recover" ./server
+  artifacts+=(recover)
+  if [[ $2 == --recovery ]]; then
+    touch "$build_dir/releases/recovery-test"
+    artifacts+=(recovery-test)
+  fi
   packages+=(linux-image-arm64)
 else
   GOPROXY=off GOTOOLCHAIN=local GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags='-s -w' \

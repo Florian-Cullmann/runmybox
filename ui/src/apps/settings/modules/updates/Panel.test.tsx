@@ -61,3 +61,9 @@ it('shows no version or file input to an ordinary user', async () => {
   expect(document.querySelector('input[type=file]')).toBeNull()
   expect(screen.queryByText('Service ready')).toBeNull()
 })
+
+it('distinguishes an interrupted update from an unbootable release after local recovery', async () => {
+  show([Response.json({ ...current, failed: '0.0.3', interrupted: true })])
+  expect((await screen.findByRole('alert')).textContent).toContain('Update to 0.0.3 was interrupted')
+  expect(screen.getByText('RunMyBox 0.0.2')).toBeTruthy()
+})

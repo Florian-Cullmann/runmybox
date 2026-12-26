@@ -44,14 +44,29 @@ if [ -x /supervisor ]; then
   chmod 700 /ram /media
   sha256sum /data/ledger.json /data/drives.json
 fi
+if [ -x /recover ]; then echo 'Choose resume or recover for local administrator recovery.'; fi
 echo 'Boot mode?'
 read -t 25 -r mode
 case "$mode" in
   initialize) set -- -initialize ;;
   resume) set -- ;;
+  recover) [ -x /recover ] ;;
   *) exit 1 ;;
 esac
 mount -t ext4 -o nodev,nosuid,noexec "$state" /state
+if [ "$mode" = recover ]; then
+  /bin/setpriv --reuid=1100 --regid=1100 --clear-groups --no-new-privs /recover
+  if [ -f /recovery-test ]; then
+    if [ -f /media/test-fill ]; then
+      [ ! -e /media/.recovery-space ]
+      echo 'Recovery allocation used.'
+    else
+      [ -f /media/.recovery-space ]
+      echo 'Recovery allocation intact.'
+    fi
+  fi
+  mode=resume
+fi
 mkfifo /run/input
 exec 3<>/run/input
 if [ -x /supervisor ]; then
@@ -74,6 +89,20 @@ chown 1101 "$port"
   socat "$port" TCP4:127.0.0.1:8443 &
 echo 'Client ready'
 read -t 180 -r command
+if [ "$command" = exhaust ] && [ -f /recovery-test ]; then
+  # The private review stream can fill only this generated 64 MiB volume.
+  # Run as the service UID so ext4 reserved root blocks stay inaccessible.
+  code=0
+  wait "$server" || code=$?
+  [ "$code" = 42 ] && [ -f /media/.recovery-space ] && [ ! -e /media/test-fill ] || exit 1
+  /bin/setpriv --reuid=1100 --regid=1100 --clear-groups --no-new-privs \
+    dd if=/dev/zero of=/media/test-fill bs=1024 count=65536 conv=fsync && exit 1
+  sync
+  [ "$(df -Pk /media | awk 'END {print $4}')" = 0 ]
+  echo 'Boot volume full. No desktop.'
+  read -t 25 -r command
+  exit 1
+fi
 [ "$command" = shutdown ]
 grep -E '^(MemTotal|MemAvailable):' /proc/meminfo
 if [ ! -x /supervisor ]; then grep -E '^(VmRSS|VmHWM):' "/proc/$server/status"; fi

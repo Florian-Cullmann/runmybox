@@ -46,24 +46,64 @@ def stick(new_image, run):
 
 
 class Checks:
-    def __init__(self):
+    def __init__(self, recovery=False):
+        self.recovery = recovery
         self.member = secrets.token_hex(18)
         self.baseline = None
         self.stopped = None
         self.round = 0
 
     def current(self):
-        return "0.0." + str(min(self.round + 1, 3))
+        return "0.0." + str(min(self.round + 1, 2 if self.recovery else 3))
+
+    def target(self):
+        if self.recovery:
+            return {0: 2, 1: 3, 3: 3}.get(self.round)
+        return self.round + 2 if self.round < 3 else None
+
+    def console(self, until, send, password):
+        for name, value in (("member", self.member), ("reviewer", secrets.token_hex(18)), ("reviewer", password)):
+            until("Administrator name")
+            send(name)
+            until("Administrator password")
+            send(value)
+            if value != password:
+                until("Administrator sign-in failed.")
+        until("Type RECOVER")
+        send("RECOVER")
+        until("Starting verified version " + self.current())
+        print(until("Recovery allocation used." if self.round == 4 else "Recovery allocation intact."))
+        print("Member and wrong password refused. Local administrator approved recovery.")
+
+    def check_recovery(self, request, state):
+        assert state["failed"] == "0.0.3" and state["interrupted"]
+        health = json.loads(request("GET", "/api/v1/health"))
+        assert health["source"] == "boot"
+        levels = {x["resource"]: x["level"] for x in health["checks"]}
+        assert levels["service"] == "ok" and levels["update"] == "warning"
+        if self.round >= 4:
+            assert levels["space"] == "critical" and health["used"] >= 98
+            package = Path("packages/0.0.3.rmb").read_bytes()
+            assert json.loads(request("POST", UPDATES + "/review", package, 507))["code"] == "NOT_ENOUGH_SPACE"
+            assert json.loads(request("GET", UPDATES)) == state
+        else:
+            assert levels["space"] == "ok"
+        print("Interrupted update warning verified. Boot volume", health["used"], "%", levels["space"])
+
 
     def verify(self, request, headers, access):
         state = json.loads(request("GET", UPDATES))
         assert state["current"] == self.current() and state["health"] == "ready"
-        if self.round in (1, 2):
+        if self.recovery and self.round >= 2:
+            self.check_recovery(request, state)
+        elif self.round in (1, 2):
             assert state["previous"] == "0.0." + str(self.round)
-        if self.round == 3:
+        elif self.round == 3:
             assert state["failed"] == "0.0.4"
         if self.stopped:
-            print("Approval to verified desktop", round(time.monotonic() - self.stopped, 3), "s")
+            label = "Interruption" if self.recovery and self.round in (2, 4) else "Approval"
+            print(label, "to verified desktop", round(time.monotonic() - self.stopped, 3), "s")
+            self.stopped = None
         print("Healthy", state["current"], "prior", state.get("previous"), "failed", state.get("failed"))
 
         if not self.round:
@@ -93,7 +133,7 @@ class Checks:
         request("POST", UPDATES + "/install", {"token": "unauthorized"}, 403)
         headers.update(admin)
         print("Both accounts, grant, private denial and admin-only installation verified.")
-        if self.round == 3:
+        if self.target() is None:
             return
 
         def review(name, status):
@@ -105,7 +145,7 @@ class Checks:
             assert review("migration", 409)["code"] == "INCOMPATIBLE"
             assert json.loads(request("GET", UPDATES)) == state
             print("Bad signature and incompatible migration refused. Running system unchanged.")
-        target = "0.0." + str(self.round + 2)
+        target = "0.0." + str(self.target())
         proposal = review(target, 200)
         assert proposal["target"] == target
         raw = Path("packages", target + ".rmb").read_bytes()
@@ -119,6 +159,21 @@ class Checks:
 def run_review(prepare, boot, new_image, run, password):
     prepare(updates=True)
     stick(new_image, run)
+    if Path("recovery-test").is_file():
+        checks = Checks(recovery=True)
+        previous = None
+        # Confirm 0.0.2. Interrupt 0.0.3 on trial start, recover, reboot,
+        # repeat at full capacity and verify another clean restart.
+        for checks.round in range(6):
+            if checks.round == 2:
+                boot(USB, password, previous, writable=True, checks=checks, fault="trial")
+            fault = "exhaust" if checks.round == 3 else None
+            previous = boot(USB, password, previous, writable=True, checks=checks, fault=fault)
+        # Last negative case, damage only the generated account block.
+        run("debugfs", "-w", "-R", "punch /local/accounts/accounts 0 0", "state.img")
+        boot(USB, password, previous, writable=True, checks=checks, fault="accounts")
+        print("Both interruptions, console recovery, clean starts and damaged account refusal passed.")
+        return
     checks = Checks()
     previous = None
     for checks.round in range(4):

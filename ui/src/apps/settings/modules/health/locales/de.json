@@ -8,6 +8,7 @@
   "unavailable": "Die Prüfung ist fehlgeschlagen. Aktualisiere die Ansicht für den aktuellen Stand.",
   "simulation": "Simulierte Signale",
   "pool": "Testpool · Letzte Kapazitätsmessung",
+  "boot": "Bootmedium",
   "folders": "Lokaler Ordnerspeicher",
   "thresholds": "Warnung ab 90 % · Kritisch ab 98 %",
   "used": "{percent} belegt",

@@ -1,3 +1,5 @@
+//go:build !console_review
+
 // The offline desktop serves the existing disposable review or a local account store.
 package main
 

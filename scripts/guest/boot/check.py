@@ -162,11 +162,13 @@ def counters(control, send, checks):
         command("quit")
 
 
-def boot(image, password, previous=None, *, writable=False, missing_state=False, checks=None):
+def boot(image, password, previous=None, *, writable=False, missing_state=False, checks=None, fault=None):
     def hashes():
         return (updates["firmware_hash"]() if checks else digest(image)), digest("data.img")
     before = hashes()
     mode = "resume" if previous else "initialize"
+    if checks and checks.recovery and fault != "trial" and (checks.round in (2, 4) or fault == "accounts"):
+        mode = "recover"
     # On a single controlled restart, allow writes to the generated stick to
     # distinguish observed behavior from enforced write protection.
     protection = "off" if writable else "on"
@@ -198,6 +200,10 @@ def boot(image, password, previous=None, *, writable=False, missing_state=False,
         try:
             def until(marker):
                 for line in vm.stdout:
+                    if checks and (password in line or checks.member in line):
+                        raise RuntimeError("Credential echoed on console")
+                    if fault == "accounts" and any(word in line for word in ("Administrator name", "One-time setup code", "Open https://")):
+                        raise RuntimeError("Damaged accounts reached sign-in")
                     if checks and any(word in line for word in ("insmod:", "Trial failed", "unavailable", "mount:", "not found", "failed:", "error:", "permission denied")):
                         print("Boot diagnostic", line.strip()[:160])
                     if marker in line:
@@ -208,6 +214,13 @@ def boot(image, password, previous=None, *, writable=False, missing_state=False,
 
             def send(command):
                 print(command, file=vm.stdin, flush=True)
+
+            def interrupt():
+                vm.kill()
+                assert vm.wait(timeout=5) == -signal.SIGKILL
+                checks.stopped = time.monotonic()
+                assert before == hashes()
+                print("Interrupted", fault, "with unchanged boot and data hashes.")
 
             until("UEFI QEMU QEMU USB")
             if missing_state:
@@ -222,6 +235,18 @@ def boot(image, password, previous=None, *, writable=False, missing_state=False,
                         assert until("/data/" + name).split()[0] == digest("files/" + name)
                 until("Boot mode?")
                 send(mode)
+                if fault == "trial":
+                    until("Starting trial 0.0.3")
+                    interrupt()
+                    return
+                if fault == "accounts":
+                    until("check the original state directory and permissions locally. Do not initialize again.")
+                    until("Repair or restore its account store locally before choosing resume.")
+                    until("Boot check stopped.")
+                    print("Damaged accounts refused before sign-in or setup.")
+                    return
+                if mode == "recover":
+                    checks.console(until, send, password)
                 until("Open https://")
                 assert vm.stdout.readline().strip() == digest_cert()
                 code = None if previous else until("One-time setup code").split()[-1]
@@ -229,9 +254,15 @@ def boot(image, password, previous=None, *, writable=False, missing_state=False,
                 send("connect")
                 until("Client ready")
                 current = desktop(stream, code, password, previous, checks)
+                if fault == "exhaust":
+                    send("exhaust")
+                    until("No space left on device")
+                    until("Boot volume full. No desktop.")
+                    interrupt()
+                    return current
                 counters(control, send, checks)
                 if checks:
-                    assert until("Supervisor exit").split()[-1] == ("0" if checks.round == 3 else "42")
+                    assert until("Supervisor exit").split()[-1] == ("42" if checks.target() else "0")
                 for key in () if checks else ("MemTotal:", "MemAvailable:", "VmHWM:", "VmRSS:"):
                     print(until(key))
                 until("Disks clean")
