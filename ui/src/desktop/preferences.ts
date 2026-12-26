@@ -13,6 +13,7 @@ export interface ShortcutPosition {
 }
 
 export interface DesktopPreferences {
+  webTabs?: string[]
   muteHealth?: boolean
   wallpaper?: Wallpaper
   theme?: Theme

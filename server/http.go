@@ -86,6 +86,8 @@ func (app *service) handler() http.Handler {
 	app.healthRoutes(mux)
 	app.accessRoutes(mux)
 	app.storageRoutes(mux)
+	mux.HandleFunc("GET "+webInfoPath+"{instance}", app.webApp)
+	mux.HandleFunc("GET "+webPagePath+"{instance}", app.webApp)
 	mux.HandleFunc("GET "+storePath, app.store)
 	mux.HandleFunc("POST "+storePath, app.store)
 	mux.HandleFunc("GET "+containersPath, app.containers)

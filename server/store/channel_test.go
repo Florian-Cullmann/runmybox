@@ -43,7 +43,7 @@ func TestPrivateSocketAndLostReply(t *testing.T) {
 		done <- nil
 	}()
 	status := call(Request{Auth: c.auth, Command: containers.StoreCommand{Action: "status"}})
-	if status.View == nil || len(status.View.Offers) != 4 || !status.View.Installer {
+	if status.View == nil || len(status.View.Offers) != len(c.Packages) || !status.View.Installer {
 		t.Fatal("broken private channel")
 	}
 	cmd := Request{Auth: c.auth, Command: containers.StoreCommand{Action: "install", Package: "clock", Offer: status.View.Offers[0].Key}}

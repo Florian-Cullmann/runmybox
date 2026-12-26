@@ -39,6 +39,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Check private volumes, guest ports, logs and the app console | [Container management](development/container-management.md) |
 | Review a Docker package, its permissions and its update path | [Package trust and catalog updates](development/package-trust.md) |
 | Refresh a signed sample catalog, browse offline and compare access | [Local app catalog](development/app-catalog.md) |
+| Open a Docker app in a tab or restore its desktop window | [Web app launch and recovery](development/web-apps.md) |
 | Install a reviewed local image, approve read access and check service continuity | [App Store installation](development/store-installation.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
 | Translate the interface, review a language pack or write a safe error message | [Localization guide](development/localization.md) |

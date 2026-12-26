@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { createContext, type ComponentType } from 'react'
 
 export interface AppManifest {
   appId: string
@@ -20,6 +20,9 @@ export interface WindowSnapshot {
   version: number
   data: Json
 }
+
+/** Open a fresh instance of the same module. Only the desktop chooses the app and window ID. */
+export const OpenSibling = createContext<((initial: WindowSnapshot) => void) | undefined>(undefined)
 
 export interface MenuAction {
   id: string

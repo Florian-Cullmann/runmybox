@@ -84,7 +84,7 @@ func New(dir string, binary []byte) (*Fixture, error) {
 	timer := pkg("timer", "Timer", 61004)
 	timer.IndexDigest = ""
 	timer.Builds[0].Compose.Services.App.Image = "registry.example.invalid/review/timer@" + pin([]byte("withheld manifest"))
-	f.Packages = []catalog.Package{clock, reader, report, timer}
+	f.Packages = []catalog.Package{clock, reader, report, timer, pkg("worker", "Worker", 61005)}
 	return f, f.Publish(1, nil)
 }
 

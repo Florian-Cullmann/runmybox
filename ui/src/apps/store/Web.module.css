@@ -1,0 +1,22 @@
+.view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  font: 0.9rem/1.45 system-ui, sans-serif;
+}
+.actions, .tab { display: flex; align-items: center; gap: 0.65rem; }
+.actions { flex-wrap: wrap; margin-block: 0.45rem; }
+.actions > span { color: var(--secondary); }
+.tab { gap: 0.32rem; color: var(--accent); min-height: 2.25rem; font-weight: 550; text-underline-offset: 0.2em; }
+.view .actions {
+  margin: 0;
+  padding: 0.25rem 0.85rem;
+  justify-content: space-between;
+  background: var(--toolbar);
+  border-bottom: 1px solid var(--line);
+}
+.view .tab { margin-inline-start: auto; }
+.view iframe { border: 0; width: 100%; flex: 1; min-height: 6rem; }
+.view iframe[data-focused="false"] { pointer-events: none; }
+@media (pointer: coarse) { .tab { min-height: 2.75rem; } }

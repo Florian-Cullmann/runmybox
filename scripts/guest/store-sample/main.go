@@ -18,6 +18,7 @@ func main() {
 		os.Exit(1)
 	}
 	note, _ := os.Open("/data/field-notes/note.txt")
+	serveWeb(started, interval, note != nil)
 	http.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		access := "none"
 		var content [32]byte

@@ -19,6 +19,9 @@ type Runtime interface {
 }
 
 type Request struct {
+	// A document read on the private channel is separate from StoreCommand.
+	WebInstance string
+
 	Auth    containers.Request
 	Command containers.StoreCommand
 }
@@ -47,6 +50,7 @@ type Installation struct {
 	Package
 	Instance containers.Instance `json:"instance"`
 	Revoked  bool                `json:"revoked,omitempty"`
+	Web      bool                `json:"web,omitempty"`
 }
 
 type Review struct {
@@ -65,6 +69,9 @@ type View struct {
 }
 
 type Result struct {
+	// Only the web routes request a document. Store commands return inventory or reviews.
+	Page *WebPage `json:"page,omitempty"`
+
 	Code   string  `json:"code,omitempty"`
 	View   *View   `json:"view,omitempty"`
 	Review *Review `json:"review,omitempty"`
@@ -102,7 +109,9 @@ func (s *Installer) installed(v *containers.View, snap catalog.Snapshot) []Insta
 	for _, i := range v.Instances {
 		if p, ok := s.records[i.ID]; ok {
 			rev, _ := strconv.ParseUint(p.Revision, 10, 64)
-			out = append(out, Installation{p, i, snap.Revoked(p.ID, rev) != ""})
+			item := Installation{Package: p, Instance: i, Revoked: snap.Revoked(p.ID, rev) != ""}
+			item.Web = snap.Version != 0 && s.supportsWeb(item)
+			out = append(out, item)
 		}
 	}
 	return out
@@ -200,6 +209,9 @@ func (s *Installer) Handle(req Request) Result {
 		return fail(status.Code)
 	}
 	v := status.View
+	if req.WebInstance != "" {
+		return s.webPage(req, v)
+	}
 	for key, a := range s.pending {
 		if !time.Now().Before(a.until) {
 			delete(s.pending, key)

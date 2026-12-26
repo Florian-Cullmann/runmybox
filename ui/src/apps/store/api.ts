@@ -18,6 +18,7 @@ export interface Offer extends Package {
 }
 
 export interface Installation extends Package {
+  web?: boolean
   instance: {
     id: string
     owner: string
