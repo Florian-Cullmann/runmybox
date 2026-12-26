@@ -140,7 +140,7 @@ Related [app, container and VM requirements](requirements.md#applications-and-vi
 - **Q-21** The [package policy](development/package-trust.md) defines the source, review, permission and refresh rules. The [local catalog](development/app-catalog.md) exercises a restricted format with generated keys. Which schema, Compose fields and platforms should production support? How should releases be published and signed, and trust roots distributed and recovered?
 - **Q-22** Which Docker web interfaces support embedding in practice? How should the desktop detect a blocked embed and present the new-tab option? The [web app review](development/web-apps.md) covers two generated pages and a tab fallback. The [upstream app tests](development/reference-services.md) check framing outside the Store. What access should built-in tools such as the terminal and process viewer require?
 - **Q-23** Given the [rollback and recovery rules](development/package-trust.md#upgrades-and-recovery), how should each app demonstrate compatibility, capture a consistent restore point and verify recovery of configuration and persistent data?
-- **Q-24** Which guest operating systems, devices and VM management operations are needed? What hardware capabilities do they depend on?
+- **Q-24** Which guest operating systems, devices and VM management operations are needed? Who may manage each guest, which storage and networks may it use, and what hardware capabilities does it require? The [read-only host check](development/virtual-machines.md) tests access to the Linux KVM interface. Guest management remains disabled.
 
 **Unverified assumptions**
 
