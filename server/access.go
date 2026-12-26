@@ -125,7 +125,11 @@ func (app *service) accessOperation(r *http.Request, input any) (any, string) {
 		}
 		d.apply(pending.change)
 		for _, name := range pending.Lose {
-			d.users[name].grantEpoch++
+			a := d.users[name]
+			a.grantEpoch++
+			if !a.desktop {
+				s.revokeToolsLocked(a, a.tools)
+			}
 		}
 		for id, other := range s.active {
 			if slices.Contains(pending.Lose, other.user) {

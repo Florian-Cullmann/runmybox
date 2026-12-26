@@ -29,6 +29,7 @@ type service struct {
 	origin        string
 	directory     *directory
 	sessions      *sessions
+	tools         operatorTools
 	health        healthMonitor
 	containerCall func(containers.Request) containers.Reply
 	storeCall     func(store.Request) store.Result
@@ -85,6 +86,7 @@ func (app *service) handler() http.Handler {
 	mux := http.NewServeMux()
 	app.healthRoutes(mux)
 	app.accessRoutes(mux)
+	app.operatorRoutes(mux)
 	app.storageRoutes(mux)
 	mux.HandleFunc("GET "+webInfoPath+"{instance}", app.webApp)
 	mux.HandleFunc("GET "+webPagePath+"{instance}", app.webApp)
@@ -235,7 +237,12 @@ func (app *service) authenticateLocked(r *http.Request, handle string) (session,
 		return session{}, "ACCESS_UNAVAILABLE"
 	}
 	entry, ok := store.lookup(handle)
-	if !ok || entry.user == "" || app.directory.users[entry.user] == nil {
+	if !ok || entry.owner == nil {
+		return session{}, "SIGN_IN_REQUIRED"
+	}
+	// A replacement account must never inherit an existing sign-in.
+	if app.directory.users[entry.user] != entry.owner {
+		delete(store.active, handle)
 		return session{}, "SIGN_IN_REQUIRED"
 	}
 	logout := r.Method == http.MethodDelete && r.URL.Path == sessionPath
@@ -245,7 +252,8 @@ func (app *service) authenticateLocked(r *http.Request, handle string) (session,
 	if r.Method != http.MethodGet && r.Method != http.MethodHead && !validToken(entry, r.Header.Get(csrfHeader)) {
 		return session{}, "INVALID_REQUEST_TOKEN"
 	}
-	if !logout && !app.directory.users[entry.user].desktop {
+	if !logout && !entry.owner.desktop {
+		store.revokeToolsLocked(entry.owner, entry.owner.tools)
 		return session{}, "ACCESS_DENIED"
 	}
 	return entry, ""
@@ -269,6 +277,7 @@ func (app *service) authorize(r *http.Request, handle string) (session, string) 
 			entry.locked = true
 			entry.pending = nil
 			entry.files = fileActions{}
+			entry.terminal = nil
 		} else {
 			entry.idle = store.now().Add(idleTTL)
 		}

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/Florian-Cullmann/runmybox/server/terminal"
 )
 
 // Local accounts are independent of Linux logins.
@@ -16,6 +18,7 @@ type account struct {
 	name, salt     string
 	verifier       []byte
 	desktop, admin bool
+	tools          operatorRights
 	home           folder
 	layout         desktopLayout
 	grantEpoch     uint64 // Never revive an open file handle after revocation.
@@ -44,9 +47,11 @@ const (
 
 type session struct {
 	user, csrf     string
+	owner          *account
 	idle, deadline time.Time
 	pending        *confirmation
 	files          fileActions
+	terminal       *terminal.Reference
 	locked         bool
 }
 
@@ -94,13 +99,15 @@ func (s *sessions) lookup(handle string) (session, bool) {
 	return entry, true
 }
 
-func (s *sessions) issue(user string) (string, session) {
+func (s *sessions) issue(owner *account) (string, session) {
 	now := s.now()
 	id := rand.Text()
 	handle := id + "." + s.signature(id)
-	entry := session{user: user, csrf: rand.Text(), idle: now.Add(idleTTL), deadline: now.Add(absoluteTTL)}
-	if user == "" {
+	entry := session{owner: owner, csrf: rand.Text(), idle: now.Add(idleTTL), deadline: now.Add(absoluteTTL)}
+	if owner == nil {
 		entry.deadline = now.Add(loginTTL)
+	} else {
+		entry.user = owner.name
 	}
 	s.active[handle] = entry
 	return handle, entry
@@ -124,7 +131,7 @@ func (s *sessions) loginPage(existing, previous string) (string, session, bool) 
 	if len(s.active) >= 512 {
 		return "", session{}, false
 	}
-	handle, entry := s.issue("")
+	handle, entry := s.issue(nil)
 	return handle, entry, true
 }
 
@@ -176,7 +183,7 @@ func (s *sessions) signIn(handle, token, previous string, input credentials, d *
 		delete(s.active, handle)
 	}
 	delete(s.active, previous)
-	fresh, auth := s.issue(a.name)
+	fresh, auth := s.issue(a)
 	return fresh, auth, ""
 }
 
