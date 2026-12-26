@@ -51,6 +51,20 @@ fi
     -keyout key.pem -out cert.pem
   openssl x509 -in cert.pem -noout -fingerprint -sha256
 '
+if [[ "$2" == references || "$2" == references-check ]]; then
+  "${guest[@]}" install -d -m 755 /run/runmybox
+  "${guest[@]}" tee /run/runmybox/references.py < scripts/guest/references/run.py >/dev/null
+  if [[ "$2" == references-check ]]; then
+    "${guest[@]}" python3 -I -u /run/runmybox/references.py references-check
+  else
+    # Forward only web views over the VM socket. DNS and DHCP stay inside Debian.
+    ssh -F "$LIMA_HOME/review/ssh.config" -T -o ControlPath=none -o ExitOnForwardFailure=yes \
+      -L 127.0.0.1:8443:127.0.0.1:8443 -L 127.0.0.1:18038:127.0.0.1:18038 \
+      -L 127.0.0.1:18096:192.0.2.2:8096 -L 127.0.0.1:18123:192.0.2.10:8123 \
+      -L 127.0.0.1:18080:192.0.2.18:80 lima-review 'sudo -n python3 -I -u /run/runmybox/references.py references'
+  fi
+  exit
+fi
 command='sudo -n setpriv --reuid=runmybox --regid=runmybox --init-groups --no-new-privs sh -ec "cd /srv/desktop && exec ./runmybox -review -mounted-transfers"'
 if [[ "$2" == accounts ]]; then
   command='sudo -n setpriv --reuid=runmybox --regid=runmybox --init-groups --no-new-privs sh -ec "cd /srv/desktop && exec ./runmybox -review -state accounts -initialize"'

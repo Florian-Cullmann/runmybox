@@ -80,7 +80,7 @@ Allow a direct rollback only with evidence that the old version can use the curr
 
 ## Paper walkthrough
 
-Assume an authorized installer and fictional, isolated resources. Apply each change independently. These outcomes follow from the policy. Runtime behavior remains untested.
+Assume an authorized installer and fictional, isolated resources. Apply each change independently. These examples describe the policy. The [isolated service tests](reference-services.md) cover specific runtime configurations.
 
 ### Jellyfin — changed image
 
@@ -90,7 +90,7 @@ If the tag moves, keep the pinned image and reject substituted bytes. A newly re
 
 ### Home Assistant — new host mount
 
-Reject the privileged [Home Assistant Container example](https://www.home-assistant.io/installation/linux/). Consider a reduced definition with private configuration storage. Host networking and a specific radio device each need explicit administrator approval. Compatibility remains unverified.
+Reject the privileged [Home Assistant Container example](https://www.home-assistant.io/installation/linux/). Consider a reduced definition with private configuration storage. Host networking and a specific radio device each need explicit administrator approval. The reduced [Home Assistant profile](reference-services.md#installation-and-access) covers onboarding only.
 
 If a later revision adds a read-only host D-Bus socket mount, reject the mount even after network approval. Leave the prior installation unchanged.
 
@@ -106,4 +106,4 @@ Offer an invalid signature or an older catalog. The last verified release remain
 
 ## Remaining evidence
 
-[Q-21 and Q-23](../open-questions.md#applications-and-virtualization) cover the remaining format and recovery choices. Test signature and key changes, interrupted refresh and cache persistence in [#34](https://github.com/Florian-Cullmann/runmybox/issues/34). Verify actual migrations in [#37](https://github.com/Florian-Cullmann/runmybox/issues/37) and each app and platform in isolation in [#38](https://github.com/Florian-Cullmann/runmybox/issues/38). A package review cannot guarantee what an app does with data it receives.
+[Q-21 and Q-23](../open-questions.md#applications-and-virtualization) cover the remaining format and recovery choices. Test signature and key changes, interrupted refresh and cache persistence in [#34](https://github.com/Florian-Cullmann/runmybox/issues/34). The [Journal migration](app-upgrades.md) and [ARM64 service tests](reference-services.md) leave completed upgrades with real user workloads and other platforms open. A package review cannot guarantee what an app does with data it receives.
