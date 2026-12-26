@@ -113,8 +113,8 @@ The [storage and recovery requirements](requirements.md#storage-and-recovery) re
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
-| A-07 | Drives of unequal capacity can be combined and added one at a time without first moving existing data off the system. | The [guest comparison](development/storage-comparison.md#measurements) and [Settings review](development/storage-expansion.md) cover one layout. Repeat at scale, measure redistribution and test placement and actual standby on hardware. |
-| A-08 | Recovery can meet the chosen objectives for each type of loss. | The [guest tests](development/storage-comparison.md#single-drive-loss) cover offline loss and a live member fault during local writes. Verify acknowledgements on each client path under load and time full service recovery. Repeat the [generated recovery checks](development/backup-restore.md#proof-of-done) with physically independent storage and production app checkpoints. |
+| A-07 | Drives of unequal capacity can be combined and added one at a time without first moving existing data off the system. | The [guest comparison](development/storage-comparison.md#measurements), [Settings review](development/storage-expansion.md) and [near-full expansion](development/fault-recovery.md#single-drive-loss) cover one layout. Repeat at scale, measure redistribution and test placement and actual standby on hardware. |
+| A-08 | Recovery can meet the chosen objectives for each type of loss. | The [drive comparison](development/storage-comparison.md#single-drive-loss) and [fault tests](development/fault-recovery.md#proof-of-done) cover local writes before and after expansion, a full destination and recovery from a version or one surviving test backup. Verify acknowledgements on each client path under load and time full service recovery. Repeat the [generated recovery checks](development/backup-restore.md#proof-of-done) with physically independent storage and production app checkpoints. |
 
 ## Operations
 
