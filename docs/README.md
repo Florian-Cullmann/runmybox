@@ -41,6 +41,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Refresh a signed sample catalog, browse offline and compare access | [Local app catalog](development/app-catalog.md) |
 | Open a Docker app in a tab or restore its desktop window | [Web app launch and recovery](development/web-apps.md) |
 | Install a reviewed local image, approve read access and check service continuity | [App Store installation](development/store-installation.md) |
+| Compare app revisions, test rollback and recover migrated records | [App upgrades and recovery](development/app-upgrades.md) |
 | Add a built-in app without changing other modules | [Registration, file ownership and window lifecycle](development/built-in-apps.md) |
 | Translate the interface, review a language pack or write a safe error message | [Localization guide](development/localization.md) |
 | Try the phone view and review touch targets | [Phone tasks and device coverage](development/phone.md) |

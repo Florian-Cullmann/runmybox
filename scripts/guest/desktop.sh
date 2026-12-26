@@ -97,6 +97,21 @@ if [[ "$2" == store || "$2" == store-check ]]; then
   command='sudo -n python3 -I -u /run/runmybox/store.py store'
 fi
 
+if [[ "$2" == versions || "$2" == versions-check ]]; then
+  "${guest[@]}" groupadd -g 61001 journal
+  "${guest[@]}" useradd --system --no-create-home --shell /usr/sbin/nologin -G docker,journal boxhelper
+  "${guest[@]}" install -d -m 755 /run/runmybox
+  COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C scripts/guest versions.py -C "$LIMA_HOME" container-helper versions-fixture journal-{1,2,3,4,5} |
+    "${guest[@]}" tar --no-same-owner -xf - -C /run/runmybox
+  "${guest[@]}" install -m 755 /run/runmybox/{container-helper,versions-fixture} /usr/local/bin/
+  "${guest[@]}" chmod 644 /run/runmybox/journal-{1,2,3,4,5}
+  if [[ "$2" == versions-check ]]; then
+    "${guest[@]}" python3 -I -u /run/runmybox/versions.py versions-check
+    exit
+  fi
+  command='sudo -n python3 -I -u /run/runmybox/versions.py versions'
+fi
+
 if [[ "$2" == storage || "$2" == storage-check ]]; then
   "${guest[@]}" install -d -m 700 /run/runmybox
   COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C scripts/guest storage.py storage_worker.py storage_desktop.py |

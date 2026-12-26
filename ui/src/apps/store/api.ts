@@ -1,4 +1,6 @@
-interface Package {
+import type { VersionCommand, VersionView } from './versions/model'
+
+export interface Package {
   id: string
   name: string
   version: string
@@ -30,6 +32,7 @@ export interface Installation extends Package {
 }
 
 export interface View {
+  versions?: VersionView
   admin: boolean
   installer: boolean
   stale: boolean
@@ -45,6 +48,7 @@ export interface Review {
 }
 
 export type Command =
+  | VersionCommand
   | { action: 'install' | 'review', package: string, offer: string, interval?: string }
   | { action: 'withdraw', package: string }
   | { action: 'confirm' | 'cancel', token: string }

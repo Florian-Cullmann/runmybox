@@ -1,0 +1,34 @@
+.current, .card, .point {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  padding: 0.9rem 1rem;
+}
+.current > div { margin-block-end: 0.3rem; }
+.current > span, .current > strong { margin-inline-end: 1rem; }
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.8rem 0.45rem;
+  border-bottom: 1px solid var(--line);
+}
+.option:last-child { border-bottom: 0; }
+.option > div { flex: 1 1 16rem; }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin-top: 0.85rem; }
+.card { display: flex; flex-direction: column; gap: 0.3rem; }
+.card > span:first-child, .card > code { color: var(--secondary); font-size: 0.82rem; }
+.card > details { margin-top: 0.3rem; }
+.card dl { grid-template-columns: minmax(0, 1fr); margin-bottom: 0; }
+.point { margin-top: 0.8rem; background: var(--subtle); }
+.point time { font-variant-numeric: tabular-nums; }
+.current + .success { color: var(--success); margin: 0.8rem 0.35rem; }
+label.confirm { flex-wrap: nowrap; cursor: pointer; }
+.confirm input { flex: none; width: 1.1rem; height: 1.1rem; accent-color: var(--primary); }
+@container (max-width: 37rem) {
+  .compare { grid-template-columns: minmax(0, 1fr); }
+  .card, .current, .point { padding: 0.75rem; }
+  .option { padding-inline: 0; }
+}

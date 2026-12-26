@@ -3,14 +3,14 @@
 set -euo pipefail
 mode=${1:-shell}
 usage() {
-  echo 'Usage: npm run dev -- --server [check|measure|desktop|accounts|auth-check|smb|smb-check|containers|containers-check|store|store-check|storage|storage-check|lan|lan-check]' >&2
+  echo 'Usage: npm run dev -- --server [check|measure|desktop|accounts|auth-check|smb|smb-check|containers|containers-check|store|store-check|versions|versions-check|storage|storage-check|lan|lan-check]' >&2
   exit 2
 }
 if [[ $# -gt 1 ]]; then usage; fi
 case "$mode" in
   shell|check|measure) desktop=false; download=false ;;
   desktop|accounts|auth-check) desktop=true; download=false ;;
-  smb|smb-check|containers|containers-check|store|store-check|storage|storage-check|lan|lan-check) desktop=true; download=true ;;
+  smb|smb-check|containers|containers-check|store|store-check|versions|versions-check|storage|storage-check|lan|lan-check) desktop=true; download=true ;;
   *) usage ;;
 esac
 if [[ $(uname -sm) != 'Darwin arm64' ]] || ! command -v limactl >/dev/null; then
@@ -34,7 +34,7 @@ fi
 
 cleanup() {
   trap '' INT TERM HUP
-  rm -f "$LIMA_HOME"/{runmybox,auth.test,container-helper,sample,store-fixture}
+  rm -f "$LIMA_HOME"/{runmybox,auth.test,container-helper,sample,store-fixture,versions-fixture,journal-{1,2,3,4,5}}
   if [[ -d "$LIMA_HOME/review" ]]; then
     limactl stop --log-level=warn review
     limactl delete --log-level=warn -y review
@@ -68,6 +68,14 @@ if "$desktop"; then
     GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o "$LIMA_HOME/sample" ./scripts/guest/store-sample
     GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o "$LIMA_HOME/store-fixture" ./scripts/guest/store-fixture
   fi
+  if [[ "$mode" == versions* ]]; then
+    GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o "$LIMA_HOME/container-helper" ./server/containers/helper
+    GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o "$LIMA_HOME/versions-fixture" ./scripts/guest/versions-fixture
+    for revision in 1 2 3 4 5; do
+      GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.revision=$revision" \
+        -o "$LIMA_HOME/journal-$revision" ./scripts/guest/versions-sample
+    done
+  fi
   if [[ "$mode" != auth-check ]]; then
     binary=runmybox
     GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o "$LIMA_HOME/$binary" ./server
@@ -83,7 +91,7 @@ guest=(limactl shell --workdir / review sudo -n)
 packages() {
   local purpose="${mode%-check}"
   if [[ "$purpose" == lan ]]; then purpose=smb; fi
-  if [[ "$purpose" == store ]]; then purpose=containers; fi
+  if [[ "$purpose" == store || "$purpose" == versions ]]; then purpose=containers; fi
   "${guest[@]}" bash -s -- "$1" "$purpose" < scripts/guest/packages.sh | tail -1
 }
 if "$download"; then
