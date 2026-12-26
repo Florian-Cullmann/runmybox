@@ -3,6 +3,7 @@ import { messages } from './messages'
 import { SessionToken } from './SessionToken'
 
 const resources = ['space', 'drive', 'service', 'backup'] as const
+const poolWithUpdates = [...resources, 'update'] as const
 const bootResources = ['space', 'service', 'update'] as const
 const levels = ['ok', 'unmonitored', 'unknown', 'warning', 'critical', 'recovered'] as const
 const sources = ['simulation', 'pool', 'folders', 'boot'] as const
@@ -52,8 +53,10 @@ export function healthGuidance(language: string, { resource, level, source }: He
 // Rebuild the fixed schema. Never retain or display response text, paths or names.
 function readView(data: HealthView): HealthView {
   const { source, checks, used } = data
-  const expected = source === 'boot' ? bootResources : resources
-  if (!sources.includes(source) || !Array.isArray(checks) || checks.length !== expected.length ||
+  if (!sources.includes(source) || !Array.isArray(checks)) throw new Error()
+  const expected = source === 'boot' ? bootResources
+    : source === 'pool' && checks.length === poolWithUpdates.length ? poolWithUpdates : resources
+  if (checks.length !== expected.length ||
       (used !== undefined && (!Number.isInteger(used) || used < 0 || used > 100))) throw new Error()
   return { source, used, checks: checks.map(({ resource, level, id, changed, acknowledged, stale }, index) => {
     if (resource !== expected[index] || !levels.includes(level)) throw new Error()

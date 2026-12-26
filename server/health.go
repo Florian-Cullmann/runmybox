@@ -123,6 +123,8 @@ func (m *healthMonitor) observe(r healthReading, now time.Time) healthView {
 	signals := []signal{{"space", space}, {"drive", r.drive}, {"service", r.service}, {"backup", r.backup}}
 	if r.source == "boot" {
 		signals = []signal{{"space", space}, {"service", r.service}, {"update", r.update}}
+	} else if r.source == "pool" && r.update != "" {
+		signals = append(signals, signal{"update", r.update})
 	}
 	for _, sample := range signals {
 		resource, level := sample.resource, sample.level

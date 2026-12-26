@@ -143,6 +143,25 @@ it('blocks stale acknowledgement, keeps the last reading on failure and clears a
   expect(screen.getByLabelText('Notifications')).toBeTruthy()
 })
 
+it('keeps drive and interrupted update alerts together on the deployment pool', async () => {
+  const { view, change } = server()
+  view.source = 'pool'
+  view.checks.push({ resource: 'update', level: 'ok' })
+  change(1, 'critical')
+  change(4, 'warning')
+  render(<AuthenticatedDesktop apps={registry.apps} />)
+  await screen.findByLabelText('Notifications, 2 unread')
+  await openSettings()
+  expect(screen.getByLabelText('Acknowledge Pool drives')).toBeTruthy()
+  expect(screen.getByLabelText('Acknowledge System update')).toBeTruthy()
+  click('Acknowledge System update')
+  await screen.findByText('Acknowledged')
+  expect(screen.getByLabelText<HTMLButtonElement>('Acknowledge Pool drives').disabled).toBe(false)
+  view.checks[4] = { resource: 'service', level: 'ok' }
+  click('Refresh')
+  await screen.findByText(/Could not update/)
+})
+
 it('does not request system signals for a member', async () => {
   const { health } = server(false)
   render(<AuthenticatedDesktop apps={registry.apps} />)

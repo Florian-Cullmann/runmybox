@@ -15,6 +15,25 @@ func healthyFixture() healthReading {
 		drive: "ok", service: "ok", backup: "ok"}
 }
 
+func TestPoolAndInterruptedUpdateRemainSeparate(t *testing.T) {
+	var monitor healthMonitor
+	input := healthReading{source: "pool", capacity: 100, available: 2,
+		drive: "critical", service: "ok", update: "warning"}
+	view := monitor.observe(input, time.Unix(1, 0))
+	if len(view.Checks) != 5 || view.Checks[0].Level != "critical" ||
+		view.Checks[1].Level != "critical" || view.Checks[3].Level != "unmonitored" ||
+		view.Checks[4].Resource != "update" || view.Checks[4].Level != "warning" ||
+		view.Checks[1].ID == view.Checks[4].ID {
+		t.Fatalf("unexpected combined checks: %+v", view)
+	}
+	input.drive, input.available = "ok", 50
+	next := monitor.observe(input, time.Unix(2, 0))
+	if next.Checks[0].Level != "recovered" || next.Checks[1].Level != "recovered" ||
+		next.Checks[4] != view.Checks[4] {
+		t.Fatalf("rebuilding the pool changed the update incident: %+v", next)
+	}
+}
+
 func (r *review) healthView(auth ticket, acknowledge uint64) healthView {
 	r.Helper()
 	method, body := "GET", ""
