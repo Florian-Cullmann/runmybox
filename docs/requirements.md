@@ -131,7 +131,7 @@ Downtime, loss after a hardware fault, the age of an earlier document version an
 | CTR-02 | Provide container logs, console access and visibility into resource use per app. |
 | CTR-03 | Provide network and storage management for containers. |
 | CTR-04 | Support returning to the previous app version. Require a tested recovery path before a potentially incompatible upgrade. Allow direct rollback only with proven data and configuration compatibility. Never reset data automatically. |
-| VM-01 | Let operators run and manage virtual machines on the server. |
+| VM-01 | Let operators run and manage virtual machines on the server. For the [first test](development/virtual-machines.md), only the creating local administrator may inspect, start or stop a Debian ARM64 guest with its own virtual disk. Networking defaults to off, with an optional isolated test segment. Do not pass through devices or share host folders. |
 
 [Package trust and offline installation](development/package-trust.md) · [Built-in app design for APP-07](development/built-in-apps.md) · [Open app and virtualization questions](open-questions.md#applications-and-virtualization)
 

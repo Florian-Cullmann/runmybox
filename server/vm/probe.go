@@ -1,4 +1,4 @@
-// Package vm checks the local KVM interface without creating a VM.
+// Package vm separates read-only KVM checks from test guest lifecycle control.
 package vm
 
 import (
