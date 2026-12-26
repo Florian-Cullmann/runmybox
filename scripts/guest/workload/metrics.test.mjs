@@ -14,6 +14,7 @@ test('both boots exercise 1–5 users with idle samples on each side', () => {
     }
   }
   assert.throws(() => matrix('other'))
+  assert.throws(() => matrix('restarted', 1))
 })
 
 test('the quick Safari check replays the shorter reference on both boots', () => {
@@ -23,8 +24,9 @@ test('the quick Safari check replays the shorter reference on both boots', () =>
 })
 
 test('the private share fits the bounded write count across both boots', () => {
-  const transfers = ['reference', 'restarted'].flatMap(matrix).filter(s => s.users > 1)
+  const transfers = ['reference', 'restarted'].flatMap(phase => matrix(phase)).filter(s => s.users > 1)
   const files = 2 + transfers.reduce((count, s) => count + s.rounds, 0) // note and initial sample
+  assert.equal(files, 110)
   assert.ok(files <= 128 && files / 2 < 96)
 })
 
@@ -55,6 +57,8 @@ test('resource samples use counter differences, pressure changes and memory extr
     hostBusyPct: 25, guestBusyPct: 20, hostPressure: [1, 2], hostSwapDeltaMiB: -1,
     guestMinAvailableMiB: 2, guestPeakSwapMiB: 1, guestStallMs: .5,
   })
+  assert.equal(resources([snapshots[0], { ...snapshots[1], stallUs: 1101 }]).guestStallMs, .001)
+  assert.throws(() => resources([snapshots[0], { ...snapshots[1], stallUs: 1099 }]))
   assert.throws(() => resources(snapshots.reverse()))
 })
 

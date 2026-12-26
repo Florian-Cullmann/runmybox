@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 export const cadenceMs = 5000
 export function matrix(phase, quick = false) {
   assert.ok(['reference', 'restarted'].includes(phase))
+  assert.equal(typeof quick, 'boolean')
   const steps = [1, 2, 3, 4, 5].map(users =>
     ({ stage: 'load', users, rounds: quick || phase === 'reference' ? 3 : 24 }))
   return [{ stage: 'idle', users: 0, rounds: 3 }, ...steps, { stage: 'recovered', users: 0, rounds: 3 }]
@@ -18,13 +19,15 @@ function busy([idle, total], [lastIdle, lastTotal]) {
 
 export function resources(snapshots) {
   const first = snapshots[0], last = snapshots.at(-1)
+  const stallUs = last.stallUs - first.stallUs
+  assert.ok(Number.isSafeInteger(stallUs) && stallUs >= 0, 'Invalid memory stall counter')
   return {
     hostBusyPct: busy(first.host, last.host), guestBusyPct: busy(first.cpu, last.cpu),
     hostPressure: [...new Set(snapshots.map(s => s.pressure))],
     hostSwapDeltaMiB: round(last.hostSwap - first.hostSwap),
     guestMinAvailableMiB: round(Math.min(...snapshots.map(s => s.availableKiB)) / 1024),
     guestPeakSwapMiB: round(Math.max(...snapshots.map(s => s.swapKiB)) / 1024),
-    guestStallMs: round((last.stallUs - first.stallUs) / 1000),
+    guestStallMs: stallUs / 1000,
   }
 }
 

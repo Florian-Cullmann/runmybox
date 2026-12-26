@@ -10,7 +10,7 @@ Use the [Apple silicon guest setup](debian-guest.md#start-and-stop), 24 GiB free
 
 1. From the repository root run `node --test scripts/guest/workload/metrics.test.mjs` to check the matrix and calculations without a guest.
 2. Run `./scripts/guest/workload.sh`. For a short Safari check, add `--quick` to repeat the three-round reference after reboot. If Safari is busy, leave the other session alone. Use `./scripts/guest/workload.sh --api-only` for the full server checks without a browser or host tunnel. The JSON rows report `"safari":false` and omit browser timings. Prefix any command with `RUNMYBOX_WORKLOAD_RAW=1` for individual measurements and resource samples. Record the revision, fixture hashes and both sets of seven JSON rows. Keep local logs private.
-3. Expect the same files, desktop preferences and installed container after a cold restart. Look for both backup test passes, an intact recovery from B and `Workload guest discarded.` A missing sample, a changed access decision, incorrect bytes, a service restart during a phase or an isolation failure stops the check.
+3. Expect the same files and installed container after a cold restart. The three desktop-only accounts must retain nonzero layout revisions. Look for both backup test passes, an intact recovery from B and `Workload guest discarded.` A missing sample, a changed access decision, incorrect bytes, a service restart during a phase or an isolation failure stops the check.
 
 ## Workload
 
@@ -71,7 +71,7 @@ All 135 rounds verified the list and 512 KiB download. The 108 SMB rounds read a
 | Restart | 4 | 2.45 / 5.54 | 2.93 / 6.84 | 10.51 / 26.85 | 250.60 / 49.42 |
 | Restart | 5 | 2.66 / 5.22 | 2.17 / 4.60 | 10.26 / 26.85 | 271.79 / 50.50 |
 
-Resource pairs show the first boot followed by the restart. macOS pressure was already at level 2 before the reference load and returned to 1 during the two-account run after restart. Host swap fell by 16 MiB across the sampled rows of each phase. Guest swap and recorded guest memory stalls stayed at zero.
+Resource pairs show the first boot followed by the restart. macOS pressure was already at level 2 before the reference load and returned to 1 during the two-account run after restart. Host swap fell by 16 MiB across the sampled rows of each phase. Guest swap stayed at zero. The guest recorded 1 µs of memory stalls at idle after restart and none under load.
 
 | Active | Host CPU (%) | Guest CPU (%) | Minimum available guest RAM (MiB) |
 | --- | ---: | ---: | ---: |
@@ -108,10 +108,15 @@ After restart, guest CPU rose from 0.13% at idle to 0.53% with five active accou
 - The guest started the existing Docker container with its original private marker. The probe checked its health, identity, start time and restart count before and after the load. Neither the service nor the peer had an internet route.
 - The [overwrite test](../../server/backup/fault_recovery_linux_test.go) created two generated captures before reboot. After reboot, B restored the report, Surveys folder, settings and ledger. Six entries matched the original hashes or directory type, ownership, permissions and modification times. The unselected CSV stayed absent. The guest discarded both captures and all generated files on exit.
 
-Each run created the same two backups inside its disposable Debian guest `lima-review` for this recovery check. Both guests and their copies were discarded.
+### Test archive paths
 
+Each disposable Debian guest `lima-review` created two local versions during setup and two backups to check recovery from B without access to the source or A. The final path is the same B archive mounted read-only. Both guests and all test data were discarded.
+
+- `/srv/workload-capture/source/versions-Reports/0bdb2a40bd907a329b17383013e06342a654d96716b802e617f1be3419aa8495.json`
+- `/srv/workload-capture/source/versions-Surveys/b0b50ab8f000b20a093d1c0ffa8fadde2eabfbeab82314d03ddd18b8cda0c8be.json`
 - `/srv/workload-capture/A/744e81e396b78d4decf586131b0a5404202800f157357ba6643fb3f5b54dbc76.json`
 - `/srv/workload-capture/B/667f039a841a3af2a1264f0f703ab3b92bced2d9d6eb49bddeecd917ebf1f1a3.json`
+- `/srv/workload-restore/B/667f039a841a3af2a1264f0f703ab3b92bced2d9d6eb49bddeecd917ebf1f1a3.json`
 
 ### Limits
 
