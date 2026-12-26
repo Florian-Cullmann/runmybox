@@ -26,6 +26,7 @@ The [notification center](notifications.md) and banner are on by default. Turn o
 | --- | --- |
 | [Health review](../../server/health_review_test.go) | Four simulated checks on generated fixtures. Console commands change memory only. There is no fault injection endpoint. |
 | [Storage review](storage-expansion.md) | The read-only status call reports helper availability, reduced pool protection and the last measured capacity and free space. A reduced pool identifies the affected pool, without guessing the failed member. The helper measures capacity on setup and after verified expansion. |
+| [Signed update and recovery reviews](console-recovery.md) | The boot filesystem supplies available blocks and capacity. The 90% and 98% thresholds apply to the generated slot volume. |
 | Other signed-in desktops | The service checks the filesystem behind its registered folders via an open directory descriptor. Usage is the percentage of blocks unavailable to the service, rounded down. No device scan or file-content access is needed. |
 
 **Not monitored** means no source is connected. The scheduled backup signal is simulated only. Production backup jobs, physical drives and arbitrary system services are outside this review. A closed or suspended desktop can miss brief changes between observations. Diagnosis without a working desktop remains open under [A-09](../open-questions.md#operations).

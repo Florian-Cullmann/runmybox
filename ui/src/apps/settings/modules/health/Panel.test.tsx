@@ -186,3 +186,30 @@ it('distinguishes the registered volume from simulated inputs and leaves stale f
   expect(screen.getByText(/Check the folder mount/)).toBeTruthy()
   expect(screen.queryByText(/Simulat/)).toBeNull()
 })
+
+it('identifies a full boot medium on the desktop and in Settings', async () => {
+  const { change, view } = server()
+  view.source = 'boot'
+  view.checks = [view.checks[0], view.checks[2], { resource: 'update', level: 'ok' }]
+  view.used = 99
+  change(0, 'critical')
+  render(<AuthenticatedDesktop apps={registry.apps} />)
+  expect((await screen.findByRole('alert')).textContent).toContain('Boot medium')
+  await openSettings()
+  expect(await screen.findByText('99% used')).toBeTruthy()
+  expect(screen.getByLabelText('Acknowledge Boot medium')).toBeTruthy()
+  expect(screen.getAllByText(/Keep both versions/).length).toBeGreaterThan(0)
+})
+
+it('shows a failed update locally and allows individual acknowledgement', async () => {
+  const { change, view } = server()
+  view.source = 'boot'
+  view.checks = [view.checks[0], view.checks[2], { resource: 'update', level: 'ok' }]
+  change(2, 'warning')
+  render(<AuthenticatedDesktop apps={registry.apps} />)
+  expect((await screen.findByRole('alert')).textContent).toContain('An update did not finish')
+  await openSettings()
+  click('Acknowledge System update')
+  await screen.findByLabelText('Notifications')
+  expect(screen.getByText('System update')).toBeTruthy()
+})

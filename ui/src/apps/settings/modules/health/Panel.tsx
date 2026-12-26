@@ -10,6 +10,7 @@ const icons = {
   space: 'M3 13l3-9h12l3 9M3 13h18v7H3zM6 16.5h1m3 0h1',
   drive: 'M5 3h14v18H5zM9 10a3 3 0 1 1 6 0 3 3 0 0 1-6 0M9 17h6',
   service: 'M2 12h5l3-8 4 16 3-8h5',
+  update: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
   backup: 'M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2',
 }
 

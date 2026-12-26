@@ -14,7 +14,7 @@ Separate reviews use generated data only.
 - In a disposable Debian guest, [sign in locally](docs/development/local-sessions.md), [manage users and groups](docs/development/folder-access.md) and [browse, rename, transfer and upload files](docs/development/smb.md#file-manager).
 - [Offline setup](docs/development/persistent-accounts.md) keeps accounts, permissions and preferences across restarts. The [isolated LAN review](docs/development/persistent-lan.md) checks SMB and browser access to the same files after a Debian restart.
 - Settings can [expand a virtual test pool](docs/development/storage-expansion.md), [restore file versions and backups](docs/development/backup-restore.md) and [show local warnings](docs/development/system-health.md) in independent test environments.
-- The [emulated USB boot test](docs/development/usb-boot.md) checks offline restarts and stick replacement. A separate [system update review](docs/development/system-updates.md) tests signed offline files and automatic recovery after a failed start.
+- The [emulated USB boot test](docs/development/usb-boot.md) checks offline restarts and stick replacement. A separate [system update review](docs/development/system-updates.md) tests signed offline files and automatic recovery after a failed start. A local administrator can [recover an interrupted update at the console](docs/development/console-recovery.md).
 
 Physical hardware validation and the storage architecture remain open. See the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51).
 

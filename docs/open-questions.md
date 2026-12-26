@@ -32,7 +32,7 @@ Related [project and operating requirements](requirements.md#project-principles-
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
-| A-01 | A USB-bootable system can be recovered on the intended hardware without putting existing data at risk. | The [emulated USB test](development/usb-boot.md) covers generated disks. Check target hardware documentation and repeat boot and recovery with approved expendable media, recording which data is affected. |
+| A-01 | A USB-bootable system can be recovered on the intended hardware without putting existing data at risk. | The [emulated USB test](development/usb-boot.md) covers generated disks. The [console test](development/console-recovery.md) also uses virtual media. Check target hardware documentation and repeat boot and recovery with approved expendable media, recording which data is affected. |
 | A-02 | Local functionality remains available through a prolonged internet outage. | Identify external dependencies and check sign-in, restart, file access and local services with internet access disconnected. |
 
 ### Licensing trade-off
@@ -123,13 +123,13 @@ Related [administration requirements](requirements.md#system-administration) and
 **Open decisions**
 
 - **Q-19** The [first local review](development/system-health.md#warning-policy) uses Settings and desktop notifications only. Warn at 90% storage use, mark 98% as critical and report missing drives, service failures and backup failures immediately on detection. Which other sources, thresholds and retention rules should production support? How can operators check failures when the desktop is unavailable?
-- **Q-20** [OPS-04](requirements.md#system-administration) sets the first update policy. The [signed file review](development/system-updates.md) tests two RunMyBox releases and a failed trial start. Which release keys, rotation procedure and compatibility evidence should production systems use? How should the operator recover after an interrupted write, full storage or loss of the desktop?
+- **Q-20** [OPS-04](requirements.md#system-administration) sets the first update policy. The [signed file review](development/system-updates.md) tests two RunMyBox releases and a failed trial start. Which release keys, rotation procedure and compatibility evidence should production systems use? The [local console](development/console-recovery.md) requires an administrator password and refuses unreadable accounts. How should the operator recover on physical hardware if the boot medium itself or the account store is lost?
 
 **Unverified assumption**
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
-| A-09 | Operators can diagnose failures and regain control even when the desktop is unavailable. | The [update review](development/system-updates.md#proof-of-done) returns to a working release on a failed start. Check warnings and operator recovery without the desktop under [#47](https://github.com/Florian-Cullmann/runmybox/issues/47). |
+| A-09 | Operators can diagnose failures and regain control even when the desktop is unavailable. | The [update review](development/system-updates.md#proof-of-done) returns to a working release on a failed start. The [console test](development/console-recovery.md#proof-of-done) covers interrupted activation and full boot storage. Repeat both on approved expendable hardware. |
 
 ## Applications and virtualization
 

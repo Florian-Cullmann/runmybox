@@ -24,7 +24,8 @@ ldd /usr/bin/{setpriv,socat} | awk '$2 == "=>" {print $3} $1 ~ /^\/lib/ {print $
   sort -u | xargs cp -L --parents -t root
 if [[ -f supervisor ]]; then
   mkdir root/{media,ram}
-  install -m 755 supervisor root/
+  install -m 755 supervisor recover root/
+  if [[ -f recovery-test ]]; then install -m 444 recovery-test root/; fi
   install -m 444 boot.pub root/
   # The cloud kernel omits USB host drivers. Use Debian's matching generic
   # kernel and modules inside QEMU only, without installing them in Lima.

@@ -127,6 +127,9 @@ func boot(first bool) int {
 			fmt.Println("System image unavailable.")
 			return 1
 		}
+		if b.Trial {
+			fmt.Println("Starting trial", update.Version(b.Version))
+		}
 		code, started := launch(media, b, first)
 		if started || !b.Trial {
 			return code

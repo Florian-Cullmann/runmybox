@@ -8,6 +8,7 @@
   "unavailable": "Could not update the checks. Refresh to see the current state.",
   "simulation": "Simulated signals",
   "pool": "Test pool · Last capacity measurement",
+  "boot": "Boot medium",
   "folders": "Local folder volume",
   "thresholds": "Warning at 90% · Critical at 98%",
   "used": "{percent} used",

@@ -21,11 +21,12 @@ type Media struct {
 }
 
 type record struct {
-	Active  uint32
-	Digest  string
-	Pending string
-	Trying  bool
-	Failed  uint32
+	Active      uint32
+	Digest      string
+	Pending     string
+	Trying      bool
+	Failed      uint32
+	Interrupted bool
 }
 
 type Boot struct {
@@ -34,10 +35,11 @@ type Boot struct {
 }
 
 type State struct {
-	Current  string `json:"current"`
-	Previous string `json:"previous,omitempty"`
-	Failed   string `json:"failed,omitempty"`
-	Health   string `json:"health"`
+	Current     string `json:"current"`
+	Previous    string `json:"previous,omitempty"`
+	Failed      string `json:"failed,omitempty"`
+	Health      string `json:"health"`
+	Interrupted bool   `json:"interrupted,omitempty"`
 }
 
 func slot(n uint32) string {
@@ -58,13 +60,7 @@ func Open(path string, key ed25519.PublicKey) (*Media, error) {
 	}
 	m := &Media{dir: root, key: key, original: info}
 	m.free = func() (uint64, error) {
-		dir, err := root.Open(".")
-		if err != nil {
-			return 0, err
-		}
-		defer dir.Close()
-		var stat unix.Statfs_t
-		err = unix.Fstatfs(int(dir.Fd()), &stat)
+		stat, err := m.stats()
 		return uint64(stat.Bavail) * uint64(stat.Bsize), err
 	}
 	if !m.present() {
@@ -80,6 +76,31 @@ func (m *Media) present() bool {
 	info, err := os.Lstat(m.dir.Name())
 	opened, e := m.dir.Stat(".")
 	return err == nil && e == nil && os.SameFile(info, m.original) && os.SameFile(opened, m.original)
+}
+
+func (m *Media) stats() (unix.Statfs_t, error) {
+	var stat unix.Statfs_t
+	if !m.present() {
+		return stat, Unavailable
+	}
+	dir, err := m.dir.Open(".")
+	if err != nil {
+		return stat, Unavailable
+	}
+	defer dir.Close()
+	err = unix.Fstatfs(int(dir.Fd()), &stat)
+	return stat, err
+}
+
+// Health reads only the selector and filesystem statistics. Polling should
+// not re-read entire release images or expose versions in notifications.
+func (m *Media) Health(running uint32) (capacity, available int64, fallback bool, err error) {
+	r, err := m.load()
+	if err != nil || r.Active != running {
+		return 0, 0, false, Unavailable
+	}
+	stat, err := m.stats()
+	return int64(stat.Blocks), int64(stat.Bavail), r.Failed != 0, err
 }
 
 func (m *Media) read(name string, limit int64) ([]byte, error) {
@@ -196,6 +217,7 @@ func (m *Media) Current(running uint32) (State, error) {
 	state := State{Current: Version(r.Active), Health: "ready"}
 	if r.Failed != 0 {
 		state.Failed = Version(r.Failed)
+		state.Interrupted = r.Interrupted
 	}
 	if running > 1 {
 		if _, err := m.image(running-1, ""); err == nil {
@@ -240,6 +262,11 @@ func (m *Media) Install(running uint32, raw []byte, expected string) error {
 	if err != nil || r.Active != running || r.Pending != "" || expected != rel.Digest {
 		return Changed
 	}
+	// Set aside real blocks on the slot volume for a fallback selector.
+	// Replenish them before each approved update, never during inspection.
+	if err = m.publish(reserveName, make([]byte, emergencyBytes)); err != nil {
+		return err
+	}
 	if err = m.publish(slot(rel.Version), raw); err != nil {
 		return err
 	}
@@ -262,17 +289,15 @@ func (m *Media) Start() (Boot, error) {
 			if rel, e := m.image(r.Active+1, r.Pending); e == nil {
 				r.Trying = true
 				if err = m.save(r); err != nil {
+					if errors.Is(err, Space) {
+						return m.returnToActive(r, true)
+					}
 					return Boot{}, err
 				}
 				return Boot{rel, true}, nil
 			}
 		}
-		r.Failed = r.Active + 1
-		r.Pending = ""
-		r.Trying = false
-		if err = m.save(r); err != nil {
-			return Boot{}, err
-		}
+		return m.returnToActive(r, false)
 	}
 	rel, err := m.image(r.Active, r.Digest)
 	return Boot{rel, false}, err

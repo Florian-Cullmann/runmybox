@@ -112,7 +112,7 @@ Downtime, loss after a hardware fault, the age of an earlier document version an
 | OPS-01 | Provide system administration through the browser desktop, including management of storage, users, apps and backups. Organize settings in a single searchable Settings app with independently maintained sections, starting with users and groups. |
 | OPS-02 | Monitor the system and warn operators about problems. |
 | OPS-03 | Make a terminal and a process viewer available as built-in tools. |
-| OPS-04 | Let local administrators review signed offline update files in Settings and confirm installation and restart. Never install automatically. For the first update trial, keep two system slots on the boot medium, reject incompatible data changes and automatically return to the last working version if startup fails. |
+| OPS-04 | Let local administrators review signed offline update files in Settings and confirm installation and restart. Never install automatically. For the first update trial, keep two system slots on the boot medium, reject incompatible data changes and automatically return to the last working version if startup fails. When the desktop is unavailable, let an active local administrator use their password at the server console to start the last verified version. Stop on unreadable accounts and explain local recovery. |
 
 [Open operations questions](open-questions.md#operations)
 

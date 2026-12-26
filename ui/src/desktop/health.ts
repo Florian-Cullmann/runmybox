@@ -3,11 +3,12 @@ import { messages } from './messages'
 import { SessionToken } from './SessionToken'
 
 const resources = ['space', 'drive', 'service', 'backup'] as const
+const bootResources = ['space', 'service', 'update'] as const
 const levels = ['ok', 'unmonitored', 'unknown', 'warning', 'critical', 'recovered'] as const
-const sources = ['simulation', 'pool', 'folders'] as const
+const sources = ['simulation', 'pool', 'folders', 'boot'] as const
 
 export interface HealthCheck {
-  resource: typeof resources[number]
+  resource: typeof resources[number] | typeof bootResources[number]
   level: typeof levels[number]
   id?: number
   changed?: number
@@ -26,9 +27,10 @@ export type HealthNotice = Pick<HealthCheck, 'resource' | 'level'> & Pick<Health
 export function resourceName(language: string, { source, resource }: HealthNotice) {
   const t = messages.get(language)
   switch (resource) {
-    case 'space': return source === 'folders' ? t.folderVolume : t.testPool
+    case 'space': return source === 'boot' ? t.bootVolume : source === 'folders' ? t.folderVolume : t.testPool
     case 'drive': return source === 'simulation' ? t.testDrive : t.poolDrives
     case 'service': return source === 'folders' ? t.folderCheck : t.storageService
+    case 'update': return t.systemUpdate
     case 'backup': return t.backupJob
   }
 }
@@ -37,7 +39,10 @@ export function healthGuidance(language: string, { resource, level, source }: He
   const t = messages.get(language)
   if (level === 'recovered') return t.healthRecovered
   switch (resource) {
-    case 'space': return level === 'warning' ? t.spaceWarning : t.spaceCritical
+    case 'space':
+      if (source === 'boot') return t.bootSpace
+      return level === 'warning' ? t.spaceWarning : t.spaceCritical
+    case 'update': return t.updateFailure
     case 'drive': return t.driveFailure
     case 'service': return source === 'folders' ? t.folderFailure : t.serviceFailure
     case 'backup': return t.backupFailure
@@ -47,10 +52,11 @@ export function healthGuidance(language: string, { resource, level, source }: He
 // Rebuild the fixed schema. Never retain or display response text, paths or names.
 function readView(data: HealthView): HealthView {
   const { source, checks, used } = data
-  if (!sources.includes(source) || !Array.isArray(checks) || checks.length !== resources.length ||
+  const expected = source === 'boot' ? bootResources : resources
+  if (!sources.includes(source) || !Array.isArray(checks) || checks.length !== expected.length ||
       (used !== undefined && (!Number.isInteger(used) || used < 0 || used > 100))) throw new Error()
   return { source, used, checks: checks.map(({ resource, level, id, changed, acknowledged, stale }, index) => {
-    if (resource !== resources[index] || !levels.includes(level)) throw new Error()
+    if (resource !== expected[index] || !levels.includes(level)) throw new Error()
     if (level === 'warning' || level === 'critical' || level === 'recovered') {
       if (!id || !Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(changed) ||
           !changed || Number.isNaN(new Date(changed).valueOf())) throw new Error()
