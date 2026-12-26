@@ -12,7 +12,7 @@ import (
 const storeRoot = "/run/runmybox/store/"
 
 func mountDestination() string {
-	if len(os.Args) == 2 && os.Args[1] == "store" {
+	if len(os.Args) == 2 && (os.Args[1] == "store" || os.Args[1] == "versions") {
 		return "/data/field-notes"
 	}
 	return "/data"

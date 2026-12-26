@@ -30,6 +30,9 @@ func main() {
 	switch {
 	case host != "lima-review" || os.Geteuid() == 0 || len(os.Args) != 2:
 		os.Exit(1)
+	case os.Args[1] == "versions":
+		serveVersions()
+		return
 	case os.Args[1] == "store":
 		serveStore()
 		return
@@ -114,6 +117,10 @@ func (d docker) Remove(id string) error {
 }
 
 func (d docker) Start(i containers.Instance) error {
+	return d.start(i, "")
+}
+
+func (d docker) start(i containers.Instance, journalDir string) error {
 	s := i.Definition.Services.App
 	args := []string{"run", "--detach", "--name", prefix + i.ID, "--label", "runmybox.review",
 		"--pull=never", "--platform=linux/arm64", "--network=none", "--ipc=none", "--read-only",
@@ -130,6 +137,9 @@ func (d docker) Start(i containers.Instance) error {
 		args = append(args, "--log-driver=json-file", "--log-opt=max-size=65536", "--log-opt=max-file=1")
 	} else {
 		args = append(args, "--log-driver=none")
+	}
+	if journalDir != "" {
+		args = append(args, "--mount", "type=bind,src="+journalDir+",dst=/state,bind-nonrecursive")
 	}
 	if i.Mappings.Volume != "" {
 		args = append(args, "--env", "PRIVATE_STATE=1", "--mount", "type=bind,src="+privateDir(i)+",dst=/state,bind-nonrecursive")

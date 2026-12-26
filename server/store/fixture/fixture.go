@@ -26,7 +26,7 @@ type Fixture struct {
 	key                           ed25519.PrivateKey
 }
 
-func New(dir string, binary []byte) (*Fixture, error) {
+func newFixture(dir string) (*Fixture, error) {
 	pub, key, err := ed25519.GenerateKey(nil)
 	if err != nil {
 		return nil, err
@@ -38,26 +38,30 @@ func New(dir string, binary []byte) (*Fixture, error) {
 			return nil, err
 		}
 	}
+	return f, nil
+}
+
+func (f *Fixture) buildImage(binary []byte, version string, directories ...string) error {
 	var layer bytes.Buffer
 	w := tar.NewWriter(&layer)
-	for _, name := range []string{"data/", "data/field-notes/"} {
+	for _, name := range append([]string{"data/", "data/field-notes/"}, directories...) {
 		if err := w.WriteHeader(&tar.Header{Name: name, Mode: 0555, Typeflag: tar.TypeDir}); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	if err := w.WriteHeader(&tar.Header{Name: "sample", Mode: 0555, Size: int64(len(binary))}); err != nil {
-		return nil, err
+		return err
 	}
 	if _, err := w.Write(binary); err != nil {
-		return nil, err
+		return err
 	}
 	if err := w.Close(); err != nil {
-		return nil, err
+		return err
 	}
 	// The same config and uncompressed layer are loaded into Docker by ID
 	// and checked independently against the catalog's OCI references.
 	f.Layer = pin(layer.Bytes())
-	cfg := []byte(fmt.Sprintf(`{"os":"linux","architecture":"arm64","config":{"Entrypoint":["/sample"],"Labels":{"org.opencontainers.image.version":%q}},"rootfs":{"type":"layers","diff_ids":[%q]}}`, Version, f.Layer))
+	cfg := []byte(fmt.Sprintf(`{"os":"linux","architecture":"arm64","config":{"Entrypoint":["/sample"],"Labels":{"org.opencontainers.image.version":%q}},"rootfs":{"type":"layers","diff_ids":[%q]}}`, version, f.Layer))
 	f.Image = pin(cfg)
 	manifest := []byte(fmt.Sprintf(`{"schemaVersion":2,"mediaType":"application/vnd.oci.image.manifest.v1+json","config":{"mediaType":"application/vnd.oci.image.config.v1+json","digest":%q,"size":%d},"layers":[{"mediaType":"application/vnd.oci.image.layer.v1.tar","digest":%q,"size":%d}]}`, f.Image, len(cfg), f.Layer, layer.Len()))
 	f.Manifest = pin(manifest)
@@ -65,8 +69,19 @@ func New(dir string, binary []byte) (*Fixture, error) {
 	f.Index = pin(index)
 	for digest, data := range map[string][]byte{f.Layer: layer.Bytes(), f.Image: cfg, f.Manifest: manifest, f.Index: index} {
 		if err := os.WriteFile(filepath.Join(f.Images, digest[7:]), data, 0600); err != nil {
-			return nil, err
+			return err
 		}
+	}
+	return nil
+}
+
+func New(dir string, binary []byte) (*Fixture, error) {
+	f, err := newFixture(dir)
+	if err != nil {
+		return nil, err
+	}
+	if err := f.buildImage(binary, Version); err != nil {
+		return nil, err
 	}
 	now := time.Now().UTC()
 	pkg := func(id, name string, uid int) catalog.Package {

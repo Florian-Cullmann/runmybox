@@ -56,6 +56,7 @@ type Review struct {
 }
 
 type View struct {
+	Versions    *VersionView   `json:"versions,omitempty"`
 	Admin       bool           `json:"admin"`
 	Installer   bool           `json:"installer"`
 	Stale       bool           `json:"stale"`

@@ -3,6 +3,7 @@ import { SessionToken } from '../../desktop/SessionToken'
 import { Language } from '../../i18n'
 import { problem, request, type Command, type Failure, type Installation, type Offer, type Review, type View } from './api'
 import { messages } from './messages'
+import { Versions } from './versions/Versions'
 import styles from './Window.module.css'
 
 function useStrings() {
@@ -112,7 +113,7 @@ function Decision({ review, run }: { review: Review, run: Run }) {
   return <section className={styles.review}>
     <h2>{withdraw ? t.withdraw : t.review}</h2>
     <Title item={item} />
-    <p>{t.reviewed} · linux/arm64 · {t.interval} {item.interval} s</p>
+    <p>{t.reviewed} · linux/arm64{item.interval && <> · {t.interval} {item.interval} s</>}</p>
     <dl>
       <dt>{t.before}</dt><dd>{withdraw ? <Access item={item} /> : t.none}</dd>
       <dt>{t.after}</dt><dd>{withdraw ? t.none : <Access item={item} />}</dd>
@@ -171,7 +172,8 @@ export default function Store() {
 
   return <div className={styles.window} ref={content} aria-busy={busy}>
     <fieldset disabled={busy}>
-      {review ? <Decision review={review} run={run} /> : <>
+      {review ? <Decision review={review} run={run} /> : view?.versions ?
+        <Versions state={view.versions} stale={view.stale} run={run} /> : <>
         <div className={styles.toolbar}>
           {view?.installer && <>
             <button aria-pressed={!installed} onClick={() => select(false)}>{t.catalog}</button>
