@@ -10,7 +10,7 @@ The [requirements](requirements.md) define the outcomes. This document distingui
 
 [Unraid documents](https://docs.unraid.net/unraid-os/getting-started/what-is-unraid/) a USB boot device and a root filesystem in RAM. Debian's [live-boot documentation](https://manpages.debian.org/trixie/live-boot-doc/live-boot.7.en.html) describes copying the read-only medium to RAM with `toram`. [Debian Live persistence](https://live-team.pages.debian.net/live-manual/html/live-manual/customizing-run-time-behaviours.en.html) can preserve selected directories. These are building blocks. The image size affects memory demand, and the choice of persistent storage affects recovery.
 
-**Evidence · Q-02, A-01.** The [emulated USB review](development/usb-boot.md) measures memory and writes during offline boot and replacement with separate test state. Physical hardware, production persistence and recovery from an interrupted update still need verification.
+**Evidence · Q-02, A-01.** The [emulated USB review](development/usb-boot.md) measures memory and writes during offline boot and replacement with separate test state. The [signed update review](development/system-updates.md) keeps the service and UI in two slots on a separate test stick. Physical hardware, production persistence and recovery from an interrupted update still need verification.
 
 ## Browser desktop
 

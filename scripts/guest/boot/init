@@ -1,5 +1,5 @@
 #!/bin/busybox sh
-# PID 1 in the emulated machine. Only the two test disks have Linux drivers.
+# PID 1 in the emulated machine. USB drivers are exclusive to the update test.
 set -eu
 [ "$$" = 1 ]
 export PATH=/bin
@@ -11,8 +11,12 @@ mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 [ "$(ls /sys/class/net)" = lo ]
 ip link set lo up
-insmod /virtio_rng.ko
-insmod /virtio_blk.ko
+if [ -x /supervisor ]; then
+  . /usb-drivers
+else
+  insmod /virtio_rng.ko
+  insmod /virtio_blk.ko
+fi
 sleep 1
 
 # No fallback, auto-format or initialization based on missing files.
@@ -29,6 +33,17 @@ for disk in vda vdb; do
 done
 mount -t ext4 -o ro,noload,nodev,nosuid,noexec "$data" /data
 sha256sum /data/sample
+if [ -x /supervisor ]; then
+  i=0
+  while [ ! -b /dev/sda2 ] && [ "$i" -lt 10 ]; do sleep 1; i=$((i+1)); done
+  [ "$(echo /sys/class/block/sd*)" = "/sys/class/block/sda /sys/class/block/sda1 /sys/class/block/sda2" ]
+  [ "$(cat /sys/class/block/sda2/start)" = 133120 ]
+  [ "$(cat /sys/class/block/sda2/size)" = 131072 ]
+  mount -t ext4 -o nodev,nosuid,noexec /dev/sda2 /media
+  chown 1100:1100 /ram /media
+  chmod 700 /ram /media
+  sha256sum /data/ledger.json /data/drives.json
+fi
 echo 'Boot mode?'
 read -t 25 -r mode
 case "$mode" in
@@ -37,11 +52,15 @@ case "$mode" in
   *) exit 1 ;;
 esac
 mount -t ext4 -o nodev,nosuid,noexec "$state" /state
-cd /app
 mkfifo /run/input
 exec 3<>/run/input
-/bin/setpriv --reuid=1100 --regid=1100 --clear-groups --no-new-privs \
-  ./runmybox -review -state /state/local/accounts "$@" <&3 &
+if [ -x /supervisor ]; then
+  set -- /supervisor "$mode"
+else
+  cd /app
+  set -- ./runmybox -review -state /state/local/accounts "$@"
+fi
+/bin/setpriv --reuid=1100 --regid=1100 --clear-groups --no-new-privs "$@" <&3 &
 server=$!
 read -t 25 -r command
 [ "$command" = connect ]
@@ -54,12 +73,20 @@ chown 1101 "$port"
 /bin/setpriv --reuid=1101 --regid=1101 --clear-groups --no-new-privs \
   socat "$port" TCP4:127.0.0.1:8443 &
 echo 'Client ready'
-read -t 60 -r command
+read -t 180 -r command
 [ "$command" = shutdown ]
 grep -E '^(MemTotal|MemAvailable):' /proc/meminfo
-grep -E '^(VmRSS|VmHWM):' "/proc/$server/status"
+if [ ! -x /supervisor ]; then grep -E '^(VmRSS|VmHWM):' "/proc/$server/status"; fi
 echo >&3
-wait "$server"
+code=0
+wait "$server" || code=$?
+if [ -x /supervisor ]; then
+  [ "$code" = 0 ] || [ "$code" = 42 ]
+  echo "Supervisor exit $code"
+  umount /media
+else
+  [ "$code" = 0 ]
+fi
 sync
 umount /state
 umount /data

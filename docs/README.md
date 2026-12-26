@@ -19,6 +19,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Test real files on Apple silicon and compare host resource use | [Disposable Debian guest](development/debian-guest.md) |
 | Create the first administrator and verify access after restarting the service | [Persistent local accounts](development/persistent-accounts.md) |
 | Boot twice offline, replace the emulated USB stick and compare disk hashes | [USB boot and replacement](development/usb-boot.md) |
+| Install two offline releases and return automatically after a failed start | [System updates](development/system-updates.md) |
 | Sign in offline, check session expiry and sign out in Safari | [Local sessions](development/local-sessions.md) |
 | Change the theme or wallpaper and check account isolation | [Personalization](development/desktop-layout.md#personalization) |
 | Move and reset icons with a pointer or keyboard | [Desktop shortcuts](development/desktop-layout.md#desktop-shortcuts) |

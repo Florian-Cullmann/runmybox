@@ -22,16 +22,41 @@ mkdir -p root/{bin,dev,sys,proc,run,state,data,app}
 cp tools/usr/bin/busybox /usr/bin/{setpriv,socat} root/bin/
 ldd /usr/bin/{setpriv,socat} | awk '$2 == "=>" {print $3} $1 ~ /^\/lib/ {print $1}' |
   sort -u | xargs cp -L --parents -t root
-for module in virtio_blk virtio_rng; do
-  xzcat "$(modinfo -n "$module")" > "root/$module.ko"
-done
-cp -R ui runmybox root/app/
-ln -s /state/local/key.pem root/app/
-ln -s /state/local/cert.pem root/app/
+if [[ -f supervisor ]]; then
+  mkdir root/{media,ram}
+  install -m 755 supervisor root/
+  install -m 444 boot.pub root/
+  # The cloud kernel omits USB host drivers. Use Debian's matching generic
+  # kernel and modules inside QEMU only, without installing them in Lima.
+  kernels=(tools/boot/vmlinuz-*+deb13-arm64)
+  [[ ${#kernels[@]} == 1 && -f ${kernels[0]} ]]
+  image=${kernels[0]}
+  version=${image#tools/boot/vmlinuz-}
+  echo "Update test kernel $version"
+  [[ -e tools/lib ]] || ln -s usr/lib tools/lib
+  depmod -b "$PWD/tools" "$version"
+  for module in virtio_pci virtio_console virtio_blk virtio_rng ext4 xhci_pci sd_mod usb_storage; do
+    modprobe -d "$PWD/tools" -S "$version" --show-depends "$module"
+  done | awk '$1=="insmod" && !seen[$2]++ {print $2}' >modules
+  while read -r module; do
+    name=$(basename "$module" .xz)
+    xzcat "$module" > "root/$name"
+    echo "insmod /$name" >>root/usb-drivers
+  done <modules
+else
+  image=/boot/vmlinuz-$(uname -r)
+  for module in virtio_blk virtio_rng; do
+    xzcat "$(modinfo -n "$module")" > "root/$module.ko"
+  done
+  cp -R ui runmybox root/app/
+  ln -s /state/local/key.pem root/app/
+  ln -s /state/local/cert.pem root/app/
+  chmod -R a+rX root/app/ui
+  chmod 755 root/app/runmybox
+fi
 install -m 755 init root/init
 chmod 755 root root/app root/bin root/bin/socat
-chmod -R a+rX root/lib root/app/ui
-chmod 755 root/app/runmybox
+chmod -R a+rX root/lib
 (
   cd root
   find . -print0 | sort -z | cpio --null -o --quiet -H newc --owner 0:0
@@ -44,7 +69,7 @@ boot
 GRUB
 grub-mkstandalone -O arm64-efi --locales='' --fonts='' --themes='' \
   --install-modules='normal linux' -o BOOTAA64.EFI \
-  "boot/grub/grub.cfg=grub.cfg" "linux=/boot/vmlinuz-$(uname -r)" initramfs.gz
+  "boot/grub/grub.cfg=grub.cfg" "linux=$image" initramfs.gz
 stat -c '%n %s bytes' BOOTAA64.EFI initramfs.gz
 sha256sum BOOTAA64.EFI
 exec python3 -I -u check.py

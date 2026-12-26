@@ -21,11 +21,23 @@ func main() {
 	helperFD := flag.Uint("containers-fd", 0, "private channel to the disposable container helper")
 	storageFD := flag.Uint("storage-fd", 0, "private channel to the disposable storage helper")
 	lan := flag.Bool("lan-review", false, "use the isolated persistent LAN review")
+	system := flag.Bool("system-review", false, "use the disposable signed system review")
 	flag.Parse()
 	if os.Geteuid() == 0 || flag.NArg() != 0 || (*state == "" && (!*review || *initialize)) ||
 		(*state != "" && (*shares || *mountedTransfers || *helperFD != 0)) ||
 		(*storageFD != 0 && (*state != "" || *shares || *mountedTransfers || *helperFD != 0 || *storageFD < 3)) {
 		log.Fatal("Use an unprivileged account and select one desktop mode.")
+	}
+	if *system {
+		if !*review || *lan || *state != "state/local/accounts" {
+			log.Fatal("Use the disposable system launcher.")
+		}
+		if err := runSystem(*state, *initialize); err == errUpdateRestart {
+			os.Exit(42)
+		} else if err != nil {
+			log.Fatal(err)
+		}
+		return
 	}
 	root, err := os.OpenRoot("ui/dist")
 	if err != nil {
@@ -42,7 +54,7 @@ func main() {
 		return
 	}
 	if *state != "" {
-		if err := runAccounts(root.FS(), *state, *initialize, *review); err != nil {
+		if err := runAccounts(root.FS(), *state, *initialize, *review, nil); err != nil {
 			log.Fatal(err)
 		}
 		return

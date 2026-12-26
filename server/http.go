@@ -33,6 +33,7 @@ type service struct {
 	storageCall   func(storageRequest) storageReply
 	fileRoutes    func(*http.ServeMux)
 	backups       *backupReview
+	updates       *systemReview
 	site          fs.FS
 	index         string
 }
@@ -91,6 +92,7 @@ func (app *service) handler() http.Handler {
 		app.fileRoutes(mux)
 	}
 	app.backupRoutes(mux)
+	app.updateRoutes(mux)
 	mux.HandleFunc("GET /login", app.loginPage)
 	mux.HandleFunc("GET /assets/{file}", app.asset)
 	mux.HandleFunc("POST "+sessionPath, app.login)
