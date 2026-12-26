@@ -129,7 +129,14 @@ func (s *shareStore) createLANFile(sh *share, name string, data []byte) (*docume
 	if err = unix.Fstat(fd, &stat); err != nil {
 		return nil, err
 	}
-	if err = s.publishNewFile(sh, scratch, "file", name, stat.Ino); err != nil {
+	// A direct SMB or File Manager create uses the exact requested name.
+	// Batch uploads separately check for case-insensitive conflicts.
+	dir, err := s.openDirectory(sh)
+	if err != nil {
+		return nil, err
+	}
+	defer dir.Close()
+	if err = s.commitNewFile(sh, dir, scratch, "file", name, stat.Ino); err != nil {
 		return nil, err
 	}
 	return sh.files[name], nil
@@ -281,17 +288,7 @@ func serveLAN(app *service, store *shareStore, failed <-chan struct{}) error {
 	peer.origin = "https://" + lanAddress
 	remote := httpServer(&peer)
 	remote.Addr = lanAddress
-	// Only release staging directories owned by this process, after both HTTP
-	// listeners have drained. A crash must never trigger a wildcard deletion.
-	defer func() {
-		app.sessions.mu.Lock()
-		defer app.sessions.mu.Unlock()
-		for _, batch := range store.uploads {
-			if batch.scratch != nil {
-				batch.close()
-			}
-		}
-	}()
+	defer store.closePendingUploads()
 	stopped := make(chan error, 3)
 	for _, srv := range []*http.Server{local, remote} {
 		listener, err := net.Listen("tcp4", srv.Addr)
@@ -317,6 +314,18 @@ func serveLAN(app *service, store *shareStore, failed <-chan struct{}) error {
 			return errRecover
 		case err := <-stopped:
 			return err
+		}
+	}
+}
+
+// After all HTTP listeners have drained, remove only staging directories
+// owned by this process. A crash must never trigger a wildcard deletion.
+func (s *shareStore) closePendingUploads() {
+	s.app.sessions.mu.Lock()
+	defer s.app.sessions.mu.Unlock()
+	for _, batch := range s.uploads {
+		if batch.scratch != nil {
+			batch.close()
 		}
 	}
 }

@@ -90,5 +90,8 @@ func deploymentShares(app *service) (func(), error) {
 		}
 		return r
 	}
-	return release, nil
+	return func() {
+		store.closePendingUploads()
+		release()
+	}, nil
 }

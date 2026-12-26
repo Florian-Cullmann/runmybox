@@ -307,6 +307,11 @@ inventory() (
 
 finish_storage() {
   if [ "$mode" != initialize ]; then umount /srv/exports; fi
+  # Never remove an unknown directory. The stopped service must have
+  # disposed of its own unfinished batch before the filesystems go away.
+  for stage in "$pool"/private/.runmybox-transfer-*; do
+    [ ! -e "$stage" ] && [ ! -L "$stage" ] || exit 1
+  done
   if [ "$vault" = save ]; then
     # Both writers have stopped. Never archive a live account database.
     mount -t ext4 -o nodev,nosuid,noexec "$archive" /vault

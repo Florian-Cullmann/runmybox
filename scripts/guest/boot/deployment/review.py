@@ -11,6 +11,7 @@ WEB = bytes(range(256)) * 1024
 AFTER = b"Confirmed with one missing member.\n"
 FILES = "/api/v1/shares/transfers/entries/"
 HEALTH = "/api/v1/health"
+UPLOADS = "/api/v1/files/uploads/transfers"
 
 
 def disk_args(restoring, saving, occupied=False):
@@ -110,6 +111,8 @@ class Deployment(updates["Checks"]):
         assert health["update"] == ("warning" if self.round >= 3 else "ok")
         assert set(json.loads(request("GET", "/api/v1/shares"))) == {"reviewer", "inbox", "transfers"}
         request("GET", "/api/v1/shares/member/entries", expected=404)
+        assert json.loads(request("GET", UPLOADS)) == []
+        request("GET", FILES + "partial.bin/content", expected=404)
         if self.round == 1:
             self.command("write")
             await_close(request, "client.bin")
@@ -138,6 +141,14 @@ class Deployment(updates["Checks"]):
             self.command("clear")
             assert levels(request)["space"] == "recovered"
             print("Full array alert, HTTP 507, no partial upload and recovery verified.")
+            # Leave one unfinished batch for the orderly update shutdown.
+            batch = "00000000-0000-4000-8000-000000000001"
+            meta = dict(name="partial.bin", size=len(WEB), sha256=hashlib.sha256(WEB).hexdigest())
+            request("POST", UPLOADS, dict(id=batch, files=[meta]))
+            part = dict(index=0, offset=0, content=base64.b64encode(WEB[:4096]).decode())
+            pending = json.loads(request("POST", UPLOADS + "/" + batch + "/chunks", part))
+            assert pending["files"][0]["received"] == 4096 and not pending["files"][0]["done"]
+            request("GET", FILES + "partial.bin/content", expected=404)
         self.compare(request)
         self.send("close")
         self.until("SMB stopped")

@@ -113,6 +113,78 @@ func TestLANSyncAfterEmptyCreateAndRename(t *testing.T) {
 	}
 }
 
+func TestLANExactCreatesAndBatchConflicts(t *testing.T) {
+	r, reg, primary, other := lanFixture(t)
+	store, err := persistentShares(r.app, reg, primary, other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sh := store.shares[3]
+	first, err := store.create(sh, "Log.txt", []byte("first"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = store.rename(sh, first, "log.txt"); err != nil {
+		t.Fatal(err)
+	}
+	second, err := store.create(sh, "Log.txt", nil)
+	if err != nil || second.inode == first.inode {
+		t.Fatalf("case-sensitive SMB create failed: %v", err)
+	}
+	if _, err := store.create(sh, "Log.txt", []byte("replace")); !errors.Is(err, syscall.EEXIST) {
+		t.Fatal("duplicate exact name allowed")
+	}
+	scratch, err := openTransferScratch(other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer scratch.close()
+	if err := store.publishNewFile(sh, scratch, "stage", "LOG.txt", 0); !errors.Is(err, destinationChanged) {
+		t.Fatal("batch upload missed a case-insensitive conflict")
+	}
+	buf := make([]byte, 5)
+	if n, err := store.read(first, buf, 0); err != nil || n != len(buf) || string(buf) != "first" {
+		t.Fatal("original content changed")
+	}
+}
+
+func TestLANShutdownKeepsPublishedAndUnrelatedData(t *testing.T) {
+	r, reg, primary, other := lanFixture(t)
+	store, err := persistentShares(r.app, reg, primary, other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale, err := openTransferScratch(other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stale.close()
+	batch, err := store.beginUpload(store.shares[3], "robin", uploadStart{
+		ID:    "00000000-0000-4000-8000-000000000001",
+		Files: []uploadMetadata{descriptor("Done.txt", "first"), descriptor("Partial.txt", "abcdef")},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, chunk := range []uploadChunk{{0, 0, []byte("first")}, {1, 0, []byte("abc")}} {
+		if err := store.appendUpload(batch, chunk); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stage := filepath.Join(other.Name(), batch.scratch.name)
+	store.closePendingUploads()
+	store.closePendingUploads()
+	if _, err := os.Stat(stage); !os.IsNotExist(err) || batch.scratch != nil {
+		t.Fatal("incomplete upload left on disk")
+	}
+	if _, err := os.Stat(filepath.Join(other.Name(), stale.name)); err != nil {
+		t.Fatal("unrelated directory removed")
+	}
+	if data, err := os.ReadFile(filepath.Join(other.Name(), "transfers", "Done.txt")); err != nil || string(data) != "first" {
+		t.Fatal("published upload lost on shutdown")
+	}
+}
+
 func TestLANRejectChangedRoots(t *testing.T) {
 	for _, kind := range []string{"unknown user", "missing group", "duplicate user", "missing note", "link", "hard link", "hidden", "oversized"} {
 		t.Run(kind, func(t *testing.T) {

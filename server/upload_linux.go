@@ -330,6 +330,10 @@ func (s *shareStore) publishNewFile(target *share, scratch *transferScratch, sta
 	if occupied[strings.ToLower(name)] {
 		return destinationChanged
 	}
+	return s.commitNewFile(target, dir, scratch, stage, name, inode)
+}
+
+func (s *shareStore) commitNewFile(target *share, dir *os.File, scratch *transferScratch, stage, name string, inode uint64) error {
 	if err := unix.Renameat2(int(scratch.dir.Fd()), stage, int(dir.Fd()), name, unix.RENAME_NOREPLACE); err != nil {
 		return err
 	}

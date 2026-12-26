@@ -27,6 +27,8 @@ On the persistent file view, the service [stages new files](../../server/lan_lin
 
 If publication succeeds but its directory sync fails, the name may already be visible. The service reports failure and stops serving the persistent store. Check the original volumes and the re-indexed contents before retrying. These checks cover file creation and same-folder renames. They do not establish atomicity for streaming SMB transfers or every multi-file action. See the [combined rehearsal](home-server.md#what-the-checks-establish) for drive removal and recovery.
 
+Direct creates use exact names. Batch uploads also reject case-insensitive collisions. On an orderly stop, the service drains HTTP requests and removes only its own unfinished uploads. Completed files remain available. After a crash, inspect any unclaimed staging directories separately.
+
 ## Proof of Done
 
 Debian 13.8 ARM64, Samba client and server `4.22.11-Debian-4.22.11+dfsg-0+deb13u3`, Safari 27.2. Base revision `ceb5a73`, guest fixture SHA-256 `f7840817a320b675a6ff1d9fd0a934bbe3b974f9b5e758726b9270545f79ee9e`. The [unprivileged client](../../scripts/guest/lan_client.py) compared bytes over signed SMB and certificate-verified HTTPS on both sides of a cold Debian restart and during the full-volume check.
