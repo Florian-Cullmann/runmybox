@@ -89,6 +89,24 @@ func (r *lanRegistration) pin() error {
 	return nil
 }
 
+// A file sync does not cover its new name. After rename the file may already
+// be visible. Never delete or replay it on a directory sync error. Fail the
+// request and stop serving the persistent store until it can be re-indexed.
+func (s *shareStore) syncPublishedDirs(dirs ...*os.File) error {
+	if s.lan == nil {
+		return nil
+	}
+	for _, dir := range dirs {
+		if err := dir.Sync(); err != nil {
+			if d := s.app.directory; d.store != nil {
+				d.failStorage()
+			}
+			return syscall.EIO
+		}
+	}
+	return nil
+}
+
 func (s *shareStore) createLANFile(sh *share, name string, data []byte) (*document, error) {
 	scratch, err := openTransferScratch(s.volumeFor(sh))
 	if err != nil {

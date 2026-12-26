@@ -21,6 +21,12 @@ Use the [Apple silicon guest setup](debian-guest.md#start-and-stop), Go 1.25 or 
 - The supervisor registers two preallocated ext4 images (96 and 48 MiB) by filesystem UUID and checks their loop bindings. Account state, private folders and the group's `inbox` use the first. The same group controls `transfers` on the second. The [service](../../server/lan_linux.go) checks the expected identities, pins [mount IDs](https://man7.org/linux/man-pages/man2/statx.2.html) and opens paths [relative to registered directories](https://man7.org/linux/man-pages/man2/openat2.2.html). It re-indexes the enrolled roots with fresh revisions on startup. Both protocols check the current grant and mounts under the same lock.
 - The test advertises an 8 MiB file limit to File Manager. The [original SMB review](smb.md) keeps its 1 MiB limit. Existing editor, archive and aggregate transfer limits still apply. The test does not combine these images with the [MD expansion review](storage-expansion.md).
 
+## Write acknowledgement
+
+On the persistent file view, the service [stages new files](../../server/lan_linux.go) outside the exported tree. It syncs the inode before publication and [syncs both directories](../../server/upload_linux.go) after moving the name into place. The same rule covers the empty file that starts an SMB upload. Each accepted [SMB write](../../server/export_linux.go) syncs the opened file. A successful same-folder rename also syncs the parent.
+
+If publication succeeds but its directory sync fails, the name may already be visible. The service reports failure and stops serving the persistent store. Check the original volumes and the re-indexed contents before retrying. These checks cover file creation and same-folder renames. They do not establish atomicity for streaming SMB transfers or every multi-file action. See the [combined rehearsal](home-server.md#what-the-checks-establish) for drive removal and recovery.
+
 ## Proof of Done
 
 Debian 13.8 ARM64, Samba client and server `4.22.11-Debian-4.22.11+dfsg-0+deb13u3`, Safari 27.2. Base revision `ceb5a73`, guest fixture SHA-256 `f7840817a320b675a6ff1d9fd0a934bbe3b974f9b5e758726b9270545f79ee9e`. The [unprivileged client](../../scripts/guest/lan_client.py) compared bytes over signed SMB and certificate-verified HTTPS on both sides of a cold Debian restart and during the full-volume check.

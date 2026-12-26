@@ -402,9 +402,9 @@ func (s *shareStore) create(sh *share, name string, data []byte) (*document, err
 	if len(sh.files)+len(sh.children) >= maxEntries {
 		return nil, syscall.ENOSPC
 	}
-	// FUSE creates an empty new file for a streaming writer. A complete
-	// HTTP body can instead be staged outside the exported tree.
-	if s.lan != nil && data != nil {
+	// Persist the directory entry even for an empty SMB create. The writer
+	// gets its handle only after the name and initial inode have been synced.
+	if s.lan != nil {
 		return s.createLANFile(sh, name, data)
 	}
 	d := &document{parent: sh, id: rand.Text(), name: name, revision: rand.Text()}
@@ -462,5 +462,5 @@ func (s *shareStore) rename(sh *share, d *document, name string) error {
 	d.revision = rand.Text()
 	sh.files[name] = d
 	sh.changed()
-	return nil
+	return s.syncPublishedDirs(dir)
 }

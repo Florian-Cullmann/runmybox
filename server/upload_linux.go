@@ -334,5 +334,5 @@ func (s *shareStore) publishNewFile(target *share, scratch *transferScratch, sta
 		return err
 	}
 	s.registerDocument(&document{parent: target, name: name, id: rand.Text(), revision: rand.Text(), inode: inode})
-	return nil
+	return s.syncPublishedDirs(dir, scratch.dir)
 }

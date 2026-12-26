@@ -77,6 +77,42 @@ func TestLANReindex(t *testing.T) {
 	r.check(viewerRequest, 401)
 }
 
+func TestLANSyncAfterEmptyCreateAndRename(t *testing.T) {
+	r, reg, primary, other := lanFixture(t)
+	store, err := persistentShares(r.app, reg, primary, other)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sh := store.shares[3]
+	doc, err := store.create(sh, "Empty.bin", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.rename(sh, doc, "Renamed.bin"); err != nil {
+		t.Fatal(err)
+	}
+	// A failing sync of the second directory after publication must not
+	// acknowledge the request, attempt to undo it or allow more operations.
+	failed, err := store.openDirectory(sh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	failed.Close()
+	d := r.app.directory
+	d.store = &accountStore{}
+	defer func() { d.store = nil }()
+	stops := 0
+	d.onFailure = func() { stops++ }
+	for i := 0; i < 2; i++ {
+		if !errors.Is(store.syncPublishedDirs(other, failed), syscall.EIO) || !d.unavailable() || stops != 1 {
+			t.Fatal("an indeterminate directory sync did not stop the persistent service")
+		}
+	}
+	if fi, err := store.info(doc); err != nil || fi.Size != 0 || doc.name != "Renamed.bin" {
+		t.Fatal("uncertain publication removed the renamed file")
+	}
+}
+
 func TestLANRejectChangedRoots(t *testing.T) {
 	for _, kind := range []string{"unknown user", "missing group", "duplicate user", "missing note", "link", "hard link", "hidden", "oversized"} {
 		t.Run(kind, func(t *testing.T) {
