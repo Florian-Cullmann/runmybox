@@ -56,6 +56,8 @@ class ReferenceTests(unittest.TestCase):
                     expected = [f"type=bind,src={self.root}/{app}/{slot},dst={target}"]
                     if app == "pihole":
                         expected.append(f"type=bind,src={self.root}/webpass,dst=/run/secrets/webpass,readonly")
+                        self.assertEqual([arg.partition("=")[2] for arg in args
+                                          if arg.startswith("WEBPASSWORD_FILE=")], ["webpass"])
                         self.assertIn("FTLCONF_dhcp_active=false", args)
                         self.assertFalse(any("password=" in arg.lower() for arg in args))
                     else:

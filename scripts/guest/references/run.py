@@ -108,6 +108,10 @@ def load_image(directory, tag):
     return manifest["config"]["digest"]
 
 
+def web_password_file():
+    return BASE / "webpass"
+
+
 def prepare():
     BASE.mkdir(mode=0o700)
     private(BASE / "unrelated", 62000)
@@ -116,7 +120,7 @@ def prepare():
     with wave.open(str(BASE / "media/Silence.wav"), "wb") as track:
         track.setparams((1, 2, 8000, 0, "NONE", ""))
         track.writeframes(bytes(16000))
-    secret = BASE / "webpass"
+    secret = web_password_file()
     secret.write_text(secrets.token_hex(24))
     secret.chmod(0o400)
     for number, (app, (subnet, _, _, _, previous, current)) in enumerate(APPS.items()):
@@ -154,11 +158,12 @@ def definition(app, trial=False):
         args.extend(["--mount", f"type=bind,src={src},dst={target}" + (",readonly" if readonly else "")])
     if app == "pihole":
         bind(state, "/etc/pihole")
-        bind(BASE / "webpass", "/run/secrets/webpass", True)
+        password_file = web_password_file()
+        bind(password_file, f"/run/secrets/{password_file.name}", True)
         for capability in ("CHOWN", "DAC_OVERRIDE", "FOWNER", "KILL", "NET_BIND_SERVICE",
                            "SETFCAP", "SETGID", "SETUID", "SETPCAP"):
             args.append("--cap-add=" + capability)
-        for setting in ("WEBPASSWORD_FILE=webpass", "FTLCONF_dns_hosts=192.0.2.123 sample.test",
+        for setting in (f"WEBPASSWORD_FILE={password_file.name}", "FTLCONF_dns_hosts=192.0.2.123 sample.test",
                         "FTLCONF_dns_upstreams=127.0.0.1#5300", "FTLCONF_dhcp_active=false",
                         "FTLCONF_ntp_ipv4_active=false", "FTLCONF_ntp_ipv6_active=false",
                         "FTLCONF_ntp_sync_active=false", "FTLCONF_webserver_port=80"):
@@ -255,7 +260,7 @@ def check_settings(app, trial, initial):
                 request(app, "/api/onboarding")[0] == 200, "Unexpected Home Assistant state")
     else:
         # The secret never goes into a command argument, environment variable or log.
-        status, _, raw = request(app, "/api/auth", "POST", {"password": (BASE / "webpass").read_text()})
+        status, _, raw = request(app, "/api/auth", "POST", {"password": web_password_file().read_text()})
         require(status == 200, "Pi-hole refused its mounted secret")
         headers = {"X-FTL-SID": json.loads(raw)["session"]["sid"]}
         try:
