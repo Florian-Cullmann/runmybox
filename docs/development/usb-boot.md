@@ -25,7 +25,7 @@ The [pinned Debian guest](../../scripts/guest/debian.yaml) downloads tools using
 
 The [builder](../../scripts/guest/boot/build.sh) uses the guest kernel and matching modules. The [test harness](../../scripts/guest/boot/check.py) populates the virtio images with [mke2fs](https://manpages.debian.org/trixie/e2fsprogs/mke2fs.8.en.html) before boot. These ext4 filesystems are test fixtures only. QEMU has [no network adapter](https://manpages.debian.org/trixie/qemu-system-arm/qemu-system-aarch64.1.en.html). A private serial channel carries HTTPS to guest loopback. The server runs without root privileges. The client verifies the console fingerprint and TLS certificate before submitting the one-time setup code.
 
-The separate [system update review](system-updates.md) uses a writable second partition and a Debian kernel with USB storage drivers. The zero-write measurements here apply only to the replacement test.
+The separate [system update review](system-updates.md) uses a writable second partition and a Debian kernel with USB storage drivers. The [combined rehearsal](home-server.md) adds signed SMB, a writable NVMe image and a small RAID5 pool. The zero-write measurements here apply only to the replacement test.
 
 ## Replacement procedure
 

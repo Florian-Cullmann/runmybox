@@ -32,7 +32,7 @@ Related [project and operating requirements](requirements.md#project-principles-
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
-| A-01 | A USB-bootable system can be recovered on the intended hardware without putting existing data at risk. | The [emulated USB test](development/usb-boot.md) covers generated disks. The [console test](development/console-recovery.md) also uses virtual media. Check target hardware documentation and repeat boot and recovery with approved expendable media, recording which data is affected. |
+| A-01 | A USB-bootable system can be recovered on the intended hardware without putting existing data at risk. | The [emulated USB test](development/usb-boot.md) covers generated disks. The [console test](development/console-recovery.md) and [combined rehearsal](development/home-server.md) also use virtual media. Check target hardware documentation and repeat boot and recovery with approved expendable media, recording which data is affected. |
 | A-02 | Local functionality remains available through a prolonged internet outage. | Identify external dependencies and check sign-in, restart, file access and local services with internet access disconnected. |
 
 ### Licensing trade-off

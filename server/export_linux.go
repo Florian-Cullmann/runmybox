@@ -47,6 +47,10 @@ func serveShares(app *service, smb bool, volume *os.File) error {
 }
 
 func serveProjection(s *shareStore, actors map[string]string) error {
+	return serveProjectionFD(s, actors, "/dev/fd/3")
+}
+
+func serveProjectionFD(s *shareStore, actors map[string]string, fd string) error {
 	v := &exportView{RawFileSystem: fuse.NewDefaultRawFileSystem(), shareStore: s,
 		actors: map[uint32]string{}, handles: map[uint64]fileHandle{}}
 	for name, actor := range actors {
@@ -60,7 +64,7 @@ func serveProjection(s *shareStore, actors map[string]string) error {
 		}
 		v.actors[uint32(uid)] = actor
 	}
-	server, err := fuse.NewServer(v, "/dev/fd/3", &fuse.MountOptions{
+	server, err := fuse.NewServer(v, fd, &fuse.MountOptions{
 		DisableReadDirPlus: true, DisableXAttrs: true, DisableSplice: true,
 	})
 	if err != nil {

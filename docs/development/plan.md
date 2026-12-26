@@ -4,7 +4,7 @@ The [GitHub overview](https://github.com/Florian-Cullmann/runmybox/issues/51) tr
 
 ## Where to start
 
-The current priority is the [first home server deployment](#m9-first-home-server-deployment). The [fault tests](fault-recovery.md) and [offline system updates](system-updates.md) use disposable media. [Console recovery](console-recovery.md) checks [local warnings](system-health.md) after an interrupted update. The remaining [isolated hardware test](https://github.com/Florian-Cullmann/runmybox/issues/109) needs the same build to support these workflows and [persistent LAN file access](persistent-lan.md) together.
+The current priority is the [first home server deployment](#m9-first-home-server-deployment). The [fault tests](fault-recovery.md) and [offline system updates](system-updates.md) use disposable media. [Console recovery](console-recovery.md) checks [local warnings](system-health.md) after an interrupted update. The [combined rehearsal](home-server.md) adds persistent file access to the emulated system. The [isolated hardware test](https://github.com/Florian-Cullmann/runmybox/issues/109) still requires physical drives and a separate LAN client.
 
 | Priority | Scope |
 | --- | --- |

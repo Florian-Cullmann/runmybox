@@ -1,8 +1,8 @@
 #!/bin/bash
 # Host launcher for the isolated UEFI boot and replacement review.
 set -euo pipefail
-if [[ $# -lt 1 || $# -gt 2 || ${1-} != --confirm-disposable-images || ($# == 2 && ${2-} != --updates && ${2-} != --recovery) || $(uname -sm) != 'Darwin arm64' ]]; then
-  echo 'Use bash scripts/guest/boot.sh --confirm-disposable-images [--updates|--recovery] on Apple silicon.' >&2
+if [[ $# -lt 1 || $# -gt 2 || ${1-} != --confirm-disposable-images || ($# == 2 && ${2-} != --updates && ${2-} != --recovery && ${2-} != --deployment) || $(uname -sm) != 'Darwin arm64' ]]; then
+  echo 'Use bash scripts/guest/boot.sh --confirm-disposable-images [--updates|--recovery|--deployment] on Apple silicon.' >&2
   echo 'Creates, formats and discards generated images inside a fresh Debian guest.' >&2
   exit 2
 fi
@@ -45,14 +45,25 @@ node node_modules/vite/bin/vite.js build --logLevel warn
 packages=(qemu-system-arm qemu-efi-aarch64 busybox-static mtools)
 if [[ $# == 2 ]]; then
   build_dir=$(mktemp -d)
-  bash scripts/guest/build-releases.sh linux "$build_dir"
+  if [[ $2 == --deployment ]]; then
+    bash scripts/guest/build-releases.sh linux "$build_dir" --deployment
+  else
+    bash scripts/guest/build-releases.sh linux "$build_dir"
+  fi
   artifacts=(-C "$build_dir/releases" ui/dist boot.pub supervisor packages media)
   GOPROXY=off GOTOOLCHAIN=local GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -tags console_review -trimpath -buildvcs=false -ldflags='-s -w' \
     -o "$build_dir/releases/recover" ./server
   artifacts+=(recover)
-  if [[ $2 == --recovery ]]; then
+  if [[ $2 == --recovery || $2 == --deployment ]]; then
     touch "$build_dir/releases/recovery-test"
     artifacts+=(recovery-test)
+  fi
+  if [[ $2 == --deployment ]]; then
+    GOPROXY=off GOTOOLCHAIN=local GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go test -c -tags deployment_review \
+      -trimpath -o "$build_dir/releases/shares.test" ./server
+    artifacts+=(shares.test -C "$PWD/scripts/guest" smb.conf -C "$PWD/scripts/guest/boot"
+                deployment/build.sh deployment/init deployment/review.py)
+    packages+=(samba smbclient mdadm)
   fi
   packages+=(linux-image-arm64)
 else
@@ -78,4 +89,4 @@ boot=("${guest[@]}" unshare --net -- setpriv --reuid=1100 --regid=1100 --clear-g
 COPYFILE_DISABLE=1 tar --no-xattrs -cf - "${artifacts[@]}" \
     -C "$PWD/scripts/guest/boot" build.sh init check.py updates.py |
   "${boot[@]}" tar -xf - -C /var/tmp/boot --no-same-owner
-"${boot[@]}" bash -ec 'cd /var/tmp/boot && exec timeout 10m bash build.sh'
+"${boot[@]}" bash -ec 'cd /var/tmp/boot && exec timeout 20m bash build.sh'

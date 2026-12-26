@@ -9,6 +9,7 @@ import time
 
 MIB = 1024**2
 USB = "system.img"
+EFI_MIB = 128 if Path("deployment").is_dir() else 64
 ACCESS = "/api/v1/access"
 UPDATES = "/api/v1/system/updates"
 
@@ -16,7 +17,7 @@ UPDATES = "/api/v1/system/updates"
 def firmware_hash():
     checksum = hashlib.sha256()
     with open(USB, "rb") as image:
-        for _ in range(65):
+        for _ in range(1 + EFI_MIB):
             block = image.read(MIB)
             assert len(block) == MIB
             checksum.update(block)
@@ -25,17 +26,18 @@ def firmware_hash():
 
 def stick(new_image, run):
     # A single removable disk with an EFI partition and a separate slot store.
-    new_image("efi.img", 64)
+    new_image("efi.img", EFI_MIB)
     run("mformat", "-i", "efi.img", "::")
     run("mmd", "-i", "efi.img", "::/EFI", "::/EFI/BOOT")
     run("mcopy", "-i", "efi.img", "BOOTAA64.EFI", "::/EFI/BOOT")
     new_image("slots.img", 64)
     run("mke2fs", "-q", "-t", "ext4", "-d", "media", "slots.img")
-    new_image(USB, 129)
+    new_image(USB, EFI_MIB + 65)
     with open(USB, "r+b") as image:
-        for i, (name, kind, start) in enumerate([("efi.img", 0xef, 1), ("slots.img", 0x83, 65)]):
+        parts = [("efi.img", 0xef, 1, EFI_MIB), ("slots.img", 0x83, 1 + EFI_MIB, 64)]
+        for i, (name, kind, start, size) in enumerate(parts):
             image.seek(446 + 16 * i)
-            image.write(struct.pack("<B3sB3sII", 0, bytes(3), kind, bytes(3), start * 2048, 64 * 2048))
+            image.write(struct.pack("<B3sB3sII", 0, bytes(3), kind, bytes(3), start * 2048, size * 2048))
             image.seek(start * MIB)
             with open(name, "rb") as part:
                 while data := part.read(MIB):
@@ -46,6 +48,8 @@ def stick(new_image, run):
 
 
 class Checks:
+    recover_rounds = (2, 4)
+
     def __init__(self, recovery=False):
         self.recovery = recovery
         self.member = secrets.token_hex(18)
@@ -75,6 +79,9 @@ class Checks:
         print(until("Recovery allocation used." if self.round == 4 else "Recovery allocation intact."))
         print("Member and wrong password refused. Local administrator approved recovery.")
 
+    def clients(self, request, headers):
+        pass
+
     def check_recovery(self, request, state):
         assert state["failed"] == "0.0.3" and state["interrupted"]
         health = json.loads(request("GET", "/api/v1/health"))
@@ -91,17 +98,20 @@ class Checks:
         print("Interrupted update warning verified. Boot volume", health["used"], "%", levels["space"])
 
 
-    def verify(self, request, headers, access):
-        state = json.loads(request("GET", UPDATES))
-        assert state["current"] == self.current() and state["health"] == "ready"
+    def release(self, request, state):
         if self.recovery and self.round >= 2:
             self.check_recovery(request, state)
         elif self.round in (1, 2):
             assert state["previous"] == "0.0." + str(self.round)
         elif self.round == 3:
             assert state["failed"] == "0.0.4"
+
+    def verify(self, request, headers, access):
+        state = json.loads(request("GET", UPDATES))
+        assert state["current"] == self.current() and state["health"] == "ready"
+        self.release(request, state)
         if self.stopped:
-            label = "Interruption" if self.recovery and self.round in (2, 4) else "Approval"
+            label = "Interruption" if self.recovery and self.round in self.recover_rounds else "Approval"
             print(label, "to verified desktop", round(time.monotonic() - self.stopped, 3), "s")
             self.stopped = None
         print("Healthy", state["current"], "prior", state.get("previous"), "failed", state.get("failed"))
@@ -133,6 +143,7 @@ class Checks:
         request("POST", UPDATES + "/install", {"token": "unauthorized"}, 403)
         headers.update(admin)
         print("Both accounts, grant, private denial and admin-only installation verified.")
+        self.clients(request, headers)
         if self.target() is None:
             return
 

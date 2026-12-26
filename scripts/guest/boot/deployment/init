@@ -1,0 +1,323 @@
+# Sourced only by the generated initramfs. All names below are fixed by the
+# disconnected QEMU fixture. No device discovery or fallback formatting.
+pool=/srv/rmb-b
+array=/dev/md109
+
+# Accept exactly one instance of each expected role, in any discovery order.
+members() {
+  data='' a='' b='' c='' spare='' vault=none
+  for role do
+    disk=/dev/${role%%:*}
+    case "$disk" in /dev/vd[a-f]) ;; *) exit 1 ;; esac
+    case "${role#*:}" in
+      rmb-data:1:65536) data=$disk ;;
+      "$family"-A:0:98304) a=$disk ;;
+      "$family"-B:0:131072) b=$disk ;;
+      "$family"-C:0:163840) c=$disk ;;
+      "$family"-D:0:163840) spare=$disk ;;
+      rmb-vault:0:65536) vault=save; archive=$disk ;;
+      rmb-vault:1:65536) vault=read; archive=$disk ;;
+      *) exit 1 ;;
+    esac
+  done
+  case "$#:$vault" in 5:none|6:save|6:read) ;; *) exit 1 ;; esac
+  [ -n "$data" ] && [ -n "$a" ] && [ -n "$b" ] && [ -n "$c" ] && [ -n "$spare" ] || exit 1
+}
+
+identify() {
+  [ "$$" = 1 ] && [ "$(uname -m)" = aarch64 ] || exit 1
+  [ "$(ls /sys/class/net)" = lo ]
+  echo 'Deployment stage: identify NVMe'
+  i=0
+  until [ -b /dev/nvme0n1 ] && [ -b /dev/vde ]; do
+    [ "$i" -lt 100 ] || exit 1
+    i=$((i+1))
+    sleep 0.1
+  done
+  [ "$(echo /sys/block/nvme*)" = /sys/block/nvme0n1 ]
+  [ "$(cat /sys/block/nvme0n1/size)" = 65536 ]
+  [ "$(cat /sys/block/nvme0n1/ro)" = 0 ]
+  state=/dev/nvme0n1
+  # The NVMe serial is a fixed-width, space-padded field.
+  case "$(sed 's/ *$//' /sys/class/nvme/nvme0/serial)" in
+    rmb-state) family=source ;;
+    rmb-new) family=clean ;;
+    *) exit 1 ;;
+  esac
+  echo 'Deployment stage: identify pool and vault'
+  set --
+  for dev in /sys/block/vd*; do
+    serial=$(cat "$dev/serial")
+    set -- "$@" "${dev##*/}:$serial:$(cat "$dev/ro"):$(cat "$dev/size")"
+  done
+  members "$@"
+  echo "Confirmed $family NVMe and four private member images."
+}
+
+wait_rebuild() {
+  i=0
+  while [ "$(cat /sys/block/md109/md/sync_action)" != idle ] ||
+        [ "$(cat /sys/block/md109/md/degraded)" != 0 ]; do
+    [ "$i" -lt 300 ] || exit 1
+    i=$((i+1))
+    sleep 0.2
+  done
+  [ "$(cat /sys/block/md109/md/level)" = raid5 ]
+  [ "$(cat /sys/block/md109/md/raid_disks)" = 3 ]
+}
+
+require_blank() {
+  # Absence of a filesystem signature is insufficient. Verify every byte
+  # of the already identified small member before creating or rebuilding.
+  sectors=$(cat "/sys/block/${1##*/}/size")
+  case "$sectors" in 98304|131072|163840) ;; *) exit 1 ;; esac
+  if /usr/bin/cmp -n "$((sectors * 512))" "$1" /dev/zero; then
+    return 0
+  else
+    [ "$?" = 1 ] || exit 1
+    echo 'Nonempty member refused before assembly.'
+    exit 1
+  fi
+}
+
+new_pool() {
+  echo 'Deployment stage: create blank pool'
+  mdadm --create "$array" --config=none --metadata=1.2 --level=5 --raid-devices=3 \
+    --size=32768 --chunk=64 --run "$a" "$b" "$c"
+  echo 'Deployment stage: wait for parity'
+  wait_rebuild
+  echo 'Deployment stage: format generated array'
+  /usr/sbin/mke2fs -q -t ext4 -m 0 -E lazy_itable_init=0,lazy_journal_init=0 "$array"
+}
+
+# Keep test device serials separate from the installed filesystem pair.
+# Restoring onto new storage explicitly enrolls its new UUIDs.
+register_volumes() {
+  primary=$(/usr/sbin/blkid -p -s UUID -o value "$state")
+  secondary=$(/usr/sbin/blkid -p -s UUID -o value "$array")
+  [ "${#primary}" = 36 ] && [ "${#secondary}" = 36 ] && [ "$primary" != "$secondary" ] || exit 1
+  if [ "$mode" = initialize ] || [ "$mode" = restore ]; then
+    [ ! -e /state/registered ] && [ ! -e /state/volume.id ] && [ ! -e "$pool/volume.id" ] || exit 1
+    chown 0:0 /srv/rmb-a "$pool"
+    chmod 755 /srv/rmb-a "$pool"
+    printf %s "$primary" >/state/volume.id
+    printf %s "$secondary" >"$pool/volume.id"
+    printf '%s %s' "$primary" "$secondary" >/state/registered
+    chmod 444 /state/volume.id /state/registered "$pool/volume.id"
+  fi
+  [ "$(cat /state/registered)" = "$primary $secondary" ]
+  [ "$(cat /state/volume.id)" = "$primary" ]
+  [ "$(cat "$pool/volume.id")" = "$secondary" ]
+}
+
+prepare_storage() {
+  hostname lab
+  mkdir -p /run/mdadm /run/samba /run/lock /var/lib/samba/private /var/log/samba /var/cache/samba
+  ln -s /proc/mounts /etc/mtab
+  ln -s /run /var/run
+  chmod 755 /run
+  if [ "$mode" = restore ]; then
+    [ "$family:$vault" = clean:read ]
+    mount -t ext4 -o ro,noload,nodev,nosuid,noexec "$archive" /vault
+    echo 'Recovery manifest?'
+    read -t 25 -r expected
+    checksum=$(sha256sum /vault/snapshot.tar)
+    if [ "${checksum%% *}" != "$expected" ]; then
+      echo 'Archive rejected before mounting restore destinations.'
+      exit 1
+    fi
+  fi
+  case "$mode:$family:$vault" in
+    initialize:source:none|restore:clean:read)
+      for dev in "$a" "$b" "$c" "$spare"; do require_blank "$dev"; done ;;
+    resume:source:none|recover:source:save) ;;
+    *) exit 1 ;;
+  esac
+  echo 'Deployment stage: mount state'
+  mount -t ext4 -o nodev,nosuid,noexec "$state" /srv/rmb-a
+  grep -q "^$state /srv/rmb-a ext4 rw," /proc/mounts
+  case "$mode:$family:$vault" in
+    initialize:source:none)
+      [ ! -e /state/volume.id ] && [ ! -e /state/local/accounts ] || exit 1
+      new_pool ;;
+    restore:clean:read)
+      [ ! -e /state/local ]
+      new_pool ;;
+    resume:source:none|recover:source:save)
+      [ -f /state/registered ]
+      case "$(cat /state/members)" in
+        ABC) third=$c ;;
+        ABD) third=$spare ;;
+        *) exit 1 ;;
+      esac
+      echo 'Deployment stage: assemble registered members'
+      mdadm --assemble "$array" --config=none --run "$a" "$b" "$third"
+      wait_rebuild ;;
+    *) exit 1 ;;
+  esac
+  echo 'Deployment stage: mount protected volume'
+  mount -t ext4 -o nodev,nosuid,noexec "$array" "$pool"
+  grep -q "^$array $pool ext4 rw," /proc/mounts
+  register_volumes
+  if [ "$mode" = initialize ]; then
+    echo ABC >/state/members
+    mkdir -p "$pool/private/transfers"
+    chown -R 1100:1100 "$pool/private"
+    chmod 700 "$pool/private" "$pool/private/transfers"
+    mkdir -m 700 /state/clients
+    (
+      umask 077
+      for name in reviewer member; do
+        head -c 32 /dev/urandom >/run/random
+        [ "$(wc -c </run/random)" -eq 32 ]
+        key=$(sha256sum /run/random)
+        printf '%.32s\n' "$key" >"/state/clients/$name"
+        rm /run/random
+      done
+    )
+  elif [ "$mode" = restore ]; then
+    [ ! -e /state/local ] && [ ! -e "$pool/private" ] || exit 1
+    /usr/bin/tar --numeric-owner --same-owner --same-permissions -xf /vault/snapshot.tar -C /srv
+    inventory
+    echo ABC >/state/members
+    umount /vault
+    mode=resume
+    echo 'Verified archive restored on blank drives.'
+  fi
+  sync
+}
+
+mount_projection() {
+  echo 'Deployment stage: pre-mount file view'
+  exec 4<>/dev/fuse
+  mount -t fuse -o fd=4,rootmode=40000,user_id=1100,group_id=1100,allow_other,default_permissions,nodev,nosuid,noexec runmybox /srv/exports
+}
+
+smb() {
+  /bin/setpriv --reuid=1102 --regid=1102 --clear-groups --no-new-privs \
+    smbclient "//127.0.0.1/$2" -A "/run/$1.auth" --client-protection=sign -c "$3"
+}
+
+compare_clients() {
+  rm -f /tmp/web.bin /tmp/client.bin
+  smb member transfers 'get web.bin /tmp/web.bin; get client.bin /tmp/client.bin'
+  cmp /data/sample /tmp/client.bin
+  result=$(sha256sum /tmp/web.bin)
+  echo "SMB web digest ${result%% *}"
+  smb member member 'ls' >/dev/null
+  if smb reviewer member 'ls' >/run/denial 2>&1; then exit 1; fi
+  grep -q NT_STATUS_ACCESS_DENIED /run/denial
+}
+
+clients() {
+  echo 'Deployment stage: local SMB identities'
+  umask 077
+  for name in reviewer member; do
+    key=$(cat "/state/clients/$name")
+    printf '%s\n%s\n' "$key" "$key" | smbpasswd -s -a "$name"
+    printf 'username = %s\npassword = %s\n' "$name" "$key" >"/run/$name.auth"
+    unset key
+    chmod 600 "/run/$name.auth"
+    chown 1102 "/run/$name.auth"
+  done
+  echo 'Deployment stage: start signed SMB'
+  setsid smbd --foreground --no-process-group </dev/null &
+  daemon=$!
+  i=0
+  until grep -q '0100007F:01BD .* 0A ' /proc/net/tcp; do
+    kill -0 "$daemon"
+    [ "$i" -lt 100 ] || exit 1
+    sleep 0.1
+    i=$((i+1))
+  done
+  echo 'Signed SMB ready'
+  while read -t 150 -r task; do
+    case "$task" in
+      write) smb member transfers 'put /data/sample client.bin' ;;
+      verify) compare_clients ;;
+      degraded)
+        [ "$(cat /sys/block/md109/md/degraded)" = 1 ]
+        smb member transfers 'put /data/ledger.json journal.json' ;;
+      verify_more)
+        rm -f /tmp/journal.json /tmp/after.txt
+        smb reviewer transfers 'get journal.json /tmp/journal.json; get after.txt /tmp/after.txt'
+        cmp /data/ledger.json /tmp/journal.json
+        result=$(sha256sum /tmp/after.txt)
+        echo "SMB degraded digest ${result%% *}" ;;
+      fail)
+        [ "$family" = source ] && [ "$vault" = none ] || exit 1
+        mdadm "$array" --fail "$c" --remove "$c"
+        [ "$(cat /sys/block/md109/md/degraded)" = 1 ]
+        sync
+        echo 3 >/proc/sys/vm/drop_caches ;;
+      rebuild)
+        require_blank "$spare"
+        mdadm "$array" --add "$spare"
+        wait_rebuild
+        [ -e "/sys/block/md109/slaves/${spare##*/}" ]
+        echo ABD >/state/members.next
+        mv /state/members.next /state/members
+        sync
+        echo 3 >/proc/sys/vm/drop_caches ;;
+      fill)
+        echo 'Deployment stage: measure generated destination'
+        grep -q "^$array $pool ext4 rw," /proc/mounts
+        [ ! -e "$pool/fill" ] && [ ! -L "$pool/fill" ] || exit 1
+        sync
+        sectors=$(cat /sys/block/md109/size)
+        unit=$(/usr/bin/stat -f -c %S "$pool")
+        blocks=$(/usr/bin/stat -f -c %a "$pool")
+        [ "$sectors" -le 131072 ] && [ "$sectors" -gt 0 ] || exit 1
+        free=$((unit * blocks))
+        [ "$free" -le "$((sectors * 512))" ] && [ "$free" -gt 262144 ] || exit 1
+        # Leave space for the staging directory and a partial write. The
+        # 256 KiB HTTPS request itself must encounter the real ENOSPC.
+        echo 'Deployment stage: reserve space on generated destination'
+        /usr/bin/fallocate -l "$((free - 131072))" "$pool/fill"
+        sync
+        left=$(/usr/bin/stat -f -c %a "$pool")
+        [ "$((left * unit))" -lt 262144 ]
+        echo "Available transfer bytes $((left * unit))" ;;
+      clear) rm "$pool/fill" ;;
+      close)
+        kill "$daemon"
+        wait "$daemon" || [ "$?" = 143 ]
+        echo 'SMB stopped'
+        return ;;
+      *) exit 1 ;;
+    esac
+    echo "Completed $task"
+  done
+  exit 1
+}
+
+# Only the digest leaves the emulated machine. Include all directory and
+# file modes, UIDs, GIDs and names, plus the content of each regular file.
+inventory() (
+  cd /srv
+  find rmb-a/local rmb-a/clients rmb-b/private -print >/run/names
+  sort /run/names >/run/sorted
+  while IFS= read -r entry; do
+    [ ! -L "$entry" ]
+    stat -c '%u %g %a %n' "$entry"
+    if [ -f "$entry" ]; then sha256sum "$entry"; else [ -d "$entry" ]; fi
+  done </run/sorted >/run/inventory
+  sha256sum /run/inventory
+)
+
+finish_storage() {
+  if [ "$mode" != initialize ]; then umount /srv/exports; fi
+  if [ "$vault" = save ]; then
+    # Both writers have stopped. Never archive a live account database.
+    mount -t ext4 -o nodev,nosuid,noexec "$archive" /vault
+    [ ! -e /vault/snapshot.tar ]
+    inventory
+    (umask 077; /usr/bin/tar --numeric-owner -cf /vault/snapshot.tar -C /srv rmb-a/local rmb-a/clients rmb-b/private)
+    sync
+    sha256sum /vault/snapshot.tar
+    umount /vault
+  fi
+  umount "$pool"
+  mdadm --stop "$array"
+  umount /srv/rmb-a
+}

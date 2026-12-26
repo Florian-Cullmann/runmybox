@@ -134,9 +134,19 @@ func boot(first bool) int {
 		if started || !b.Trial {
 			return code
 		}
+		if projection != nil {
+			// A second service cannot repeat FUSE_INIT on a consumed mount.
+			// Leave the trial unconfirmed for a clean boot with fresh handles.
+			fmt.Println("Trial failed. Restart with a fresh file view for recovery.")
+			return 1
+		}
 		fmt.Println("Trial failed. Returning to the verified release.")
 	}
 }
+
+// Supplied only by the deployment review build after setup. Descriptor 3
+// in the child is always the readiness pipe.
+var projection *os.File
 
 func launch(media *update.Media, b update.Boot, first bool) (int, bool) {
 	dir, err := os.MkdirTemp("ram", "release-")
@@ -160,8 +170,14 @@ func launch(media *update.Media, b update.Boot, first bool) (int, bool) {
 	cmd := exec.Command(program, args...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	cmd.ExtraFiles = []*os.File{notify}
+	if !first && projection != nil {
+		cmd.ExtraFiles = append(cmd.ExtraFiles, projection)
+	}
 	err = cmd.Start()
 	notify.Close()
+	if projection != nil {
+		projection.Close()
+	}
 	if err != nil {
 		return 1, false
 	}

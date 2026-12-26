@@ -56,6 +56,13 @@ func runAccounts(site fs.FS, path string, initialize, review bool, system *syste
 }
 
 func serveAccounts(app *service, cert tls.Certificate, commands <-chan string) (bool, error) {
+	if app.updates != nil && !app.sessions.setupPending() && systemProjection != nil {
+		release, err := systemProjection(app)
+		if err != nil {
+			return false, err
+		}
+		defer release()
+	}
 	server := httpServer(app)
 	var install <-chan struct{}
 	if app.updates != nil {

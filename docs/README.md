@@ -21,6 +21,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Boot twice offline, replace the emulated USB stick and compare disk hashes | [USB boot and replacement](development/usb-boot.md) |
 | Install two offline releases and return automatically after a failed start | [System updates](development/system-updates.md) |
 | Recover an interrupted update without the desktop | [Local recovery at the server console](development/console-recovery.md) |
+| Rehearse USB boot, signed SMB, drive loss and a clean restore together | [Home server rehearsal](development/home-server.md) |
 | Sign in offline, check session expiry and sign out in Safari | [Local sessions](development/local-sessions.md) |
 | Change the theme or wallpaper and check account isolation | [Personalization](development/desktop-layout.md#personalization) |
 | Move and reset icons with a pointer or keyboard | [Desktop shortcuts](development/desktop-layout.md#desktop-shortcuts) |

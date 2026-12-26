@@ -17,7 +17,7 @@ Separate reviews use generated data only.
 - The [App Store review](docs/development/store-installation.md) uses generated packages to test [web app windows and tabs](docs/development/web-apps.md) and [update recovery](docs/development/app-upgrades.md). A separate [compatibility test](docs/development/reference-services.md) runs Jellyfin, Home Assistant and Pi-hole outside the catalog.
 - The [emulated USB boot test](docs/development/usb-boot.md) checks offline restarts and stick replacement. A separate [system update review](docs/development/system-updates.md) tests signed offline files and automatic recovery after a failed start. A local administrator can [recover an interrupted update at the console](docs/development/console-recovery.md).
 
-Physical hardware validation and the storage architecture remain open. See the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51).
+The [home server rehearsal](docs/development/home-server.md) combines USB boot, signed SMB, drive failure, updates and restore on generated media. Physical hardware validation and the storage architecture remain open. See the [development plan](docs/development/plan.md) and [GitHub issues](https://github.com/Florian-Cullmann/runmybox/issues/51).
 
 ![RunMyBox in Safari with the Photos folder selected, its context menu open and the taskbar below](docs/images/review-reference.webp)
 

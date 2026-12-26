@@ -47,6 +47,9 @@ type approval struct {
 	raw      []byte
 }
 
+// Only the isolated deployment build attaches shares to a signed release.
+var systemProjection func(*service) (func(), error)
+
 func runSystem(path string, initialize bool) error {
 	build, err := strconv.ParseUint(reviewBuild, 10, 32)
 	if err != nil || build == 0 {

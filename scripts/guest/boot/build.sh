@@ -8,6 +8,9 @@ test "$(ip -o link | cut -d: -f2)" = ' lo'
 test -z "$(ip route)"
 test -z "$(ip -6 route)"
 umask 077
+if [[ -d deployment ]]; then
+  ./shares.test -test.run '^(TestLAN|TestDeployment|TestPoolAndInterruptedUpdate)' -test.v -test.timeout=1m
+fi
 mkdir tools
 for deb in /var/cache/apt/archives/*.deb; do dpkg-deb -x "$deb" tools; done
 export PATH="$PWD/tools/usr/bin:$PATH"
@@ -36,7 +39,12 @@ if [[ -f supervisor ]]; then
   echo "Update test kernel $version"
   [[ -e tools/lib ]] || ln -s usr/lib tools/lib
   depmod -b "$PWD/tools" "$version"
-  for module in virtio_pci virtio_console virtio_blk virtio_rng ext4 xhci_pci sd_mod usb_storage; do
+  drivers=(virtio_pci virtio_console virtio_blk virtio_rng ext4 xhci_pci sd_mod usb_storage)
+  if [[ -d deployment ]]; then
+    drivers+=(nvme raid456 fuse)
+    bash deployment/build.sh
+  fi
+  for module in "${drivers[@]}"; do
     modprobe -d "$PWD/tools" -S "$version" --show-depends "$module"
   done | awk '$1=="insmod" && !seen[$2]++ {print $2}' >modules
   while read -r module; do

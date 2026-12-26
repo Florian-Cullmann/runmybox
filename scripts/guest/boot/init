@@ -20,24 +20,30 @@ fi
 sleep 1
 
 # No fallback, auto-format or initialization based on missing files.
-if [ "$(echo /sys/class/block/vd*)" != "/sys/class/block/vda /sys/class/block/vdb" ]; then
+slots=133120
+if [ -f /deployment ]; then
+  . /deployment
+  identify
+  slots=264192
+elif [ "$(echo /sys/class/block/vd*)" != "/sys/class/block/vda /sys/class/block/vdb" ]; then
   echo 'Missing or unexpected disks'
   exit 1
+else
+  for disk in vda vdb; do
+    case "$(cat /sys/class/block/$disk/serial):$(cat /sys/class/block/$disk/ro)" in
+      rmb-data:1) data=/dev/$disk ;;
+      rmb-state:0) state=/dev/$disk ;;
+      *) exit 1 ;;
+    esac
+  done
 fi
-for disk in vda vdb; do
-  case "$(cat /sys/class/block/$disk/serial):$(cat /sys/class/block/$disk/ro)" in
-    rmb-data:1) data=/dev/$disk ;;
-    rmb-state:0) state=/dev/$disk ;;
-    *) exit 1 ;;
-  esac
-done
 mount -t ext4 -o ro,noload,nodev,nosuid,noexec "$data" /data
 sha256sum /data/sample
 if [ -x /supervisor ]; then
   i=0
   while [ ! -b /dev/sda2 ] && [ "$i" -lt 10 ]; do sleep 1; i=$((i+1)); done
   [ "$(echo /sys/class/block/sd*)" = "/sys/class/block/sda /sys/class/block/sda1 /sys/class/block/sda2" ]
-  [ "$(cat /sys/class/block/sda2/start)" = 133120 ]
+  [ "$(cat /sys/class/block/sda2/start)" = "$slots" ]
   [ "$(cat /sys/class/block/sda2/size)" = 131072 ]
   mount -t ext4 -o nodev,nosuid,noexec /dev/sda2 /media
   chown 1100:1100 /ram /media
@@ -51,9 +57,14 @@ case "$mode" in
   initialize) set -- -initialize ;;
   resume) set -- ;;
   recover) [ -x /recover ] ;;
+  restore) [ -f /deployment ] ;;
   *) exit 1 ;;
 esac
-mount -t ext4 -o nodev,nosuid,noexec "$state" /state
+if [ -f /deployment ]; then
+  prepare_storage
+else
+  mount -t ext4 -o nodev,nosuid,noexec "$state" /state
+fi
 if [ "$mode" = recover ]; then
   /bin/setpriv --reuid=1100 --regid=1100 --clear-groups --no-new-privs /recover
   if [ -f /recovery-test ]; then
@@ -75,8 +86,14 @@ else
   cd /app
   set -- ./runmybox -review -state /state/local/accounts "$@"
 fi
-/bin/setpriv --reuid=1100 --regid=1100 --clear-groups --no-new-privs "$@" <&3 &
+if [ -f /deployment ] && [ "$mode" != initialize ]; then
+  mount_projection
+  /bin/setpriv --reuid=1100 --regid=1100 --clear-groups --no-new-privs "$@" <&3 3<&4 4<&- &
+else
+  /bin/setpriv --reuid=1100 --regid=1100 --clear-groups --no-new-privs "$@" <&3 &
+fi
 server=$!
+if [ -f /deployment ] && [ "$mode" != initialize ]; then exec 4<&-; fi
 read -t 25 -r command
 [ "$command" = connect ]
 grep -Eq '^CapEff:[[:space:]]+0+$' "/proc/$server/status"
@@ -86,8 +103,11 @@ set -- /sys/class/virtio-ports/vport*
 port="/dev/${1##*/}"
 chown 1101 "$port"
 /bin/setpriv --reuid=1101 --regid=1101 --clear-groups --no-new-privs \
-  socat "$port" TCP4:127.0.0.1:8443 &
+  socat "$port" TCP4:127.0.0.1:8443 3<&- &
 echo 'Client ready'
+if [ -f /deployment ] && [ "$mode" != initialize ]; then
+  clients 3<&-
+fi
 read -t 180 -r command
 if [ "$command" = exhaust ] && [ -f /recovery-test ]; then
   # The private review stream can fill only this generated 64 MiB volume.
@@ -117,7 +137,11 @@ else
   [ "$code" = 0 ]
 fi
 sync
-umount /state
+if [ -f /deployment ]; then
+  finish_storage
+else
+  umount /state
+fi
 umount /data
 echo 'Disks clean'
 trap - EXIT
