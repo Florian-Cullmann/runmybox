@@ -6,6 +6,17 @@ export interface Service {
 
 export interface Definition { services: { app: Service } }
 
+export interface Mappings { volume: '' | 'private', port: number }
+export type Operation = 'health' | 'storage'
+export type Outcome = 'healthy' | 'mounted' | 'detached'
+
+export interface Diagnostics {
+  cpu: number
+  memoryMiB: number
+  processes: number
+  logs: { time: string, event: 'started' | 'created' | 'retained' | 'heartbeat' | 'storageError' }[]
+}
+
 export interface Instance {
   id: string
   owner: string
@@ -13,6 +24,7 @@ export interface Instance {
   definition: Definition
   revision: string
   folder: string
+  mappings: Mappings
   state: 'running' | 'stopped' | 'revoking' | 'failed'
 }
 
@@ -45,18 +57,29 @@ export type Review = {
   action: 'grant' | 'revoke' | 'install' | 'start' | 'stop'
   instance: Instance
   principal?: never
+} | {
+  token: string
+  action: 'configure'
+  instance: Instance
+  mappings: Mappings
+  principal?: never
 }
 
 export interface Command {
-  action: Review['action'] | 'confirm' | 'cancel' | 'validate'
+  action: Review['action'] | 'confirm' | 'cancel' | 'validate' | 'inspect' | 'console'
   target?: string
   definition?: string
   folder?: string
+  mappings?: Mappings
+  operation?: Operation
   token?: string
 }
 
 const errors = {
   INVALID_DEFINITION: 'invalid',
+  INVALID_MAPPING: 'invalidMapping',
+  PORT_BUSY: 'portBusy',
+  STORAGE_UNAVAILABLE: 'volumeUnavailable',
   INVALID_REQUEST: 'invalid',
   REVIEW_EXPIRED: 'stale',
   REVOCATION_PENDING: 'pending',
@@ -70,7 +93,14 @@ const errors = {
 } as const
 
 export type Failure = typeof errors[keyof typeof errors] | 'unavailable'
-interface Result { view?: View, review?: Review, definition?: Definition, error?: Failure }
+interface Result {
+  view?: View
+  review?: Review
+  definition?: Definition
+  error?: Failure
+  diagnostics?: Diagnostics
+  console?: Outcome
+}
 
 export async function request(token: string, command: Command | undefined, signal: AbortSignal): Promise<Result> {
   try {

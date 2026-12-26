@@ -44,7 +44,7 @@
 .window button:enabled:hover { background: var(--hover); }
 .window .primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .window .primary:enabled:hover { background: var(--primary-hover); }
-.window button:disabled { cursor: wait; opacity: 0.7; }
+.window button:disabled { cursor: default; opacity: 0.7; }
 .window :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .window details { margin: 0.7rem 0; }
 .window summary { color: var(--accent); }
@@ -67,3 +67,24 @@
   .window section { margin: 0.75rem; }
   .window button { min-height: 2.75rem; }
 }
+.mappingForm, .metrics {
+  display: grid;
+  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  margin: 0.7rem 0;
+}
+.mappingForm select { width: 100%; }
+.mappingForm + p { padding-bottom: 0.5rem; }
+.metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+.metrics div, .log {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  padding: 0.7rem 0.9rem;
+  color: var(--secondary);
+}
+.metrics strong { display: block; margin-top: 0.25rem; font-size: 1.15rem; color: var(--text); }
+.window h4 { margin: 1rem 0 0.5rem; font-size: 0.95rem; }
+.log { list-style: none; margin: 0; color: var(--text); max-height: 7rem; overflow: auto; }
+.log time { color: var(--secondary); margin-inline-end: 1rem; font-variant-numeric: tabular-nums; }
+.log li + li { margin-top: 0.25rem; }

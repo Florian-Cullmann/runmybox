@@ -30,9 +30,9 @@ func (app *service) containers(w http.ResponseWriter, r *http.Request) {
 		problem(w, 401, res.Code)
 	case "INVALID_REQUEST_TOKEN", "ACCESS_DENIED":
 		problem(w, 403, res.Code)
-	case "INVALID_DEFINITION", "INVALID_REQUEST":
+	case "INVALID_DEFINITION", "INVALID_REQUEST", "INVALID_MAPPING":
 		problem(w, 400, res.Code)
-	case "REVIEW_EXPIRED", "IMAGE_UNAVAILABLE", "GUEST_FULL":
+	case "REVIEW_EXPIRED", "IMAGE_UNAVAILABLE", "GUEST_FULL", "PORT_BUSY", "STORAGE_UNAVAILABLE":
 		problem(w, 409, res.Code)
 	default:
 		problem(w, 503, res.Code)

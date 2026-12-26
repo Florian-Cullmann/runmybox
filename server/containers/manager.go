@@ -79,7 +79,7 @@ func (m *Manager) installers(r Request, toggle string) []string {
 func (m *Manager) view(r Request) View {
 	installers := m.installers(r, "")
 	v := View{Admin: r.Actor == "robin", Installer: slices.Contains(installers, r.Actor), Instances: []Instance{}}
-	if v.Installer {
+	if v.Admin || v.Installer {
 		v.Sample = m.sample
 	}
 	if v.Admin {
@@ -159,6 +159,8 @@ func (m *Manager) Handle(r Request) Reply {
 		v = m.view(r)
 	}
 	switch c.Action {
+	case "inspect", "console":
+		return m.diagnose(r, v)
 	case "status", "cancel":
 		if !decision && c != (Command{Action: "status"}) {
 			return fail(bad)
@@ -227,6 +229,8 @@ func (m *Manager) review(c Command, r Request, v View) (Review, string) {
 			}
 		}
 		return out, stale
+	case "configure":
+		return m.reviewMappings(c, v)
 	case "grant", "revoke", "start", "stop":
 		data := c.Action == "grant" || c.Action == "revoke"
 		if data && !v.Admin {
@@ -312,6 +316,14 @@ func (m *Manager) apply(r Request, v View, p pending) Reply {
 			n := slices.Index(m.instances, i)
 			current := &m.instances[n]
 			switch change.Action {
+			case "configure":
+				if code := m.checkMappings(v, i, *change.Mappings); code != "" {
+					return fail(code)
+				}
+				if !m.now().Before(p.expires) || !m.now().Before(r.Expires) {
+					return fail(stale)
+				}
+				current.Mappings = *change.Mappings
 			case "grant":
 				if !v.Admin {
 					return fail(denied)
@@ -329,9 +341,9 @@ func (m *Manager) apply(r Request, v View, p pending) Reply {
 				}
 				current.State = "stopped"
 			case "start":
-				if m.engine.Start(i) != nil {
+				if err := m.engine.Start(i); err != nil {
 					m.revision++
-					return fail(unavailable)
+					return fail(mappingError(err))
 				}
 				current.State = "running"
 			case "stop":
