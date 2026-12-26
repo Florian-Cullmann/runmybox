@@ -57,4 +57,4 @@ See [Contributing to RunMyBox](CONTRIBUTING.md) to try the preview, review a pla
 
 ## License
 
-RunMyBox is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). Personal and commercial use are permitted. See [distribution and hosting obligations](docs/open-questions.md#licensing-trade-off) for examples. Third-party components retain their own licenses.
+RunMyBox is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). Personal and commercial use are permitted. See the [distribution and hosting examples](docs/open-questions.md#licensing-trade-off) and [source and notice check](docs/development/source-access.md). Third-party components retain their own licenses.

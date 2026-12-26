@@ -121,7 +121,7 @@ Use the [development workflow](workflow.md) for separate task worktrees, sequent
 
 ## M7 Server operation and USB boot
 
-[Milestone 7](https://github.com/Florian-Cullmann/runmybox/milestone/7) · Use the USB system from [M9](#m9-first-home-server-deployment) to verify restricted administration, VM management, offline workloads and distribution checks. Boot, health warnings and system update recovery are tracked in [M9](#m9-first-home-server-deployment).
+[Milestone 7](https://github.com/Florian-Cullmann/runmybox/milestone/7) · Use the USB system from [M9](#m9-first-home-server-deployment) to verify restricted administration, VM management, offline workloads and distribution checks. Boot, health warnings and system update recovery are tracked in [M9](#m9-first-home-server-deployment). The [source access check](source-access.md) records a sample build and unresolved release obligations.
 
 | Task | Requires | Reference IDs |
 | --- | --- | --- |

@@ -64,7 +64,7 @@ Start with the [working examples and module interface](docs/development/built-in
 
 ## Licensing
 
-RunMyBox uses [AGPLv3](LICENSE) (`AGPL-3.0-only`). When proposing third-party material, identify its source and license so reviewers can assess compatibility. Any additional [contributor terms](docs/open-questions.md#licensing-trade-off) remain undecided.
+RunMyBox uses [AGPLv3](LICENSE) (`AGPL-3.0-only`). When proposing third-party material, identify its source and license so reviewers can assess compatibility. Any additional [contributor terms](docs/open-questions.md#licensing-trade-off) remain undecided. Follow the [source and notice check](docs/development/source-access.md#how-to-test) to match a test build with the source offered to recipients and network users.
 
 ## Working with AI
 

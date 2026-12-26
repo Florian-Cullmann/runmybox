@@ -45,7 +45,7 @@ Related [project and operating requirements](requirements.md#project-principles-
 | Host a modified version | Under section 13, prominently offer all users who interact with that version remotely over a network access to its corresponding source at no charge. |
 | Sell a device with RunMyBox preinstalled | Follow the source distribution rules. Section 6 can also require information needed to install modified versions on qualifying consumer devices. |
 
-**Still open under Q-01.** The mechanism for delivering source and notices will depend on how RunMyBox is packaged and served. Check the [licenses of Debian packages](https://www.debian.org/doc/debian-policy/ch-docs.html#copyright-information) and third-party applications separately.
+**Still open under Q-01.** The [source access rehearsal](development/source-access.md) matches a modified test build to its archive and notices. Release packaging, long-term access, device installation information and any extra contributor terms remain open. Check the [licenses of Debian packages](https://www.debian.org/doc/debian-policy/ch-docs.html#copyright-information) and third-party applications separately.
 
 ## Desktop and sessions
 

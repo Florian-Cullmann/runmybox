@@ -55,6 +55,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Reproduce drive loss, a full destination and recovery after overwrite | [Fault and recovery tests](development/fault-recovery.md) |
 | Find an unresolved choice or a claim that needs evidence | [Open questions](open-questions.md) |
 | See which decisions matter for a particular development task | [Development scope](open-questions.md#development-scope) |
+| Trace a test build to its source, notices and Debian package versions | [Source access and distribution checks](development/source-access.md) |
 | Check the RunMyBox license and its implications for distribution | [AGPLv3](../LICENSE) and [licensing examples](open-questions.md#licensing-trade-off) |
 | Make a first contribution or use AI responsibly | [Contributing](../CONTRIBUTING.md) |
 | Coordinate parallel work, review changes or check cleanup conditions | [Development workflow](development/workflow.md) |
