@@ -82,8 +82,12 @@ type Package struct {
 	Revision        uint64   `json:"revision"`
 	Identity        string   `json:"identity"`
 	Access          []Access `json:"access"`
-	IndexDigest     string   `json:"indexDigest,omitempty"`
-	Builds          []Build  `json:"builds"`
+	// Optional, signed requirements of the isolated store profile. Neither
+	// field is a runtime grant or an extension of the Compose allowlist.
+	Interval     string  `json:"intervalSeconds,omitempty"`
+	LoopbackPort uint16  `json:"loopbackPort,omitempty"`
+	IndexDigest  string  `json:"indexDigest,omitempty"`
+	Builds       []Build `json:"builds"`
 }
 
 type Access struct {
@@ -128,6 +132,14 @@ func label(value string) bool {
 }
 
 func (p Package) validate(now time.Time) error {
+	switch p.Interval {
+	case "", "required", "1", "5", "10":
+	default:
+		return errors.New("unsupported sample interval")
+	}
+	if p.LoopbackPort != 0 && p.LoopbackPort != 18080 {
+		return errors.New("unsupported sample loopback port")
+	}
 	if !id.MatchString(p.ID) || !label(p.Name) || !label(p.UpstreamVersion) ||
 		p.Revision == 0 || !identity.MatchString(p.Identity) || p.Access == nil || len(p.Builds) == 0 {
 		return errors.New("invalid package identity, access or version")

@@ -42,31 +42,18 @@ func (app *service) containers(w http.ResponseWriter, r *http.Request) {
 // Like account changes, serialize authorization and execution with logout,
 // desktop lock and membership changes. Never send a cookie to the helper.
 func (app *service) containerOperation(r *http.Request, c containers.Command) containers.Result {
-	s, d := app.sessions, app.directory
+	s := app.sessions
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	handle := cookie(r, authCookie)
-	entry, code := app.authenticateLocked(r, handle)
+	req, code := app.containerRequestLocked(r, handle)
 	if code != "" {
 		return containers.Result{Code: code}
-	}
-	if !validToken(entry, r.Header.Get(csrfHeader)) {
-		return containers.Result{Code: "INVALID_REQUEST_TOKEN"}
 	}
 	if app.containerCall == nil {
 		return containers.Result{Code: "CONTAINERS_DISABLED"}
 	}
-	digest := sha256.Sum256([]byte(handle))
-	req := containers.Request{Command: c, Actor: entry.user, Session: hex.EncodeToString(digest[:]), Expires: entry.expires(), Directory: d.revision}
-	for name, a := range d.users {
-		if a.desktop {
-			req.Users = append(req.Users, name)
-		}
-	}
-	slices.Sort(req.Users)
-	for _, g := range d.groups {
-		req.Groups = append(req.Groups, containers.Group{ID: g.Folder.ID, Name: g.Folder.Name, Members: g.Members})
-	}
+	req.Command = c
 	reply := app.containerCall(req)
 	for id, other := range s.active {
 		if slices.Contains(reply.SignOut, other.user) {
@@ -77,4 +64,29 @@ func (app *service) containerOperation(r *http.Request, c containers.Command) co
 		return containers.Result{Code: "SIGN_IN_REQUIRED"}
 	}
 	return reply.Result
+}
+
+// Both private helpers receive the same authenticated identity and current
+// membership snapshot. Callers hold the session lock until execution ends.
+func (app *service) containerRequestLocked(r *http.Request, handle string) (containers.Request, string) {
+	entry, code := app.authenticateLocked(r, handle)
+	if code != "" {
+		return containers.Request{}, code
+	}
+	if !validToken(entry, r.Header.Get(csrfHeader)) {
+		return containers.Request{}, "INVALID_REQUEST_TOKEN"
+	}
+	d := app.directory
+	digest := sha256.Sum256([]byte(handle))
+	req := containers.Request{Actor: entry.user, Session: hex.EncodeToString(digest[:]), Expires: entry.expires(), Directory: d.revision}
+	for name, a := range d.users {
+		if a.desktop {
+			req.Users = append(req.Users, name)
+		}
+	}
+	slices.Sort(req.Users)
+	for _, g := range d.groups {
+		req.Groups = append(req.Groups, containers.Group{ID: g.Folder.ID, Name: g.Folder.Name, Members: g.Members})
+	}
+	return req, ""
 }

@@ -27,8 +27,12 @@ var refused = errors.New("operation could not be verified")
 
 func main() {
 	host, _ := os.Hostname()
-	if host != "lima-review" || os.Geteuid() == 0 || len(os.Args) != 2 {
+	switch {
+	case host != "lima-review" || os.Geteuid() == 0 || len(os.Args) != 2:
 		os.Exit(1)
+	case os.Args[1] == "store":
+		serveStore()
+		return
 	}
 	d := docker{sample: os.Args[1], ports: make(map[string]*http.Server)}
 	if !d.Available(containers.Service{Image: os.Args[1], Platform: "linux/arm64"}) {
@@ -120,7 +124,7 @@ func (d docker) Start(i containers.Instance) error {
 		if i.Folder != containers.ManagedFolder || !safeFolder() {
 			return refused
 		}
-		args = append(args, "--mount", "type=bind,src="+source+",dst=/data,readonly,bind-nonrecursive")
+		args = append(args, "--mount", "type=bind,src="+source+",dst="+mountDestination()+",readonly,bind-nonrecursive")
 	}
 	if s.Image == d.sample {
 		args = append(args, "--log-driver=json-file", "--log-opt=max-size=65536", "--log-opt=max-file=1")
