@@ -1,12 +1,16 @@
 #!/bin/bash
-# Exercise the unsupported-host path in a disposable Debian review environment.
+# Test the probe or the separately enabled, emulated Debian fixture.
 set -euo pipefail
-if [[ $# != 1 || ${1-} != --check-debian || $(uname -sm) != 'Darwin arm64' ]]; then
-  echo 'Run bash scripts/guest/vm/review.sh --check-debian on Apple silicon to start and discard one Debian test environment.' >&2
+if [[ $# != 1 || ! ${1-} =~ ^--(check-debian|lifecycle|lifecycle-check)$ || $(uname -sm) != 'Darwin arm64' ]]; then
+  echo 'Use bash scripts/guest/vm/review.sh --check-debian, --lifecycle-check or --lifecycle on Apple silicon.' >&2
   exit 2
 fi
 cd "$(dirname "$0")/../../.."
 for tool in limactl go; do command -v "$tool" >/dev/null; done
+if [[ $1 != --check-debian ]]; then
+  [[ -f node_modules/vite/bin/vite.js ]] || { echo 'Prepare the UI dependencies in CONTRIBUTING.md.' >&2; exit 1; }
+  node node_modules/vite/bin/vite.js build --logLevel warn
+fi
 free=$(df -Pk "$HOME" | awk 'END {print $4}')
 if [[ ! $free =~ ^[0-9]+$ ]] || (( free < 24 * 1024 * 1024 )); then
   echo 'Keep at least 24 GiB free for the Debian review.' >&2
@@ -19,7 +23,7 @@ export LIMA_HOME="$HOME/.runmybox-lima"
 mkdir -m 700 "$LIMA_HOME" || { echo 'Review slot unavailable. Leave existing state alone.' >&2; exit 1; }
 cleanup() {
   trap '' INT TERM HUP
-  rm -f "$LIMA_HOME"/{vm,device.test,cli.test}
+  rm -f "$LIMA_HOME"/{vm,device.test,cli.test,desktop.test}
   if [[ -d "$LIMA_HOME/review" ]]; then
     limactl stop --log-level=warn review
     limactl delete --log-level=warn -y review
@@ -39,9 +43,21 @@ trap 'exit 130' INT TERM HUP
   go build -trimpath -buildvcs=false -o "$LIMA_HOME/vm" ./scripts/guest/vm
   go test -trimpath -c -o "$LIMA_HOME/device.test" ./server/vm
   go test -trimpath -c -o "$LIMA_HOME/cli.test" ./scripts/guest/vm
+  if [[ $1 != --check-debian ]]; then
+    go test -trimpath -c -o "$LIMA_HOME/desktop.test" ./server
+  fi
 )
 limactl start --log-level=warn -y --name=review --timeout=3m scripts/guest/debian.yaml
 guest=(limactl shell --workdir / review sudo -n)
+if [[ $1 != --check-debian ]]; then
+  echo 'Fetching Debian test tools before isolation.'
+  "${guest[@]}" bash -seu <<'FETCH' | tail -1
+test "$(hostname)" = lima-review
+test "$(lsblk -dnro NAME,RO)" = $'vda 0\nvdb 1'
+apt-get -qq -o Acquire::Languages=none -o Acquire::Retries=2 update --error-on=any
+apt-get -y --no-install-recommends --download-only install qemu-system-arm busybox-static
+FETCH
+fi
 "${guest[@]}" bash -se < scripts/guest/isolate.sh
 review=("${guest[@]}" unshare --net -- setpriv --reuid=1100 --regid=1100 --clear-groups --no-new-privs
         env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/var/tmp/vm-check LC_ALL=C)
@@ -61,3 +77,6 @@ test "$status" = 1
 grep -Fq '"code":"KVM_UNAVAILABLE"' <<< "$report"
 grep -Fq '"managementEnabled":false' <<< "$report"
 CHECK
+if [[ $1 != --check-debian ]]; then
+  bash scripts/guest/vm/lifecycle.sh "$1"
+fi

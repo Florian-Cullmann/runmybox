@@ -33,6 +33,7 @@ type service struct {
 	containerCall func(containers.Request) containers.Reply
 	storeCall     func(store.Request) store.Result
 	storageCall   func(storageRequest) storageReply
+	vmRoutes      func(*http.ServeMux)
 	fileRoutes    func(*http.ServeMux)
 	backups       *backupReview
 	updates       *systemReview
@@ -94,6 +95,9 @@ func (app *service) handler() http.Handler {
 	mux.HandleFunc("POST "+containersPath, app.containers)
 	mux.HandleFunc("GET "+layoutPath, app.layout)
 	mux.HandleFunc("PUT "+layoutPath, app.layout)
+	if app.vmRoutes != nil {
+		app.vmRoutes(mux)
+	}
 	if app.fileRoutes != nil {
 		app.fileRoutes(mux)
 	}

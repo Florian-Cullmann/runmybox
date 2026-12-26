@@ -1,0 +1,57 @@
+#!/bin/busybox sh
+# Disposable Debian ARM64 guest. There is no shell on the serial console.
+set -eu
+[ "$$" = 1 ]
+export PATH=/bin
+/bin/busybox --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+stage=architecture
+trap 'echo "RMB failure $stage"; poweroff -f' EXIT
+[ "$(uname -m)" = aarch64 ]
+grep -q '^13\.' /etc/debian_version
+grep -qx 'ID=debian' /etc/os-release
+stage=drivers
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+. /drivers
+sleep 1
+stage=network
+case "$(echo /sys/class/net/*)" in
+  /sys/class/net/lo) network=off ;;
+  "/sys/class/net/eth0 /sys/class/net/lo")
+    network=isolated
+    ip link set eth0 up
+    ip addr add 192.0.2.1/32 dev eth0
+    [ -z "$(ip route show default)" ]
+    [ -z "$(ip -6 route show default)" ] ;;
+  *) exit 1 ;;
+esac
+stage=storage
+[ "$(echo /sys/class/block/vd*)" = /sys/class/block/vda ]
+[ "$(cat /sys/class/block/vda/serial)" = rmb-test ]
+[ "$(cat /sys/class/block/vda/size)" = 65536 ]
+mount -t ext4 -o nodev,noexec,nosuid /dev/vda /volume
+stage=file
+if [ -f /volume/first-start ]; then
+  [ ! -e /volume/guest.txt ]
+  identity=$(cat /volume/first-start)
+  printf 'Debian ARM64 test file\n%s\n' "$identity" > /volume/guest.txt
+  sync
+  rm /volume/first-start
+  sync
+  state=new
+else
+  [ -f /volume/guest.txt ]
+  state=retained
+fi
+sum=$(sha256sum /volume/guest.txt)
+stage=shutdown
+echo "RMB ready $network $state ${sum%% *}"
+read -r command
+[ "$command" = shutdown ]
+sync
+umount /volume
+echo 'RMB unmounted'
+trap - EXIT
+poweroff -f
