@@ -24,8 +24,8 @@ Related [project and operating requirements](requirements.md#project-principles-
 
 - **Q-01** The project license is [AGPLv3](../LICENSE). Are any additional contributor terms needed, and how should a distribution provide the corresponding source and third-party notices? See the [licensing examples](#licensing-trade-off).
 - **Q-02** Given [Debian on USB](technical-direction.md#debian-and-usb-boot), which hardware must support boot and recovery? Should the system image run from RAM? Where should settings survive restarts, updates and stick replacement? Acceptance of empty disks gives no permission to erase populated ones.
-- **Q-03** The [offline catalog policy](development/package-trust.md#catalog-refresh-and-offline-use) preserves local services and allows fully cached, previously verified packages with a warning after freshness evidence expires, unless revoked. The [local workload](development/offline-load.md#external-dependencies) separates setup downloads from installed services. How should the desktop handle other unavailable dependencies such as an app's external service, system updates or a remote backup destination?
-- **Q-04** The [exploratory workload](development/offline-load.md#workload) counts each active identity once, including a dedicated SMB client. Which tasks, client mix, response times and resource use would demonstrate good performance on the agreed hardware?
+- **Q-03** The [offline catalog policy](development/package-trust.md#catalog-refresh-and-offline-use) preserves local services and allows fully cached, previously verified packages with a warning after freshness evidence expires, unless revoked. How should the desktop handle other unavailable dependencies such as an app's external service, system updates or a remote backup destination?
+- **Q-04** What workload, response times and resource use would demonstrate good performance on the agreed hardware? How should SMB-only activity count in tests?
 - **Q-05** The [localization guide](development/localization.md) defines how to contribute, review and maintain bundled translations in the preview. Which languages should a release support, and who will review them for completeness?
 
 **Unverified assumptions**
@@ -33,7 +33,7 @@ Related [project and operating requirements](requirements.md#project-principles-
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
 | A-01 | A USB-bootable system can be recovered on the intended hardware without putting existing data at risk. | The [emulated USB test](development/usb-boot.md) covers generated disks. The [console test](development/console-recovery.md) also uses virtual media. Check target hardware documentation and repeat boot and recovery with approved expendable media, recording which data is affected. |
-| A-02 | Local functionality remains available through a prolonged internet outage. | Extend the [offline restart and workload checks](development/offline-load.md#proof-of-done) to longer outages, physical clients and representative installed services. Check external dependencies separately. |
+| A-02 | Local functionality remains available through a prolonged internet outage. | Identify external dependencies and check sign-in, restart, file access and local services with internet access disconnected. |
 
 ### Licensing trade-off
 
