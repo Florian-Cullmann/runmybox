@@ -32,7 +32,7 @@ Related [project and operating requirements](requirements.md#project-principles-
 
 | ID | Assumption | Evidence needed |
 | --- | --- | --- |
-| A-01 | A USB-bootable system can be recovered on the intended hardware without putting existing data at risk. | The [emulated USB test](development/usb-boot.md) covers generated disks. The [console test](development/console-recovery.md) and [combined rehearsal](development/home-server.md) also use virtual media. Check target hardware documentation and repeat boot and recovery with approved expendable media, recording which data is affected. |
+| A-01 | A USB-bootable system can be recovered on the intended hardware without putting existing data at risk. | The [emulated USB test](development/usb-boot.md) covers generated disks. The [console test](development/console-recovery.md) also uses virtual media. Check target hardware documentation and repeat boot and recovery with approved expendable media, recording which data is affected. |
 | A-02 | Local functionality remains available through a prolonged internet outage. | Identify external dependencies and check sign-in, restart, file access and local services with internet access disconnected. |
 
 ### Licensing trade-off
@@ -104,7 +104,7 @@ The [storage and recovery requirements](requirements.md#storage-and-recovery) re
 | ID | Situation | Decision needed |
 | --- | --- | --- |
 | Q-14 | Add a drive | Beyond the [first MD RAID5 and ext4 trial](development/storage-expansion.md), when gaining protected capacity requires redistribution, how much movement is worthwhile? Which limits on workspace, growth time and slowdown are acceptable? How should placement account for metadata, reserves, background work and future standby? |
-| Q-15 | Lose a data drive | Under DISK-04, where does each client receive a durable acknowledgement? Which hardware, sizes, loads and checks should qualify service restoration within the 48-hour limit? |
+| Q-15 | Lose a data drive | The [combined rehearsal](development/home-server.md#what-the-checks-establish) tests [write acknowledgements](development/persistent-lan.md#write-acknowledgement) on two client paths. Under DISK-04, where does each production client receive a durable acknowledgement? Which hardware, sizes, loads and checks should qualify service restoration within the 48-hour limit? |
 | Q-16 | Overwrite a document | The [version review](development/backup-restore.md#policies-and-boundaries) tests folder overrides, UTC retention and confirmed replacements. Which retention boundaries, missed intervals and conflict options should apply in production? |
 | Q-17 | Restore a backup | The [two-target review](development/backup-restore.md) restores files, folders, settings and a sample app separately. Which real destinations and app-specific checks should come first? How should the system verify independence from all server storage, including keys and indexes? |
 | Q-18 | Manage storage | The [test pool](development/storage-expansion.md#what-the-numbers-mean) distinguishes data offsets and unused capacity. How should expert mode measure and display a safe reserve, health and progress across designs? Which distribution details, load limits or maintenance windows should it offer? How should operators validate changes while preserving protection and confirmation requirements? |

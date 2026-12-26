@@ -47,6 +47,31 @@ The clients compare all bytes with the fixed inputs below. The full recovery inv
 | `journal.json` | SMB while degraded | 36 | `eb6d22070b8e3ab6f70bab8be9f6eb222f46db212d1ee33e2086988c9228b3d0` |
 | `after.txt` | HTTPS while degraded | 35 | `312b399407a07e3369c0f64bf6d65f5e98e78d3c286bbfc64b178cbe16e4e4ec` |
 
+## Proof of Done
+
+The [tested code](https://github.com/Florian-Cullmann/runmybox/commit/a469b8a3d7ee25f3858a8e279eb5945c1454333d) ran on 2026-12-26 on Apple silicon, macOS 27.2.1, Lima 2.3.1 and the [pinned Debian ARM64 guest](../../scripts/guest/debian.yaml) with two CPUs, 4 GiB RAM and a 16 GiB disk. The inner ARM64 machine used QEMU 10.0.13 with TCG, one CPU, 1 GiB RAM, UEFI 2025.02, GRUB 2.12, Linux `6.12.122+deb13-arm64`, mdadm `4.4-11+deb13u1` and Samba `4.22.11+dfsg-0+deb13u3`. MD reported the expected unused capacity on the larger members.
+
+The emulated sequence took **166.2 seconds** after building the boot image. It included five complete starts, two refused attempts and one interrupted start. The results below apply to this fixture only.
+
+| [#109](https://github.com/Florian-Cullmann/runmybox/issues/109) criterion | Result in the emulated system | Evidence still needed |
+| --- | --- | --- |
+| Boot, setup and access | **Pass for HTTPS and SMB.** A nonempty member stopped setup without changing any of the five targets. One local setup survived offline restarts. The client verified 25 assets, the certificate, preferences, private note, group access, denied private access and stale session rejection. | Physical USB, NVMe and HDDs, a second LAN client and Safari on this same build. |
+| Failure, full target and restore | **Pass for generated data.** All four files matched on both paths after replacement, including both written with one member missing. The critical alert, rebuild, recovery event and reads took **8.827 s** together. With 130,048 bytes available, a 262,144-byte upload returned HTTP 507 and published no file. Removing the filler cleared the alert. | A physically independent backup, representative capacity, write load and the 48-hour service objective on real hardware. |
+| Update and recovery | **Pass for the tested releases.** From approval of 0.0.2 to the verified desktop took **17.732 s**. A pending 4,096-byte chunk stayed private and its staging directory was gone at shutdown. After killing QEMU at trial start for 0.0.3, the member and a wrong administrator password were refused. Local approval restored 0.0.2 without another setup. The interrupted update warning was present and the four files matched. | Firmware behavior, power loss on hardware and a real operator performing console recovery. |
+
+The interruption-to-desktop interval was **22.905 s**, including scripted console input. Both desktop timings end at the authenticated update status after the asset and preference checks. The subsequent SMB comparisons and time for a human to respond are outside those intervals.
+
+The offline recovery test used `/var/tmp/boot/vault.img` in the disposable Debian guest `lima-review`, mounted inside QEMU at `/vault` for `/vault/snapshot.tar`. A wrong digest left all five fresh targets unchanged. With the verified archive, the inventory matched before service startup. The complete restore boot took **23.7 s**, including access checks and shutdown. The archive image was unchanged. The launcher discarded the guest and its generated recovery data.
+
+| Run-specific artifact | SHA-256 |
+| --- | --- |
+| UEFI executable | `3d0453ad4269848b510786f917ba379c7445332a469792ab7f4abe79a56986c7` |
+| Signed 0.0.2 package | `643725022ed240ed7b99fd5f223b9236aba0b8626ebd982f3476a7dd33e96b6a` |
+| Interrupted 0.0.3 package | `481f750c092f6cc498ebf62d3865a34fd6335b2c0ceae18252e6145b5f615069` |
+| Offline recovery archive | `4eb4070dec1194a814bc65c3406d3c30db2f0f5cdf076746f4e4870caf855d4f` |
+
+The harness generates new keys and identities on each run. Compare the artifacts within one run. The boot firmware region and the read-only reference image retained their hashes through the completed starts.
+
 ## Physical acceptance still required
 
 Use a documented, isolated machine only after its expendable media have been approved and all live drives have been disconnected. Record hardware classes, capacities, firmware, release digest, start and stop times and workload without serial numbers, credentials or private paths. Verify the USB boot path, real NVMe and HDD registration, local setup in Safari, access from a second SMB client and a sustained offline restart on that same build.
