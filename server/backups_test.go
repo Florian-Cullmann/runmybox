@@ -30,11 +30,17 @@ func TestBackupAuthorizationAndRecovery(t *testing.T) {
 	r.check(request("GET", backupsPath, member, ""), 403)
 	r.check(request("GET", backupsPath, ticket{admin.cookie, member.token}, ""), 403)
 	r.check(request("POST", backupsPath+"/backup", member, `{"store":"A"}`), 403)
+	for _, action := range []string{"review-grant", "confirm-access", "review-revoke", "start", "pause-upload", "finish-upload", "stop"} {
+		r.check(request("POST", backupsPath+"/"+action, member, `{"store":"vault"}`), 403)
+	}
+	r.check(request("POST", backupsPath+"/review-grant", ticket{admin.cookie, member.token}, `{"store":"vault"}`), 403)
 	origin := request("POST", backupsPath+"/backup", admin, `{"store":"A"}`)
 	origin.Header.Set("Origin", "https://example.invalid")
 	r.check(origin, 403)
 	for _, pair := range [][2]string{
 		{"backup", `{"store":"../source"}`}, {"backup", `{"store":"B","path":"/tmp"}`},
+		{"review-grant", `{"store":"B"}`}, {"review-grant", `{"store":"vault","app":"other"}`},
+		{"review-grant", `{"store":"vault","credential":"untrusted"}`}, {"start", `{"store":"vault"}`},
 		{"detach", `{"store":"recovered"}`}, {"unknown", "{}"}, {"policy", `{"store":"A"}`},
 		{"policy", `{"store":"Reports","policy":{"every":0,"hours":48,"days":30}}`},
 		{"plan", `{"store":"B","plan":{"every":1,"keep":0}}`},

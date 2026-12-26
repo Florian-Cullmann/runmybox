@@ -54,6 +54,7 @@ Start with the [project overview](../README.md) for the current status. The loca
 | Compare mixed-drive expansion, single-drive recovery and backup objectives | [Storage comparison](development/storage-comparison.md) |
 | Add a virtual drive in Settings and verify capacity, data and permissions | [Guided storage expansion](development/storage-expansion.md) |
 | Set folder policies, disconnect a test destination and recover from another | [File versions and backup recovery](development/backup-restore.md) |
+| Approve a backup app, stop a transfer and restore only Reports | [Restricted app destination](development/backup-app.md) |
 | Reproduce drive loss, a full destination and recovery after overwrite | [Fault and recovery tests](development/fault-recovery.md) |
 | Find an unresolved choice or a claim that needs evidence | [Open questions](open-questions.md) |
 | See which decisions matter for a particular development task | [Development scope](open-questions.md#development-scope) |
