@@ -124,3 +124,81 @@ it('distinguishes an inactive review from authorization loss', async () => {
   await screen.findByText('Only administrators can manage backups.')
   expect(screen.queryByText('Destinations')).toBeNull()
 })
+
+const sample = { name: 'Sample Vault', revision: 'ab'.repeat(32), scope: 'Reports', granted: false, uploading: false }
+const denied = { ...target, id: 'vault', online: false, app: sample }
+const granted = { ...denied, online: true, app: { ...sample, granted: true } }
+const withApp = (store: typeof denied, access?: View['access']) =>
+  Response.json({ ...view, stores: [...view.stores, store], access })
+
+it('reviews the pinned app and scope before granting or withdrawing access', async () => {
+  const calls = show([
+    withApp(denied), withApp(denied, { grant: true, token: 'a' }), withApp(denied),
+    withApp(denied, { grant: true, token: 'b' }), withApp(granted),
+    withApp(granted, { grant: false, token: 'c' }), withApp(denied),
+  ])
+  fireEvent.click(await screen.findByText('Destinations'))
+  const card = () => within(screen.getByRole('form', { name: sample.name }))
+  expect(screen.getAllByText('Built-in · All sample items')).toHaveLength(2)
+  card().getByText('Local sample app · Encrypted · Reports')
+  expect(card().queryByText('Back up now')).toBeNull()
+  for (const action of ['Cancel', 'Allow and start']) {
+    fireEvent.click(await screen.findByText('Review access'))
+    const confirm = await screen.findByText<HTMLButtonElement>('Allow and start')
+    expect(confirm.disabled).toBe(true)
+    screen.getByText(sample.revision)
+    screen.getByText(/encrypted backups of Reports only/)
+    screen.getByText(/credentials or the network/)
+    expect(screen.getByText<HTMLButtonElement>('Refresh').disabled).toBe(true)
+    if (action !== 'Cancel') fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByText(action))
+  }
+  fireEvent.click(await screen.findByText('Withdraw access'))
+  await screen.findByText(/Any upload in progress will fail/)
+  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(screen.getByText('Withdraw access'))
+  await screen.findByText('No access')
+  expect(card().queryByText('Automatic backups')).toBeNull()
+  expect(calls.slice(2)).toEqual([
+    ['/api/v1/backups/cancel-access', 'bound', { store: 'vault', token: 'a' }],
+    ['/api/v1/backups/review-grant', 'bound', { store: 'vault' }],
+    ['/api/v1/backups/confirm-access', 'bound', { store: 'vault', token: 'b', acknowledge: true }],
+    ['/api/v1/backups/review-revoke', 'bound', { store: 'vault' }],
+    ['/api/v1/backups/confirm-access', 'bound', { store: 'vault', token: 'c', acknowledge: true }],
+  ])
+})
+
+it('keeps the built-in targets usable after stopping a partial upload and offers only verified Reports items', async () => {
+  const failed = { ...granted, failed: true, incomplete: 1 }
+  const recovered = { ...failed, points: [{ ...point, items: point.items.slice(0, 3) }] }
+  const calls = show([
+    withApp(granted), withApp({ ...granted, app: { ...granted.app, uploading: true } }),
+    withApp({ ...failed, online: false }), Response.json({ ...view, stores: [...view.stores, recovered] }),
+  ], 'de')
+  fireEvent.click(await screen.findByText('Sicherungsziele'))
+  fireEvent.click(screen.getByText('Teilübertragung testen'))
+  await screen.findByText('Upload bei 50 % pausiert')
+  fireEvent.click(screen.getByText('App stoppen'))
+  await screen.findByText('App gestoppt')
+  screen.getByText(/1 unvollständig/)
+  screen.getByText('Letzte Sicherung fehlgeschlagen.')
+  const card = within(screen.getByRole('form', { name: sample.name }))
+  expect(card.getByText<HTMLButtonElement>('Jetzt sichern').disabled).toBe(true)
+  expect(within(screen.getByRole('form', { name: 'Ziel A' })).getByText<HTMLButtonElement>('Jetzt sichern').disabled).toBe(false)
+  fireEvent.click(screen.getByText('App starten'))
+  fireEvent.click(await card.findByText('1 Sicherung'))
+  screen.getByText('Sample Vault · Reports')
+  expect(screen.getByLabelText<HTMLSelectElement>('Wiederherstellungspunkt').options).toHaveLength(1)
+  expect(screen.getByLabelText<HTMLSelectElement>('Auswahl').options).toHaveLength(3)
+  expect(calls.slice(1)).toEqual(['pause-upload', 'stop', 'start'].map(op =>
+    ['/api/v1/backups/' + op, 'bound', { store: 'vault' }]))
+})
+
+it('distinguishes a cleanup warning from a failed upload', async () => {
+  const stored = { ...granted, app: { ...granted.app, pruneFailed: true }, points: [point] }
+  show([Response.json({ ...view, stores: [...view.stores, stored] })])
+  fireEvent.click(await screen.findByText('Destinations'))
+  const card = within(screen.getByRole('form', { name: sample.name }))
+  expect(card.getByRole('alert').textContent).toContain('Could not remove an older app backup')
+  expect(card.getByText<HTMLButtonElement>('1 backup').disabled).toBe(false)
+})

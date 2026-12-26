@@ -31,6 +31,8 @@ func covered(item string) []string {
 	switch item {
 	case "A", "B":
 		return scope
+	case appStore:
+		return covered(appScope)
 	case "Reports":
 		return scope[:3]
 	case "Surveys":

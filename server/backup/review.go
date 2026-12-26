@@ -25,6 +25,7 @@ type Store struct {
 	Next   *time.Time `json:"next,omitempty"`
 	Policy *Policy    `json:"policy,omitempty"`
 	Plan   *Plan      `json:"plan,omitempty"`
+	App    *AppInfo   `json:"app,omitempty"`
 	history
 }
 
@@ -34,6 +35,7 @@ type State struct {
 	Revision     int           `json:"revision"`
 	Stores       []Store       `json:"stores"`
 	Confirmation *Confirmation `json:"confirmation,omitempty"`
+	Access       *AccessReview `json:"access,omitempty"`
 	Restored     *Result       `json:"restored,omitempty"`
 }
 
@@ -64,6 +66,7 @@ type Review struct {
 	next             map[string]time.Time
 	failed           map[string]bool
 	pending          *approval
+	app              *destination
 }
 
 // New requires a fresh, private review directory. Never adopt existing paths.
@@ -130,9 +133,18 @@ func (r *Review) Tick(hours int) {
 
 func (r *Review) State() State {
 	s := State{Hour: r.hour, Source: directory(r.root, "source"), Revision: r.revision}
-	for _, id := range []string{"Reports", "Surveys", "A", "B"} {
+	stores := slices.Concat(folders, targets)
+	if r.app != nil {
+		stores = append(stores, appStore)
+	}
+	for _, id := range stores {
 		h, err := r.inspect(id)
 		store := Store{ID: id, Online: err == nil, Failed: r.failed[id], history: h}
+		if id == appStore {
+			store.Failed = store.Failed || r.app.interrupted
+			store.App = &AppInfo{Name: "Sample Vault", Revision: r.app.revision, Scope: appScope,
+				Granted: r.app.granted, Uploading: r.app.pending != nil, PruneFailed: r.app.pruneFailed}
+		}
 		if next, ok := r.next[id]; ok {
 			store.Next = &next
 		}
@@ -156,8 +168,11 @@ const (
 
 func (r *Review) Apply(action string, req Request, actor Actor, now time.Time) (State, string) {
 	store := req.Store
-	target := slices.Contains(targets, store)
+	builtIn := slices.Contains(targets, store)
+	target := builtIn || store == appStore && r.app != nil && r.app.granted
 	switch action {
+	case "review-grant", "review-revoke", "confirm-access", "cancel-access", "start", "stop", "pause-upload", "finish-upload":
+		return r.appAction(action, req, actor, now)
 	case "policy":
 		p := req.Policy
 		if req != (Request{Store: store, Policy: p}) || !slices.Contains(folders, store) || p == nil ||
@@ -182,7 +197,7 @@ func (r *Review) Apply(action string, req Request, actor Actor, now time.Time) (
 			return State{}, Unavailable
 		}
 	case "detach", "attach":
-		if !(target || store == "source") || req != (Request{Store: store}) {
+		if !(builtIn || store == "source") || req != (Request{Store: store}) {
 			return State{}, Invalid
 		}
 		from, to := store, "offline-"+store

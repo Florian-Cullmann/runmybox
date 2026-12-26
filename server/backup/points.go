@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// Each destination carries everything needed to enumerate, validate and
-// restore its own points. The filename checks accidental damage, not trust.
+// Each built-in destination carries its own index. The app receives only
+// sealed archives. RunMyBox holds the trusted list of published app IDs.
 type archive struct {
 	Format  int
 	Store   string
@@ -55,13 +55,32 @@ func (r *Review) available(store string) bool {
 }
 
 func (r *Review) read(store, id string) (archive, error) {
-	var a archive
-	if !r.available(store) || len(id) != 64 || strings.Trim(id, "0123456789abcdef") != "" {
-		return a, errInvalid
+	if len(id) != 64 || strings.Trim(id, "0123456789abcdef") != "" {
+		return archive{}, errInvalid
 	}
-	data, err := readFile(r.root, storeDir(store)+"/"+id+".json", 64<<10)
+	var data []byte
+	var err error
+	if store == appStore {
+		data, err = r.app.read(id)
+	} else {
+		if !r.available(store) {
+			return archive{}, errInvalid
+		}
+		data, err = readFile(r.root, storeDir(store)+"/"+id+".json", 64<<10)
+		if digest(data) != id {
+			return archive{}, errInvalid
+		}
+	}
+	if err != nil {
+		return archive{}, err
+	}
+	return r.decode(store, data)
+}
+
+func (r *Review) decode(store string, data []byte) (archive, error) {
+	var a archive
 	names := covered(store)
-	if err != nil || digest(data) != id || json.Unmarshal(data, &a) != nil ||
+	if json.Unmarshal(data, &a) != nil ||
 		a.Format != 1 || a.Store != store || a.Order < 1 || a.Created.IsZero() || a.Created.After(r.hour) ||
 		len(a.Entries) != len(names) {
 		return archive{}, errInvalid
@@ -78,6 +97,9 @@ func (r *Review) read(store, id string) (archive, error) {
 
 // Bound scans even if an interrupted or damaged review left extra files.
 func (r *Review) inspect(store string) (history, error) {
+	if store == appStore && r.app != nil {
+		return r.appHistory()
+	}
 	h := history{Points: []Point{}}
 	if !r.available(store) {
 		return h, errInvalid
@@ -110,18 +132,27 @@ func (r *Review) inspect(store string) (history, error) {
 	return h, nil
 }
 
+func (r *Review) snapshot(store string) ([]byte, error) {
+	data, err := capture(r.root, "source", covered(store))
+	if err != nil {
+		return nil, err
+	}
+	r.serial++
+	return json.Marshal(archive{1, store, r.hour, r.serial, data})
+}
+
 func (r *Review) save(store string) error {
+	if store == appStore {
+		if err := r.beginUpload(); err != nil {
+			return err
+		}
+		return r.finishUpload()
+	}
 	h, err := r.inspect(store)
 	if err != nil || h.Corrupt+h.Incomplete+len(h.Points) >= 160 {
 		return errInvalid
 	}
-	data, err := capture(r.root, "source", covered(store))
-	if err != nil {
-		return err
-	}
-	r.serial++
-	point := archive{1, store, r.hour, r.serial, data}
-	raw, err := json.Marshal(point)
+	raw, err := r.snapshot(store)
 	if err != nil {
 		return err
 	}

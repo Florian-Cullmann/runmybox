@@ -13,6 +13,8 @@ import (
 	"math/big"
 	"net"
 	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -50,6 +52,12 @@ func TestBackupDesktop(t *testing.T) {
 	review, err := backup.New(root, now)
 	if err != nil {
 		t.Fatal(err)
+	}
+	defer review.Close()
+	if runtime.GOOS == "darwin" {
+		if err := review.RegisterVault(filepath.Join(os.TempDir(), "vault"), os.Getenv("RUNMYBOX_VAULT_SHA256")); err != nil {
+			t.Fatal(err)
+		}
 	}
 	app.backups = &backupReview{review, now.Truncate(time.Hour)}
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)

@@ -16,6 +16,7 @@ export interface Store {
   next?: string
   policy?: { every: number, hours: number, days: number }
   plan?: { every: number, keep: number }
+  app?: { name: string, revision: string, scope: string, granted: boolean, uploading: boolean, pruneFailed?: boolean }
   points: Point[]
   incomplete: number
   corrupt: number
@@ -28,6 +29,7 @@ export interface View {
   source: boolean
   revision: number
   stores: Store[]
+  access?: { token: string, grant: boolean }
   confirmation?: { token: string, store: string, item: string, destination: Destination, created: string, count: number }
   restored?: {
     destination: Destination
@@ -48,6 +50,7 @@ export function Warnings({ store }: { store: Store }) {
   const t = messages.get(useContext(Language))
   return <>
     {store.failed && <p role="alert">{t.failed}</p>}
+    {store.app?.pruneFailed && <p role="alert">{t.pruneFailed}</p>}
     {(store.incomplete > 0 || store.corrupt > 0) && <p role="alert">{t.damage
       .replace('{incomplete}', String(store.incomplete)).replace('{corrupt}', String(store.corrupt))}</p>}
   </>
@@ -63,7 +66,11 @@ export function Recovery({ view, selected, update, reset }: {
   const [pointID, setPointID] = useState('')
   const store = view.stores.find(s => s.id === storeID) ?? view.stores.find(s => s.points.length) ?? view.stores[0]
   const point = store.points.find(p => p.id === pointID) ?? store.points[0]
-  const label = (id: string) => view.stores.find(s => s.id === id)?.plan ? t.target.replace('{id}', id) : id
+  const label = (id: string) => {
+    const target = view.stores.find(s => s.id === id)
+    if (target?.app) return target.app.name + ' · ' + target.app.scope
+    return target?.plan ? t.target.replace('{id}', id) : id
+  }
   const age = (hours: number) => t.age.replace('{hours}', String(hours))
   const { confirmation, restored } = view
 
